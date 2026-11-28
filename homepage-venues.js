@@ -5,7 +5,7 @@
   const isEligiblePublicVenue=v=>{if(!v)return false;const status=String(v.venue_status||"approved").toLowerCase();const verification=String(v.verification_status||"verified").toLowerCase();const listing=v.public_listing_enabled!==false;return status==="approved"&&verification==="verified"&&listing};
   const isFocusMarket=v=>{const city=String(v?.city||"").toLowerCase(),area=String(v?.area||"").toLowerCase();return /gurgaon|gurugram/.test(city)||/gurgaon|gurugram/.test(area)||/delhi|new delhi/.test(city)||/delhi/.test(area)};
   const SUCCESS_TEXT="Requirement received! Thank you for choosing Select My Venue. Our venue team will review your event details and contact you as soon as possible during support hours.";
-  const clean=v=>String(v==null?"":v).replace(/<\\s*br\\s*\\/?\\s*>/gi," ").replace(/<\\/(?:p|div|li|h[1-6]|section|article)\\s*>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
+  const clean=v=>String(v==null?"":v).replace(/<\s*br\s*\\/?\s*>/gi," ").replace(/<\\/(?:p|div|li|h[1-6]|section|article)\s*>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
   const normal=v=>clean(v).toLowerCase();
   const escapeHtml=v=>String(v??"").replace(/[&<>'\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'\"':"&quot;"})[c]);
   const eventTypes=item=>{const raw=item.event_types||item.events||item.suitable_events||[];return Array.isArray(raw)?raw.map(String).map(clean).filter(Boolean):String(raw||"").split(/[,|]/).map(clean).filter(Boolean)};
