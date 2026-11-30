@@ -20,6 +20,10 @@ const norm = (value: unknown) => clean(value).toLowerCase()
   .replace(/gurugram/g, "gurgaon")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ");
+const normCity = (value: unknown) => {
+  const city = norm(value);
+  return city === "new delhi" ? "delhi" : city;
+};
 
 async function hash(value: string, key: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value + ":" + key));
@@ -27,8 +31,8 @@ async function hash(value: string, key: string) {
 }
 
 function scoreVenue(venue: any, request: any) {
-  const city = norm(venue.city);
-  if (!city || city !== norm(request.city)) return null;
+  const city = normCity(venue.city);
+  if (!city || city !== normCity(request.city)) return null;
 
   const maxCapacity = Number(venue.capacity_max || 0);
   const minCapacity = Number(venue.capacity_min || 0);
