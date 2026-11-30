@@ -3,6 +3,9 @@
   const hero = document.querySelector("main .hero");
   if (!hero || document.getElementById("smvHomepageSearchForm")) return;
 
+  let matchedVenues = [];
+  const selectedCompareIds = new Set();
+
   const style = document.createElement("style");
   style.textContent = `
     .smv-home-search{position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:clamp(42px,5vw,76px) max(18px,calc((100vw - 1220px)/2));border:0;border-radius:0;background:linear-gradient(90deg,rgba(3,27,23,.94) 0%,rgba(3,37,31,.84) 48%,rgba(3,31,27,.62) 100%),url('assets/hero/hero-bright-wedding-v2.webp') center 48%/cover no-repeat;color:#fff8e9;box-shadow:0 24px 65px rgba(0,0,0,.22);z-index:4}
