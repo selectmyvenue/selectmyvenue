@@ -116,13 +116,26 @@ async function testHomepageSearchVenueProfileLinks() {
     };
     let previewCalls = 0;
     let enquiryCalls = 0;
+    const mockCorsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    };
     await page.route('**/functions/v1/smv-homepage-venue-preview', async route => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: mockCorsHeaders });
+        return;
+      }
       previewCalls += 1;
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, venues: responseBody.venues }) });
+      await route.fulfill({ status: 200, headers: mockCorsHeaders, contentType: 'application/json', body: JSON.stringify({ success: true, venues: responseBody.venues }) });
     });
     await page.route('**/functions/v1/smv-homepage-search', async route => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: mockCorsHeaders });
+        return;
+      }
       enquiryCalls += 1;
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(responseBody) });
+      await route.fulfill({ status: 200, headers: mockCorsHeaders, contentType: 'application/json', body: JSON.stringify(responseBody) });
     });
     await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
     await page.addScriptTag({ path: 'homepage-search-first.js' });
