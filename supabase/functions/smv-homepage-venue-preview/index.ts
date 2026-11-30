@@ -18,6 +18,7 @@ const respond = (body: unknown, status = 200, origin: string | null = null) =>
 const clean = (value: unknown, max = 120) => String(value ?? "").trim().slice(0, max);
 const norm = (value: unknown) => clean(value).toLowerCase()
   .replace(/gurugram/g, "gurgaon")
+  .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ");
 
 async function hash(value: string, key: string) {
