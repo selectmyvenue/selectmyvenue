@@ -116,23 +116,26 @@ async function testHomepageSearchVenueProfileLinks() {
     };
     let previewCalls = 0;
     let enquiryCalls = 0;
-    await page.addInitScript(() => {
-      window.__smvPreviewResponse = { success: true, venues: [] };
-      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues: [] };
+    const installMockFetch = async venues => page.evaluate(venueList => {
+      window.__smvPreviewResponse = { success: true, venues: venueList };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues: venueList };
+      window.__smvPreviewCalls = 0;
+      window.__smvEnquiryCalls = 0;
       window.fetch = async url => {
         const target = String(url);
         if (target.endsWith('/functions/v1/smv-homepage-venue-preview')) {
-          window.__smvPreviewCalls = (window.__smvPreviewCalls || 0) + 1;
+          window.__smvPreviewCalls += 1;
           return { ok: true, status: 200, json: async () => window.__smvPreviewResponse };
         }
         if (target.endsWith('/functions/v1/smv-homepage-search')) {
-          window.__smvEnquiryCalls = (window.__smvEnquiryCalls || 0) + 1;
+          window.__smvEnquiryCalls += 1;
           return { ok: true, status: 200, json: async () => window.__smvEnquiryResponse };
         }
         throw new Error('Unexpected fetch in homepage smoke test: ' + target);
       };
-    });
+    }, venues);
     await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await installMockFetch(responseBody.venues);
     await page.evaluate(venues => {
       window.__smvPreviewResponse = { success: true, venues };
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
@@ -165,6 +168,7 @@ async function testHomepageSearchVenueProfileLinks() {
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
     }, responseBody.venues);
     await page.setContent('<!doctype html><html><head><title>Homepage search empty-state test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await installMockFetch(responseBody.venues);
     await page.evaluate(venues => {
       window.__smvPreviewResponse = { success: true, venues };
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
