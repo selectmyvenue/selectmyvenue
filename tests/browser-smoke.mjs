@@ -114,7 +114,14 @@ async function testHomepageSearchVenueProfileLinks() {
         needsConfirmation: ['Event date availability to confirm'],
       }],
     };
+    let previewCalls = 0;
+    let enquiryCalls = 0;
+    await page.route('**/functions/v1/smv-homepage-venue-preview', async route => {
+      previewCalls += 1;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, venues: responseBody.venues }) });
+    });
     await page.route('**/functions/v1/smv-homepage-search', async route => {
+      enquiryCalls += 1;
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(responseBody) });
     });
     await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
@@ -123,12 +130,16 @@ async function testHomepageSearchVenueProfileLinks() {
     await form.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
     await form.locator('[name="city"]').selectOption({ label: 'Delhi' });
     await form.locator('button[type="submit"]').click();
-    await page.locator('#smvSearchContact').waitFor({ state: 'visible' });
+    await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
+    assert.equal(previewCalls, 1, 'first search must request read-only venue preview');
+    assert.equal(enquiryCalls, 0, 'browsing venue results must not create a CRM enquiry');
+    assert.equal(await page.locator('#smvSearchContact').isVisible(), true, 'contact details may appear only after preview results');
     await form.locator('[name="customerName"]').fill('SMV QA Customer');
     await form.locator('[name="mobile"]').fill('9876543210');
     await form.locator('[name="contactConsent"]').check();
     await form.locator('button[type="submit"]').click();
     await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
+    assert.equal(enquiryCalls, 1, 'explicit contact submission should call the existing CRM enquiry endpoint once');
     const profileLink = page.locator('#smvHomepageSearchGrid a[href^="venue.html?id="]').first();
     assert.equal(await profileLink.getAttribute('href'), 'venue.html?id=' + venueId, 'homepage result must link to its exact venue profile');
     assert.equal(await page.locator('#smvHomepageSearchGrid a').filter({ hasText: 'Check Availability' }).getAttribute('href'), 'venue.html?id=' + venueId + '&quote=1');
@@ -143,6 +154,7 @@ async function testHomepageSearchVenueProfileLinks() {
     await emptyForm.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
     await emptyForm.locator('[name="city"]').selectOption({ label: 'Delhi' });
     await emptyForm.locator('button[type="submit"]').click();
+    await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
     await page.locator('#smvSearchContact').waitFor({ state: 'visible' });
     await emptyForm.locator('[name="customerName"]').fill('SMV QA Customer');
     await emptyForm.locator('[name="mobile"]').fill('9876543210');
