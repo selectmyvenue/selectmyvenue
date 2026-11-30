@@ -3,6 +3,9 @@
   const hero = document.querySelector("main .hero");
   if (!hero || document.getElementById("smvHomepageSearchForm")) return;
 
+  let matchedVenues = [];
+  const selectedCompareIds = new Set();
+
   const style = document.createElement("style");
   style.textContent = `
     .smv-home-search{position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:clamp(42px,5vw,76px) max(18px,calc((100vw - 1220px)/2));border:0;border-radius:0;background:linear-gradient(90deg,rgba(3,27,23,.94) 0%,rgba(3,37,31,.84) 48%,rgba(3,31,27,.62) 100%),url('assets/hero/hero-bright-wedding-v2.webp') center 48%/cover no-repeat;color:#fff8e9;box-shadow:0 24px 65px rgba(0,0,0,.22);z-index:4}
@@ -59,6 +62,9 @@
     .smv-search-result-actions a.secondary{border:1px solid #d8c58d;background:transparent;color:#fff4d8}
     .smv-search-result .match-label{margin-top:10px;color:#f3d37d;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
     .smv-search-result .confirm-label{margin-top:8px;color:#f4d6a1;font-size:11px}
+    .smv-compare-pick{display:flex;align-items:center;gap:8px;margin-top:10px;color:#f8e9c3;font-size:12px;font-weight:800;cursor:pointer}.smv-compare-pick input{width:16px;height:16px;accent-color:#e9c76f}
+    .smv-compare-panel{width:min(1200px,calc(100% - 36px));margin:0 auto 30px;padding:20px;border:1px solid #d9c38b;border-radius:18px;background:#fffdf7;color:#183d34;box-shadow:0 16px 42px rgba(0,0,0,.12)}.smv-compare-panel[hidden]{display:none}.smv-compare-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.smv-compare-head h3{color:#173d35}.smv-compare-head button,.smv-compare-clear{border:1px solid #c8ad6c;border-radius:9px;padding:8px 12px;background:#f3e5c2;color:#24473c;font-weight:800;cursor:pointer}.smv-compare-scroll{overflow-x:auto}.smv-compare-table{width:100%;border-collapse:collapse;min-width:520px}.smv-compare-table th,.smv-compare-table td{padding:11px;border-bottom:1px solid #e8e0cf;text-align:left;font-size:12px;vertical-align:top}.smv-compare-table th{color:#8a6829;background:#faf4e7}.smv-compare-table td:first-child{font-weight:850;color:#36564b}.smv-compare-note{margin:10px 0 0;color:#6d776f;font-size:11px}
+    @media(max-width:760px){.smv-compare-panel{width:calc(100% - 20px);padding:14px}.smv-compare-head{align-items:flex-start;flex-direction:column}}
     .smv-search-empty a{color:#f3d37d;font-weight:800}
     @media(max-width:760px){.smv-home-search{padding:38px 14px 28px;background-position:58% center}.smv-home-search h2{font-size:clamp(29px,7vw,40px)}.smv-home-search>p{font-size:12px}.smv-search-grid,.smv-search-contact-grid{grid-template-columns:1fr 1fr;gap:12px}.smv-search-owner{align-items:flex-start;flex-direction:column;gap:12px}.smv-search-owner a{width:100%}.smv-search-results{width:calc(100% - 20px);padding:14px}.smv-search-result-grid{grid-template-columns:1fr}}
     @media(max-width:480px){.smv-search-grid,.smv-search-contact-grid{grid-template-columns:1fr}.smv-home-search{padding:30px 10px 22px}#smvHomepageSearchForm{padding:15px;border-radius:16px}.smv-search-trust{gap:6px;margin:15px auto}.smv-search-trust span{min-height:30px;padding:0 10px;font-size:9px}.smv-search-submit{font-size:15px}}
@@ -93,12 +99,54 @@
   results.hidden = true;
   results.innerHTML = '<h2>Suitable venues for your search</h2><p>Based on published venue information. Price and availability must be confirmed.</p><div id="smvHomepageSearchGrid" class="smv-search-result-grid"></div>';
   box.after(results);
+  const comparePanel = document.createElement("section");
+  comparePanel.className = "smv-compare-panel";
+  comparePanel.id = "smvVenueCompare";
+  comparePanel.hidden = true;
+  comparePanel.innerHTML = '<div class="smv-compare-head"><div><h3>Compare your shortlisted venues</h3><p>Select up to 3 venues to compare the published details side by side.</p></div><button type="button" data-compare-clear>Clear selection</button></div><div class="smv-compare-scroll"><table class="smv-compare-table"><tbody id="smvCompareRows"></tbody></table></div><p class="smv-compare-note">Prices, capacity and event-date availability are indicative only where shown. Confirm final details directly with each venue.</p>';
+  results.after(comparePanel);
 
   const form = box.querySelector("form");
   const status = box.querySelector("#smvHomepageSearchStatus");
   const contact = box.querySelector("#smvSearchContact");
   const grid = results.querySelector("#smvHomepageSearchGrid");
   const esc = v => String(v ?? "").replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+  function renderVenueResults(venues, emptyMessage) {
+    grid.innerHTML = "";
+    matchedVenues = Array.isArray(venues) ? venues : [];
+    selectedCompareIds.clear();
+    comparePanel.hidden = true;
+    if (!matchedVenues.length) {
+      grid.innerHTML = '<div class="smv-search-empty"><p>' + esc(emptyMessage) + '</p><p><a href="venues.html">Browse all available venues</a></p></div>';
+    }
+    matchedVenues.forEach(v => {
+      const c = document.createElement("article");
+      c.className = "smv-search-result";
+      const id = String(v.id || "");
+      const profileUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+        ? "venue.html?id=" + encodeURIComponent(id) : "";
+      let imageUrl = "";
+      try {
+        const candidate = new URL(String(v.cover_image_url || ""), window.location.href);
+        if (candidate.protocol === "https:" || candidate.protocol === "http:") imageUrl = candidate.href;
+      } catch (_) {}
+      const image = imageUrl ? '<img loading="lazy" src="' + esc(imageUrl) + '" alt="' + esc(v.venue_name || "Venue") + '" decoding="async">' : "";
+      const title = profileUrl ? '<a href="' + esc(profileUrl) + '">' + esc(v.venue_name || "Venue") + '</a>' : esc(v.venue_name || "Venue");
+      const reasons = Array.isArray(v.matchReasons) ? v.matchReasons : [];
+      const confirmations = Array.isArray(v.needsConfirmation) ? v.needsConfirmation : [];
+      const capacity = v.capacity_max ? "Up to " + Number(v.capacity_max).toLocaleString("en-IN") + " guests" : "Capacity to confirm";
+      const price = v.price_min_per_person == null ? "Price on request" : "₹" + Number(v.price_min_per_person).toLocaleString("en-IN") + "/person";
+      const actions = profileUrl
+        ? '<div class="smv-search-result-actions"><a href="' + esc(profileUrl) + '">View Venue Details →</a><a class="secondary" href="' + esc(profileUrl + "&quote=1") + '">Check Availability</a></div>'
+        : '<p class="confirm-label">Contact our team to view this venue profile.</p>';
+      c.innerHTML = image + '<div><h3>' + title + '</h3><p>' + esc(v.venue_type || "Venue") + ' · ' + esc([v.area,v.city].filter(Boolean).join(", ")) + '</p><p>' + esc(capacity) + '</p><p class="price">' + esc(price) + '</p><label class="smv-compare-pick"><input type="checkbox" data-compare-index="' + matchedVenues.indexOf(v) + '" aria-label="Add ' + esc(v.venue_name || "venue") + ' to comparison"> Compare this venue</label>' +
+        (reasons.length ? '<p class="match-label">Matching details</p><p>' + esc(reasons.join(" · ")) + '</p>' : '') +
+        (confirmations.length ? '<p class="confirm-label"><strong>Confirm with venue:</strong> ' + esc(confirmations.join(" · ")) + '</p>' : '<p class="confirm-label">Confirm final pricing and date availability directly with the venue.</p>') +
+        actions + '</div>';
+      grid.append(c);
+    });
+    results.hidden = false;
+  }
   let contactStepShown = false;
   let submitted = false;
 
@@ -111,19 +159,51 @@
       return;
     }
     if (!contactStepShown) {
-      contact.hidden = false;
-      contactStepShown = true;
-      form.querySelector('[name="customerName"]').required = true;
-      form.querySelector('[name="mobile"]').required = true;
-      form.querySelector('[name="contactConsent"]').required = true;
-      form.querySelector(".smv-search-submit").textContent = "Find My Venues →";
-      status.textContent = "Please add your name and mobile number to continue.";
-      contact.scrollIntoView({behavior:"smooth",block:"center"});
-      form.querySelector('[name="customerName"]').focus();
+      const button = form.querySelector(".smv-search-submit");
+      button.disabled = true;
+      button.textContent = "Finding verified venues…";
+      status.textContent = "Searching approved public listings. No enquiry is being submitted.";
+      try {
+        const previewPayload = {
+          eventType:p.eventType,
+          city:p.city,
+          area:p.area || "",
+          eventDate:p.eventDateNotDecided === "yes" ? "" : (p.eventDate || ""),
+          guests:p.guests ? Number(p.guests) : null,
+          budgetPerPerson:p.budgetPerPerson ? Number(p.budgetPerPerson) : null,
+          venueType:p.venueType || "",
+          food:p.food || ""
+        };
+        const previewResponse = await fetch("https://uajqwyoqbbswkfiwosyw.supabase.co/functions/v1/smv-homepage-venue-preview", {
+          method:"POST",
+          headers:{"Content-Type":"application/json","apikey":"sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7","Authorization":"Bearer sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7"},
+          body:JSON.stringify(previewPayload)
+        });
+        const previewData = await previewResponse.json();
+        if (!previewResponse.ok || !previewData || previewData.success !== true || !Array.isArray(previewData.venues)) {
+          throw new Error(previewData && previewData.error ? previewData.error : "Venue search is temporarily unavailable.");
+        }
+        renderVenueResults(previewData.venues, "No exact public listing matched these requirements. Try a broader area or adjust your guest count or budget.");
+        contact.hidden = false;
+        contactStepShown = true;
+        form.querySelector(".smv-search-submit").textContent = "Send My Enquiry →";
+        status.textContent = "Here are your venue matches. Browsing is free—share your contact details only if you want the SMV team to assist.";
+        results.scrollIntoView({behavior:"smooth",block:"start"});
+      } catch (error) {
+        status.textContent = error && error.message ? error.message : "Venue search failed. Please try again.";
+        button.textContent = "Find My Perfect Venue →";
+      } finally {
+        button.disabled = false;
+      }
       return;
     }
 
     const name = String(p.customerName || "").trim();
+    if (!name || !p.mobile) {
+      status.textContent = "Your venue matches are already visible. To send an enquiry to our team, please add your name and mobile number.";
+      form.querySelector('[name="customerName"]').focus();
+      return;
+    }
     const mobile = String(p.mobile || "").replace(/[\s()-]/g, "");
     const digits = mobile.replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
     if (name.length < 2) { status.textContent = "Please enter your name."; form.querySelector('[name="customerName"]').focus(); return; }
@@ -144,37 +224,7 @@
       });
       const d = await r.json();
       if (!r.ok || !d.success || !d.crmLeadCreated) throw new Error(d.error || "Your enquiry could not be saved. Please try again.");
-      grid.innerHTML = "";
-      if (!Array.isArray(d.venues) || !d.venues.length) {
-        grid.innerHTML = '<div class="smv-search-empty"><p>No exact public listing matched these requirements. Your enquiry is safely received, and our team can help explore more options.</p><p><a href="venues.html">Browse all available venues</a></p></div>';
-      }
-      (Array.isArray(d.venues) ? d.venues : []).forEach(v => {
-        const c = document.createElement("article");
-        c.className = "smv-search-result";
-        const id = String(v.id || "");
-        const profileUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
-          ? "venue.html?id=" + encodeURIComponent(id) : "";
-        let imageUrl = "";
-        try {
-          const candidate = new URL(String(v.cover_image_url || ""), window.location.href);
-          if (candidate.protocol === "https:" || candidate.protocol === "http:") imageUrl = candidate.href;
-        } catch (_) {}
-        const image = imageUrl ? '<img loading="lazy" src="' + esc(imageUrl) + '" alt="' + esc(v.venue_name || "Venue") + '" decoding="async">' : "";
-        const title = profileUrl ? '<a href="' + esc(profileUrl) + '">' + esc(v.venue_name || "Venue") + '</a>' : esc(v.venue_name || "Venue");
-        const reasons = Array.isArray(v.matchReasons) ? v.matchReasons : [];
-        const confirmations = Array.isArray(v.needsConfirmation) ? v.needsConfirmation : [];
-        const capacity = v.capacity_max ? "Up to " + Number(v.capacity_max).toLocaleString("en-IN") + " guests" : "Capacity to confirm";
-        const price = v.price_min_per_person == null ? "Price on request" : "₹" + Number(v.price_min_per_person).toLocaleString("en-IN") + "/person";
-        const actions = profileUrl
-          ? '<div class="smv-search-result-actions"><a href="' + esc(profileUrl) + '">View Venue Details →</a><a class="secondary" href="' + esc(profileUrl + "&quote=1") + '">Check Availability</a></div>'
-          : '<p class="confirm-label">Contact our team to view this venue profile.</p>';
-        c.innerHTML = image + '<div><h3>' + title + '</h3><p>' + esc(v.venue_type || "Venue") + ' · ' + esc([v.area,v.city].filter(Boolean).join(", ")) + '</p><p>' + esc(capacity) + '</p><p class="price">' + esc(price) + '</p>' +
-          (reasons.length ? '<p class="match-label">Matching details</p><p>' + esc(reasons.join(" · ")) + '</p>' : '') +
-          (confirmations.length ? '<p class="confirm-label"><strong>Confirm with venue:</strong> ' + esc(confirmations.join(" · ")) + '</p>' : '<p class="confirm-label">Confirm final pricing and date availability directly with the venue.</p>') +
-          actions + '</div>';
-        grid.append(c);
-      });
-      results.hidden = false;
+      renderVenueResults(d.venues, "No exact public listing matched these requirements. Your enquiry is safely received, and our team can help explore more options.");
       status.textContent = "Thank you! Your enquiry has been received by our team. Here are suitable public listings.";
       results.scrollIntoView({behavior:"smooth",block:"start"});
       button.textContent = "Enquiry Submitted ✓";
@@ -184,5 +234,40 @@
       button.disabled = false;
       button.textContent = "Try Again →";
     }
+  });
+
+  function renderComparison() {
+    const chosen = matchedVenues.filter((v, i) => selectedCompareIds.has(String(i)));
+    comparePanel.hidden = chosen.length === 0;
+    if (!chosen.length) { comparePanel.querySelector("#smvCompareRows").innerHTML = ""; return; }
+    const rows = [
+      ["Venue", v => esc(v.venue_name || "Venue")],
+      ["Type", v => esc(v.venue_type || "Not listed")],
+      ["Location", v => esc([v.area, v.city].filter(Boolean).join(", ") || "Not listed")],
+      ["Capacity", v => v.capacity_max ? "Up to " + Number(v.capacity_max).toLocaleString("en-IN") + " guests" : "Confirm with venue"],
+      ["Starting price", v => v.price_min_per_person == null ? "Price on request" : "₹" + Number(v.price_min_per_person).toLocaleString("en-IN") + " / person"],
+      ["Price confirmation", v => Array.isArray(v.needsConfirmation) && v.needsConfirmation.length ? esc(v.needsConfirmation.join(" · ")) : "Confirm final quote and date availability"]
+    ];
+    const head = "<tr><th>Compare</th>" + chosen.map(v => "<th>" + esc(v.venue_name || "Venue") + "</th>").join("") + "</tr>";
+    comparePanel.querySelector("#smvCompareRows").innerHTML = head + rows.map(([label, value]) => "<tr><td>" + label + "</td>" + chosen.map(v => "<td>" + value(v) + "</td>").join("") + "</tr>").join("");
+  }
+
+  grid.addEventListener("change", e => {
+    const input = e.target.closest("[data-compare-index]");
+    if (!input) return;
+    const id = String(input.dataset.compareIndex);
+    if (input.checked && selectedCompareIds.size >= 3) {
+      input.checked = false;
+      status.textContent = "You can compare up to 3 venues at a time.";
+      return;
+    }
+    if (input.checked) selectedCompareIds.add(id); else selectedCompareIds.delete(id);
+    renderComparison();
+  });
+  comparePanel.addEventListener("click", e => {
+    if (!e.target.closest("[data-compare-clear]")) return;
+    selectedCompareIds.clear();
+    grid.querySelectorAll("[data-compare-index]").forEach(input => { input.checked = false; });
+    renderComparison();
   });
 })();
