@@ -116,15 +116,17 @@ async function testHomepageSearchVenueProfileLinks() {
     };
     let previewCalls = 0;
     let enquiryCalls = 0;
-    const installMockFetch = async venues => page.evaluate(venueList => {
+    const installMockFetch = async (venues, previewFails = false) => page.evaluate(({ venueList, failPreview }) => {
       window.__smvPreviewResponse = { success: true, venues: venueList };
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues: venueList };
+      window.__smvPreviewFails = failPreview;
       window.__smvPreviewCalls = 0;
       window.__smvEnquiryCalls = 0;
       window.fetch = async url => {
         const target = String(url);
         if (target.endsWith('/functions/v1/smv-homepage-venue-preview')) {
           window.__smvPreviewCalls += 1;
+          if (window.__smvPreviewFails) return { ok: false, status: 503, json: async () => ({ error: 'Preview temporarily unavailable' }) };
           return { ok: true, status: 200, json: async () => window.__smvPreviewResponse };
         }
         if (target.endsWith('/functions/v1/smv-homepage-search')) {
@@ -133,7 +135,7 @@ async function testHomepageSearchVenueProfileLinks() {
         }
         throw new Error('Unexpected fetch in homepage smoke test: ' + target);
       };
-    }, venues);
+    }, { venueList: venues, failPreview: previewFails });
     await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
     await installMockFetch(responseBody.venues);
     await page.evaluate(venues => {
@@ -187,6 +189,24 @@ async function testHomepageSearchVenueProfileLinks() {
     await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
     assert(await page.locator('#smvHomepageSearchGrid a[href="venues.html"]').isVisible(), 'empty match state must offer browse-all fallback');
     console.log('PASS homepage search empty state: customer is directed to browse all venues');
+
+    await page.setContent('<!doctype html><html><head><title>Homepage preview failure fallback test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await installMockFetch([], true);
+    await page.addScriptTag({ path: 'homepage-search-first.js' });
+    const fallbackForm = page.locator('#smvHomepageSearchForm');
+    await fallbackForm.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
+    await fallbackForm.locator('[name="city"]').selectOption({ label: 'Delhi' });
+    await fallbackForm.locator('button[type="submit"]').click();
+    await page.locator('#smvSearchContact').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#smvHomepageSearchResults').isVisible(), false, 'failed preview should not display fabricated results');
+    assert.match(await page.locator('#smvHomepageSearchStatus').textContent(), /preview is temporarily unavailable/i);
+    await fallbackForm.locator('[name="customerName"]').fill('SMV QA Customer');
+    await fallbackForm.locator('[name="mobile"]').fill('9876543210');
+    await fallbackForm.locator('[name="contactConsent"]').check();
+    await fallbackForm.locator('button[type="submit"]').click();
+    await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => window.__smvEnquiryCalls), 1, 'existing CRM enquiry endpoint must remain available when preview fails');
+    console.log('PASS homepage preview failure fallback: customer can still submit an enquiry through the existing CRM endpoint');
   } finally {
     await context.close();
   }
