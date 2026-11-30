@@ -190,8 +190,10 @@
         status.textContent = "Here are your venue matches. Browsing is free—share your contact details only if you want the SMV team to assist.";
         results.scrollIntoView({behavior:"smooth",block:"start"});
       } catch (error) {
-        status.textContent = error && error.message ? error.message : "Venue search failed. Please try again.";
-        button.textContent = "Find My Perfect Venue →";
+        contact.hidden = false;
+        contactStepShown = true;
+        status.textContent = "Live venue preview is temporarily unavailable. You can still share your details and our team will help with your shortlist.";
+        button.textContent = "Send My Enquiry →";
       } finally {
         button.disabled = false;
       }
