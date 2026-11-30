@@ -16,6 +16,23 @@
     .smv-search-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 14px;margin-top:0}
     .smv-search-field{min-width:0}
     .smv-search-field label{display:block;margin-bottom:7px;color:#36534a;font-size:10px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+    /* Date flexibility is a compact inline checkbox, never a full-width text input. */
+    .smv-search-field .smv-date-flexible{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin:10px 0 0;padding:8px 12px;border:1px solid #e6dcc4;border-radius:999px;background:linear-gradient(120deg,#fffdf8,#f8f1e3);color:#53685e;font-size:11px;font-weight:800;letter-spacing:0;text-transform:none;cursor:pointer}
+    .smv-search-field .smv-date-flexible input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;display:inline-block;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-width:17px!important;margin:0!important;padding:0!important;flex:0 0 17px;border:0;border-radius:4px;accent-color:#0b6656;box-shadow:none!important}
+    .smv-search-field .smv-date-flexible input[type="checkbox"]:focus-visible{outline:3px solid rgba(184,149,73,.3);outline-offset:2px}
+    .smv-search-field:has(input[type="date"]){align-self:start}
+    .smv-search-field input[type="date"]{color-scheme:light}
+    .smv-search-intro{display:grid;gap:5px;margin:0 0 19px;padding:0 0 15px;border-bottom:1px solid #e9e1d1}
+    .smv-search-intro strong{color:#a17b32;font-size:10px;font-weight:950;letter-spacing:.16em}
+    .smv-search-intro span{color:#65766e;font-size:12px;line-height:1.5}
+    .smv-search-field input:hover,.smv-search-field select:hover{border-color:#c8b27b}
+    .smv-search-advanced{transition:border-color .18s,box-shadow .18s}
+    .smv-search-advanced[open]{border-color:#d4bd83;box-shadow:0 8px 22px rgba(47,63,50,.06)}
+    .smv-search-advanced summary{padding:2px 0}
+    .smv-search-submit{position:relative;overflow:hidden;min-height:58px;border-radius:14px;background:linear-gradient(110deg,#f2d58f 0%,#e2b85f 48%,#c99a32 100%);box-shadow:0 12px 26px rgba(153,112,30,.22),inset 0 1px rgba(255,255,255,.55);font-size:16px;letter-spacing:.01em}
+    .smv-search-submit:focus-visible{outline:3px solid rgba(184,149,73,.35);outline-offset:3px}
+    .smv-search-owner{border-color:rgba(231,207,151,.45);box-shadow:0 12px 30px rgba(0,0,0,.16)}
+
     .smv-search-field input,.smv-search-field select{width:100%;min-height:49px;box-sizing:border-box;padding:0 13px;border:1px solid #d8dfd8;border-radius:11px;background:#fff;color:#193d34;font:inherit;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s}
     .smv-search-field input:focus,.smv-search-field select:focus{border-color:#b89549;box-shadow:0 0 0 3px rgba(184,149,73,.15)}
     .smv-search-field input::placeholder{color:#8b9992}
@@ -53,11 +70,11 @@
   box.className = "smv-home-search";
   box.innerHTML = '<h2>Find a Venue Worth Celebrating In</h2><p>Discover verified venues across Delhi &amp; Gurugram for weddings, parties and every special occasion.</p>' +
     '<div class="smv-search-trust"><span>Free for customers &amp; families</span><span>No customer booking fees</span><span>No booking commission for venue partners</span></div>' +
-    '<form id="smvHomepageSearchForm"><div class="smv-search-grid">' +
+    '<form id="smvHomepageSearchForm"><div class="smv-search-intro"><strong>YOUR CELEBRATION, YOUR WAY</strong><span>A few details help us shortlist venues that fit your event, guest count and budget.</span></div><div class="smv-search-grid">' +
     '<div class="smv-search-field"><label>Occasion *</label><select name="eventType" required><option value="">Select occasion</option><option>Wedding</option><option>Engagement</option><option>Reception</option><option>Birthday</option><option>Anniversary</option><option>Corporate Event</option><option>Party</option><option>Other</option></select></div>' +
     '<div class="smv-search-field"><label>City *</label><select name="city" required><option value="">Select city</option><option>Delhi</option><option>Gurgaon</option></select></div>' +
     '<div class="smv-search-field"><label>Preferred area</label><input name="area" maxlength="100" placeholder="e.g. Dwarka, Gurgaon"></div>' +
-    '<div class="smv-search-field"><label>Event date (optional)</label><input type="date" name="eventDate"><label class="smv-date-flexible"><input type="checkbox" name="eventDateNotDecided" value="yes"> Date not decided</label></div>' +
+    '<div class="smv-search-field"><label>Event date (optional)</label><input type="date" name="eventDate"><label class="smv-date-flexible"><input type="checkbox" name="eventDateNotDecided" value="yes"><span>Date not decided</span></label></div>' +
     '<div class="smv-search-field"><label>Guests</label><input type="number" min="1" max="100000" name="guests" placeholder="e.g. 250"></div>' +
     '<div class="smv-search-field"><label>Max budget / person (₹)</label><input type="number" min="0" max="10000000" name="budgetPerPerson" placeholder="e.g. 1500"></div>' +
     '<details class="smv-search-advanced"><summary>More filters (optional) · Venue type &amp; food preference</summary><div class="smv-search-grid"><div class="smv-search-field"><label>Venue type</label><select name="venueType"><option value="">Any type</option><option>Banquet Hall</option><option>Hotel</option><option>Restaurant</option><option>Farmhouse</option><option>Resort</option></select></div><div class="smv-search-field"><label>Food preference</label><select name="food"><option value="">Any</option><option>Veg</option><option>Non-Veg</option><option>Both</option><option>Jain</option></select></div></div></details>' +
