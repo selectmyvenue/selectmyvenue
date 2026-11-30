@@ -132,11 +132,11 @@ async function testHomepageSearchVenueProfileLinks() {
         throw new Error('Unexpected fetch in homepage smoke test: ' + target);
       };
     });
+    await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
     await page.evaluate(venues => {
       window.__smvPreviewResponse = { success: true, venues };
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
     }, responseBody.venues);
-    await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const form = page.locator('#smvHomepageSearchForm');
     await form.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
@@ -165,6 +165,10 @@ async function testHomepageSearchVenueProfileLinks() {
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
     }, responseBody.venues);
     await page.setContent('<!doctype html><html><head><title>Homepage search empty-state test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await page.evaluate(venues => {
+      window.__smvPreviewResponse = { success: true, venues };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
+    }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const emptyForm = page.locator('#smvHomepageSearchForm');
     await emptyForm.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
