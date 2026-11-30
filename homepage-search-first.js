@@ -108,10 +108,44 @@
   const contact = box.querySelector("#smvSearchContact");
   const grid = results.querySelector("#smvHomepageSearchGrid");
   const esc = v => String(v ?? "").replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+  function renderVenueResults(venues, emptyMessage) {
+    grid.innerHTML = "";
+    matchedVenues = Array.isArray(venues) ? venues : [];
+    selectedCompareIds.clear();
+    comparePanel.hidden = true;
+    if (!matchedVenues.length) {
+      grid.innerHTML = '<div class="smv-search-empty"><p>' + esc(emptyMessage) + '</p><p><a href="venues.html">Browse all available venues</a></p></div>';
+    }
+    matchedVenues.forEach(v => {
+      const c = document.createElement("article");
+      c.className = "smv-search-result";
+      const id = String(v.id || "");
+      const profileUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+        ? "venue.html?id=" + encodeURIComponent(id) : "";
+      let imageUrl = "";
+      try {
+        const candidate = new URL(String(v.cover_image_url || ""), window.location.href);
+        if (candidate.protocol === "https:" || candidate.protocol === "http:") imageUrl = candidate.href;
+      } catch (_) {}
+      const image = imageUrl ? '<img loading="lazy" src="' + esc(imageUrl) + '" alt="' + esc(v.venue_name || "Venue") + '" decoding="async">' : "";
+      const title = profileUrl ? '<a href="' + esc(profileUrl) + '">' + esc(v.venue_name || "Venue") + '</a>' : esc(v.venue_name || "Venue");
+      const reasons = Array.isArray(v.matchReasons) ? v.matchReasons : [];
+      const confirmations = Array.isArray(v.needsConfirmation) ? v.needsConfirmation : [];
+      const capacity = v.capacity_max ? "Up to " + Number(v.capacity_max).toLocaleString("en-IN") + " guests" : "Capacity to confirm";
+      const price = v.price_min_per_person == null ? "Price on request" : "₹" + Number(v.price_min_per_person).toLocaleString("en-IN") + "/person";
+      const actions = profileUrl
+        ? '<div class="smv-search-result-actions"><a href="' + esc(profileUrl) + '">View Venue Details →</a><a class="secondary" href="' + esc(profileUrl + "&quote=1") + '">Check Availability</a></div>'
+        : '<p class="confirm-label">Contact our team to view this venue profile.</p>';
+      c.innerHTML = image + '<div><h3>' + title + '</h3><p>' + esc(v.venue_type || "Venue") + ' · ' + esc([v.area,v.city].filter(Boolean).join(", ")) + '</p><p>' + esc(capacity) + '</p><p class="price">' + esc(price) + '</p><label class="smv-compare-pick"><input type="checkbox" data-compare-index="' + matchedVenues.indexOf(v) + '" aria-label="Add ' + esc(v.venue_name || "venue") + ' to comparison"> Compare this venue</label>' +
+        (reasons.length ? '<p class="match-label">Matching details</p><p>' + esc(reasons.join(" · ")) + '</p>' : '') +
+        (confirmations.length ? '<p class="confirm-label"><strong>Confirm with venue:</strong> ' + esc(confirmations.join(" · ")) + '</p>' : '<p class="confirm-label">Confirm final pricing and date availability directly with the venue.</p>') +
+        actions + '</div>';
+      grid.append(c);
+    });
+    results.hidden = false;
+  }
   let contactStepShown = false;
   let submitted = false;
-  let matchedVenues = [];
-  const selectedCompareIds = new Set();
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -122,19 +156,51 @@
       return;
     }
     if (!contactStepShown) {
-      contact.hidden = false;
-      contactStepShown = true;
-      form.querySelector('[name="customerName"]').required = true;
-      form.querySelector('[name="mobile"]').required = true;
-      form.querySelector('[name="contactConsent"]').required = true;
-      form.querySelector(".smv-search-submit").textContent = "Find My Venues →";
-      status.textContent = "Please add your name and mobile number to continue.";
-      contact.scrollIntoView({behavior:"smooth",block:"center"});
-      form.querySelector('[name="customerName"]').focus();
+      const button = form.querySelector(".smv-search-submit");
+      button.disabled = true;
+      button.textContent = "Finding verified venues…";
+      status.textContent = "Searching approved public listings. No enquiry is being submitted.";
+      try {
+        const previewPayload = {
+          eventType:p.eventType,
+          city:p.city,
+          area:p.area || "",
+          eventDate:p.eventDateNotDecided === "yes" ? "" : (p.eventDate || ""),
+          guests:p.guests ? Number(p.guests) : null,
+          budgetPerPerson:p.budgetPerPerson ? Number(p.budgetPerPerson) : null,
+          venueType:p.venueType || "",
+          food:p.food || ""
+        };
+        const previewResponse = await fetch("https://uajqwyoqbbswkfiwosyw.supabase.co/functions/v1/smv-homepage-venue-preview", {
+          method:"POST",
+          headers:{"Content-Type":"application/json","apikey":"sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7","Authorization":"Bearer sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7"},
+          body:JSON.stringify(previewPayload)
+        });
+        const previewData = await previewResponse.json();
+        if (!previewResponse.ok || !previewData || previewData.success !== true || !Array.isArray(previewData.venues)) {
+          throw new Error(previewData && previewData.error ? previewData.error : "Venue search is temporarily unavailable.");
+        }
+        renderVenueResults(previewData.venues, "No exact public listing matched these requirements. Try a broader area or adjust your guest count or budget.");
+        contact.hidden = false;
+        contactStepShown = true;
+        form.querySelector(".smv-search-submit").textContent = "Send My Enquiry →";
+        status.textContent = "Here are your venue matches. Browsing is free—share your contact details only if you want the SMV team to assist.";
+        results.scrollIntoView({behavior:"smooth",block:"start"});
+      } catch (error) {
+        status.textContent = error && error.message ? error.message : "Venue search failed. Please try again.";
+        button.textContent = "Find My Perfect Venue →";
+      } finally {
+        button.disabled = false;
+      }
       return;
     }
 
     const name = String(p.customerName || "").trim();
+    if (!name || !p.mobile) {
+      status.textContent = "Your venue matches are already visible. To send an enquiry to our team, please add your name and mobile number.";
+      form.querySelector('[name="customerName"]').focus();
+      return;
+    }
     const mobile = String(p.mobile || "").replace(/[\s()-]/g, "");
     const digits = mobile.replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "");
     if (name.length < 2) { status.textContent = "Please enter your name."; form.querySelector('[name="customerName"]').focus(); return; }
@@ -155,40 +221,7 @@
       });
       const d = await r.json();
       if (!r.ok || !d.success || !d.crmLeadCreated) throw new Error(d.error || "Your enquiry could not be saved. Please try again.");
-      grid.innerHTML = "";
-      matchedVenues = Array.isArray(d.venues) ? d.venues : [];
-      selectedCompareIds.clear();
-      comparePanel.hidden = true;
-      if (!Array.isArray(d.venues) || !d.venues.length) {
-        grid.innerHTML = '<div class="smv-search-empty"><p>No exact public listing matched these requirements. Your enquiry is safely received, and our team can help explore more options.</p><p><a href="venues.html">Browse all available venues</a></p></div>';
-      }
-      (Array.isArray(d.venues) ? d.venues : []).forEach(v => {
-        const c = document.createElement("article");
-        c.className = "smv-search-result";
-        const id = String(v.id || "");
-        const profileUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
-          ? "venue.html?id=" + encodeURIComponent(id) : "";
-        let imageUrl = "";
-        try {
-          const candidate = new URL(String(v.cover_image_url || ""), window.location.href);
-          if (candidate.protocol === "https:" || candidate.protocol === "http:") imageUrl = candidate.href;
-        } catch (_) {}
-        const image = imageUrl ? '<img loading="lazy" src="' + esc(imageUrl) + '" alt="' + esc(v.venue_name || "Venue") + '" decoding="async">' : "";
-        const title = profileUrl ? '<a href="' + esc(profileUrl) + '">' + esc(v.venue_name || "Venue") + '</a>' : esc(v.venue_name || "Venue");
-        const reasons = Array.isArray(v.matchReasons) ? v.matchReasons : [];
-        const confirmations = Array.isArray(v.needsConfirmation) ? v.needsConfirmation : [];
-        const capacity = v.capacity_max ? "Up to " + Number(v.capacity_max).toLocaleString("en-IN") + " guests" : "Capacity to confirm";
-        const price = v.price_min_per_person == null ? "Price on request" : "₹" + Number(v.price_min_per_person).toLocaleString("en-IN") + "/person";
-        const actions = profileUrl
-          ? '<div class="smv-search-result-actions"><a href="' + esc(profileUrl) + '">View Venue Details →</a><a class="secondary" href="' + esc(profileUrl + "&quote=1") + '">Check Availability</a></div>'
-          : '<p class="confirm-label">Contact our team to view this venue profile.</p>';
-        c.innerHTML = image + '<div><h3>' + title + '</h3><p>' + esc(v.venue_type || "Venue") + ' · ' + esc([v.area,v.city].filter(Boolean).join(", ")) + '</p><p>' + esc(capacity) + '</p><p class="price">' + esc(price) + '</p><label class="smv-compare-pick"><input type="checkbox" data-compare-index="' + matchedVenues.indexOf(v) + '" aria-label="Add ' + esc(v.venue_name || "venue") + ' to comparison"> Compare this venue</label>' +
-          (reasons.length ? '<p class="match-label">Matching details</p><p>' + esc(reasons.join(" · ")) + '</p>' : '') +
-          (confirmations.length ? '<p class="confirm-label"><strong>Confirm with venue:</strong> ' + esc(confirmations.join(" · ")) + '</p>' : '<p class="confirm-label">Confirm final pricing and date availability directly with the venue.</p>') +
-          actions + '</div>';
-        grid.append(c);
-      });
-      results.hidden = false;
+      renderVenueResults(d.venues, "No exact public listing matched these requirements. Your enquiry is safely received, and our team can help explore more options.");
       status.textContent = "Thank you! Your enquiry has been received by our team. Here are suitable public listings.";
       results.scrollIntoView({behavior:"smooth",block:"start"});
       button.textContent = "Enquiry Submitted ✓";
