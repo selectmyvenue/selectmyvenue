@@ -59,6 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
   setupCustomerEnquiry();
   setupAutoEnquiryPopup();
   setupPlannerToEnquiry();
+  setupPlannerLiveMatching();
   setupSmartFormEnhancements();
   restoreSavedAIPlan();
   setupScrollAnimations();
@@ -3897,6 +3898,141 @@ function setupPlannerToEnquiry() {
       }, 500);
     }
   );
+}
+
+/* =========================================================
+   LIVE PUBLIC VENUE MATCHING FROM THE AI PLANNER
+   Read-only discovery: never creates or updates a CRM lead.
+   ========================================================= */
+
+function setupPlannerLiveMatching() {
+  const existingAction = byId("plannerToEnquiry");
+  const plannerResults = byId("aiPlannerResults");
+  if (!existingAction || !plannerResults || byId("plannerLiveMatchButton")) return;
+
+  const style = document.createElement("style");
+  style.id = "smvPlannerLiveMatchingStyles";
+  style.textContent = ".smv-planner-live-match-button{display:block;width:100%;margin-top:12px;min-height:50px;border:1px solid rgba(25,216,189,.55);border-radius:12px;background:linear-gradient(135deg,#0e8f7e,#16c6ae);color:#fff;font-weight:900;cursor:pointer}.smv-planner-live-match-button:disabled{opacity:.6;cursor:wait}.smv-planner-live-results{margin:22px 0;padding:20px;border:1px solid rgba(25,216,189,.28);border-radius:18px;background:linear-gradient(145deg,#062d28,#031e1b);color:#f4fbfa}.smv-planner-live-results[hidden]{display:none}.smv-planner-live-results h3{margin:0 0 6px;color:#fff;font-size:22px}.smv-planner-live-intro{margin:0 0 16px;color:#a9cbc6;font-size:12px;line-height:1.55}.smv-planner-live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.smv-planner-live-card{overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#0b3932}.smv-planner-live-card img{display:block;width:100%;height:145px;object-fit:cover}.smv-planner-live-card-body{padding:13px}.smv-planner-live-card h4{margin:0 0 6px;color:#fff;font-size:16px}.smv-planner-live-card p{margin:5px 0;color:#c4dcd7;font-size:11px;line-height:1.5}.smv-planner-live-card .smv-planner-facts{color:#f3d37d;font-weight:850}.smv-planner-live-card .smv-planner-reasons{color:#a8dcd1}.smv-planner-live-card a{display:inline-flex;margin-top:9px;padding:9px 12px;border-radius:8px;background:#e9c76f;color:#17382f;font-size:11px;font-weight:900;text-decoration:none}.smv-planner-live-status{min-height:18px;margin:12px 0 0;color:#d5e9e4;font-size:12px}.smv-planner-live-footer{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);color:#9dbdb6;font-size:10px;line-height:1.55}@media(max-width:760px){.smv-planner-live-results{padding:14px}.smv-planner-live-grid{grid-template-columns:1fr}.smv-planner-live-card img{height:180px}}";
+  document.head.appendChild(style);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "plannerLiveMatchButton";
+  button.className = "smv-planner-live-match-button";
+  button.textContent = "✦ Preview Live Verified Venues";
+  existingAction.insertAdjacentElement("afterend", button);
+
+  const panel = document.createElement("section");
+  panel.id = "plannerLiveMatchResults";
+  panel.className = "smv-planner-live-results";
+  panel.hidden = true;
+  panel.setAttribute("aria-live", "polite");
+  panel.innerHTML = '<h3>Venues matched to your event plan</h3><p class="smv-planner-live-intro">Based on approved, verified public listings and the details you shared. Select a venue to view its published profile.</p><div class="smv-planner-live-grid" id="plannerLiveMatchGrid"></div><p class="smv-planner-live-status" id="plannerLiveMatchStatus" role="status"></p><p class="smv-planner-live-footer">Prices and capacity are shown only when published. Missing details and event-date availability must be confirmed with the venue. Previewing venues does not submit an enquiry or create a CRM lead.</p>';
+  plannerResults.insertAdjacentElement("afterend", panel);
+
+  const grid = byId("plannerLiveMatchGrid");
+  const status = byId("plannerLiveMatchStatus");
+
+  function escape(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+    });
+  }
+
+  function parsePlannerLocation(value) {
+    const raw = String(value || "").trim();
+    const hasDelhi = /\bdelhi\b/i.test(raw);
+    const hasGurgaon = /\b(?:gurgaon|gurugram)\b/i.test(raw);
+    if (hasDelhi === hasGurgaon) return null;
+    const city = hasDelhi ? "Delhi" : "Gurgaon";
+    const area = raw.replace(/\b(?:delhi|gurgaon|gurugram)\b/ig, "").replace(/^[\s,/-]+|[\s,/-]+$/g, "").trim();
+    return {city:city, area:area};
+  }
+
+  function renderVenues(venues) {
+    grid.innerHTML = "";
+    if (!Array.isArray(venues) || !venues.length) {
+      grid.innerHTML = '<p>No matching verified public venues were found for these exact requirements. Try a broader locality, a flexible budget, or fewer must-have filters.</p>';
+      return;
+    }
+    venues.forEach(function (venue) {
+      const card = document.createElement("article");
+      card.className = "smv-planner-live-card";
+      const venueId = String(venue.id || "");
+      const profileUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(venueId)
+        ? "venue.html?id=" + encodeURIComponent(venueId) : "";
+      let imageUrl = "";
+      try {
+        const candidate = new URL(String(venue.cover_image_url || ""), window.location.href);
+        if (candidate.protocol === "https:" || candidate.protocol === "http:") imageUrl = candidate.href;
+      } catch (_) {}
+      const image = imageUrl ? '<img loading="lazy" decoding="async" src="' + escape(imageUrl) + '" alt="' + escape(venue.venue_name || "Venue") + '">' : "";
+      const capacity = venue.capacity_max ? "Up to " + Number(venue.capacity_max).toLocaleString("en-IN") + " guests" : "Capacity to confirm";
+      const price = venue.price_min_per_person == null ? "Quote on request" : "From ₹" + Number(venue.price_min_per_person).toLocaleString("en-IN") + " / person";
+      const reasons = Array.isArray(venue.matchReasons) && venue.matchReasons.length ? venue.matchReasons.join(" · ") : "Public listing matches your selected city";
+      const confirmations = Array.isArray(venue.needsConfirmation) ? venue.needsConfirmation : [];
+      card.innerHTML = image + '<div class="smv-planner-live-card-body"><h4>' + escape(venue.venue_name || "Venue") + '</h4><p>' + escape([venue.venue_type, venue.area, venue.city].filter(Boolean).join(" · ")) + '</p><p class="smv-planner-facts">' + escape(capacity) + ' · ' + escape(price) + '</p><p class="smv-planner-reasons">' + escape(reasons) + '</p>' + (confirmations.length ? '<p>Confirm: ' + escape(confirmations.join(" · ")) + '</p>' : '<p>Confirm final quotation and event-date availability with the venue.</p>') + (profileUrl ? '<a href="' + escape(profileUrl) + '">View venue details →</a>' : "") + '</div>';
+      grid.appendChild(card);
+    });
+  }
+
+  button.addEventListener("click", async function () {
+    if (!currentAIPlan) {
+      showPlannerMessage("Generate your AI event plan first.", "error");
+      return;
+    }
+    const location = parsePlannerLocation(currentAIPlan.location);
+    if (!location) {
+      showPlannerMessage("Please include Delhi or Gurgaon/Gurugram in the planner location, for example “Dwarka, Delhi”.", "error");
+      return;
+    }
+    const guests = Number(currentAIPlan.guests || 0);
+    if (!Number.isInteger(guests) || guests < 1 || guests > 100000) {
+      showPlannerMessage("Please enter a valid guest count before matching venues.", "error");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Finding verified venues…";
+    panel.hidden = false;
+    grid.innerHTML = "";
+    status.textContent = "Checking live approved public venue listings…";
+
+    try {
+      const response = await fetch(SUPABASE_URL + "/functions/v1/smv-homepage-venue-preview", {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "apikey":SUPABASE_ANON_KEY,
+          "Authorization":"Bearer " + SUPABASE_ANON_KEY
+        },
+        body:JSON.stringify({
+          eventType:String(currentAIPlan.eventType || ""),
+          city:location.city,
+          area:location.area,
+          eventDate:String(currentAIPlan.eventDate || ""),
+          guests:guests,
+          budgetPerPerson:currentAIPlan.budget === "" || currentAIPlan.budget == null ? null : Number(currentAIPlan.budget),
+          venueType:String(currentAIPlan.venueType || ""),
+          food:String(currentAIPlan.food || "")
+        })
+      });
+      const data = await response.json();
+      if (!response.ok || !data || data.success !== true || !Array.isArray(data.venues)) {
+        throw new Error(data && data.error ? data.error : "Live venue matching is temporarily unavailable.");
+      }
+      renderVenues(data.venues);
+      status.textContent = data.venues.length
+        ? data.venues.length + " verified public venue option(s) found. No enquiry has been submitted."
+        : "No exact match found. Your event plan is still saved on this device.";
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : "Could not load live venue matches. Please try again.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "✦ Preview Live Verified Venues";
+    }
+  });
 }
 
 /* =========================================================
