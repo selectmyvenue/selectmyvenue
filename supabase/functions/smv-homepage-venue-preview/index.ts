@@ -160,7 +160,7 @@ Deno.serve(async (req: Request) => {
     "unknown",
     120,
   );
-  const ipHash = await hash(ip, serviceKey);
+  const ipHash = await hash("venue-preview:" + ip, serviceKey);
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { count, error: rateError } = await db
     .from("smv_public_search_rate_limits")
