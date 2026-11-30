@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "homepage-search-first.js"
       - "supabase/functions/smv-homepage-search/**"
+      - "supabase/functions/smv-homepage-venue-preview/**"
       - "supabase/migrations/*smv_public_search_rate_limits.sql"
       - "public-header.js"
       - "smv-ai-assistant.js"
@@ -38,6 +39,9 @@ jobs:
 
       - name: Type-check homepage search Edge Function
         run: deno check supabase/functions/smv-homepage-search/index.ts
+
+      - name: Type-check public venue preview Edge Function
+        run: deno check supabase/functions/smv-homepage-venue-preview/index.ts
 
       - name: Run venue discovery unit tests
         run: deno test --allow-env supabase/functions/smv-venue-discovery/index_test.ts
