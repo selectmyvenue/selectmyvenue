@@ -65,6 +65,7 @@ jobs:
           const sop = readFileSync("AI_VENUE_DISCOVERY_SOP.md", "utf8");
           const assistant = readFileSync("smv-ai-assistant.js", "utf8");
           const header = readFileSync("public-header.js", "utf8");
+          const preview = readFileSync("supabase/functions/smv-homepage-venue-preview/index.ts", "utf8");
 
           const checks = [
             ["Directory normalizes Delhi/Gurgaon aliases", directory.includes("focusCityOf") && directory.includes("normalizeFocusCity")],
@@ -73,7 +74,9 @@ jobs:
             ["Directory quick enquiry offers Delhi and Gurgaon", page.includes("<option>Delhi</option><option>Gurgaon</option>")],
             ["Shared AI assistant gets visible venue context", assistant.includes("visibleVenueCandidates") && assistant.includes("currentVenue")],
             ["Public header loads the assistant on discovery pages", header.includes("loadAIAssistant") && header.includes("smv-ai-assistant.js")],
-            ["Discovery SOP exists", sop.includes("AI Venue Discovery SOP") && sop.includes("100-point relevance model")]
+            ["Discovery SOP exists", sop.includes("AI Venue Discovery SOP") && sop.includes("100-point relevance model")],
+            ["Preview maps New Delhi to Delhi", preview.includes('city === "new delhi" ? "delhi" : city')],
+            ["Preview rate limits are separate from enquiry submissions", preview.includes('hash("venue-preview:" + ip, serviceKey)')]
           ];
 
           for (const [label, passed] of checks) {
