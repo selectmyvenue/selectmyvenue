@@ -114,21 +114,47 @@ async function testHomepageSearchVenueProfileLinks() {
         needsConfirmation: ['Event date availability to confirm'],
       }],
     };
-    await page.route('**/functions/v1/smv-homepage-search', async route => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(responseBody) });
-    });
+    let previewCalls = 0;
+    let enquiryCalls = 0;
+    const installMockFetch = async venues => page.evaluate(venueList => {
+      window.__smvPreviewResponse = { success: true, venues: venueList };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues: venueList };
+      window.__smvPreviewCalls = 0;
+      window.__smvEnquiryCalls = 0;
+      window.fetch = async url => {
+        const target = String(url);
+        if (target.endsWith('/functions/v1/smv-homepage-venue-preview')) {
+          window.__smvPreviewCalls += 1;
+          return { ok: true, status: 200, json: async () => window.__smvPreviewResponse };
+        }
+        if (target.endsWith('/functions/v1/smv-homepage-search')) {
+          window.__smvEnquiryCalls += 1;
+          return { ok: true, status: 200, json: async () => window.__smvEnquiryResponse };
+        }
+        throw new Error('Unexpected fetch in homepage smoke test: ' + target);
+      };
+    }, venues);
     await page.setContent('<!doctype html><html><head><title>Homepage search test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await installMockFetch(responseBody.venues);
+    await page.evaluate(venues => {
+      window.__smvPreviewResponse = { success: true, venues };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
+    }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const form = page.locator('#smvHomepageSearchForm');
     await form.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
     await form.locator('[name="city"]').selectOption({ label: 'Delhi' });
     await form.locator('button[type="submit"]').click();
-    await page.locator('#smvSearchContact').waitFor({ state: 'visible' });
+    await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => window.__smvPreviewCalls), 1, 'first search must request read-only venue preview');
+    assert.equal(await page.evaluate(() => window.__smvEnquiryCalls || 0), 0, 'browsing venue results must not create a CRM enquiry');
+    assert.equal(await page.locator('#smvSearchContact').isVisible(), true, 'contact details may appear only after preview results');
     await form.locator('[name="customerName"]').fill('SMV QA Customer');
     await form.locator('[name="mobile"]').fill('9876543210');
     await form.locator('[name="contactConsent"]').check();
     await form.locator('button[type="submit"]').click();
     await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => window.__smvEnquiryCalls), 1, 'explicit contact submission should call the existing CRM enquiry endpoint once');
     const profileLink = page.locator('#smvHomepageSearchGrid a[href^="venue.html?id="]').first();
     assert.equal(await profileLink.getAttribute('href'), 'venue.html?id=' + venueId, 'homepage result must link to its exact venue profile');
     assert.equal(await page.locator('#smvHomepageSearchGrid a').filter({ hasText: 'Check Availability' }).getAttribute('href'), 'venue.html?id=' + venueId + '&quote=1');
@@ -137,12 +163,22 @@ async function testHomepageSearchVenueProfileLinks() {
     console.log('PASS homepage search result: venue profile link, availability enquiry link and separate match/confirmation notes');
 
     responseBody = { success: true, crmLeadCreated: true, venues: [] };
+    await page.evaluate(venues => {
+      window.__smvPreviewResponse = { success: true, venues };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
+    }, responseBody.venues);
     await page.setContent('<!doctype html><html><head><title>Homepage search empty-state test</title></head><body><main><section class="hero"></section></main></body></html>');
+    await installMockFetch(responseBody.venues);
+    await page.evaluate(venues => {
+      window.__smvPreviewResponse = { success: true, venues };
+      window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
+    }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const emptyForm = page.locator('#smvHomepageSearchForm');
     await emptyForm.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
     await emptyForm.locator('[name="city"]').selectOption({ label: 'Delhi' });
     await emptyForm.locator('button[type="submit"]').click();
+    await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
     await page.locator('#smvSearchContact').waitFor({ state: 'visible' });
     await emptyForm.locator('[name="customerName"]').fill('SMV QA Customer');
     await emptyForm.locator('[name="mobile"]').fill('9876543210');
