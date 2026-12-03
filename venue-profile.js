@@ -220,7 +220,10 @@
     byId("venueOgTitle")?.setAttribute("content",title);
     byId("venueOgDescription")?.setAttribute("content",description);
     byId("venueOgUrl")?.setAttribute("content",pageUrl);
-    byId("venueOgImage")?.setAttribute("content",imageUrl||"https://selectmyvenue.com/logo.png");
+    const socialImage=imageUrl||"https://selectmyvenue.com/logo.png";
+    byId("venueOgImage")?.setAttribute("content",socialImage);
+    byId("venueOgImageSecure")?.setAttribute("content",socialImage);
+    byId("venueOgImageAlt")?.setAttribute("content",`${name} venue photos`);
     byId("venueTwitterTitle")?.setAttribute("content",title);
     byId("venueTwitterDescription")?.setAttribute("content",description);
     byId("venueTwitterImage")?.setAttribute("content",imageUrl||"https://selectmyvenue.com/logo.png");
