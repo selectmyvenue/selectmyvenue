@@ -12,11 +12,47 @@
   const autoQuote = params.get("quote") === "1";
   const validVenueId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(venueId);
 
+  // Preserve the quote intent, then remove non-content URL parameters.
+  if (validVenueId && (params.has("pv") || params.has("quote")) && window.history?.replaceState) {
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete("pv");
+    cleanParams.delete("quote");
+    const query = cleanParams.toString();
+    const cleanUrl = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
+    window.history.replaceState(window.history.state, "", cleanUrl);
+  }
+
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
 
   const byId = id => document.getElementById(id);
+
+  function buildVenueSeoTitle(name) {
+    const suffix = " | Select My Venue";
+    const cleanName = String(name || "Verified Venue").replace(/\s+/g, " ").trim();
+    const maxName = 60 - suffix.length;
+    const displayName = cleanName.length > maxName
+      ? cleanName.slice(0, maxName - 1).trimEnd() + "…"
+      : cleanName;
+    return displayName + suffix;
+  }
+
+  function buildVenueMetaDescription(name, location) {
+    const cleanName = String(name || "Verified Venue").replace(/\s+/g, " ").trim();
+    const cleanLocation = String(location || "Delhi NCR").replace(/\s+/g, " ").trim();
+    const maxLength = 155;
+    const displayName = cleanName.length > 44
+      ? cleanName.slice(0, 43).trimEnd() + "…"
+      : cleanName;
+    const suffix = ". View photos, capacity and pricing. Request a venue quote.";
+    const prefix = displayName + " in ";
+    const maxLocation = Math.max(1, maxLength - prefix.length - suffix.length);
+    const displayLocation = cleanLocation.length > maxLocation
+      ? cleanLocation.slice(0, maxLocation - 1).trimEnd() + "…"
+      : cleanLocation;
+    return (prefix + displayLocation + suffix).slice(0, maxLength);
+  }
   let currentVenue = null;
   let currentMedia = { cover: "", images: [], videos: [] };
   let quoteIntent = "availability";
@@ -204,7 +240,7 @@
 
   function setMeta(name, description, imageUrl) {
     const pageUrl=`https://selectmyvenue.com/venue.html?id=${encodeURIComponent(venueId)}`;
-    const title=`${name} | Verified Venue | Select My Venue`;
+    const title=buildVenueSeoTitle(name);
     document.title=title;
     byId("venueMetaDescription")?.setAttribute("content",description);
     // Do not ship a generic source-HTML canonical that conflicts with the final venue URL.
@@ -350,7 +386,7 @@
     const featureList=venueFeatures(venue);
     byId("venueProfileFeatures").innerHTML=featureList.length?featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join(""):`<div class="venue-profile-feature"><span>✦</span><strong>Venue details available on request</strong></div>`;
     renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);renderBookingDetails(venue);
-    const metaDescription=`${name} in ${location}. View photos, capacity, pricing and facilities, then request a personalised quote from Select My Venue.`;
+    const metaDescription=buildVenueMetaDescription(name,location);
     const structuredImages=[media.cover,...media.images].filter(Boolean);
     setMeta(name,metaDescription,media.cover);setStructuredData(venue,structuredImages,description);
     byId("venueProfileLoading").hidden=true;byId("venueProfile").hidden=false;
