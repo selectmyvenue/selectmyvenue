@@ -44,6 +44,8 @@ jobs:
         env:
           SMV_SITE_BASE_URL: http://127.0.0.1:4173
         run: node tests/public-page-quality-smoke.mjs
+      - name: Verify three-phase website acceptance criteria
+        run: node tests/three-phase-acceptance.mjs
       - name: Test phone UI and public pages at multiple viewport sizes
         env:
           SMV_SITE_BASE_URL: http://127.0.0.1:4173
