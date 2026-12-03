@@ -11,7 +11,7 @@ it is not a substitute for live HTTP, browser, accessibility, or Search Console 
 import argparse
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
