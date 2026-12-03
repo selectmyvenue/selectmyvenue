@@ -90,5 +90,16 @@ class SitemapMappingTests(unittest.TestCase):
             self.assertEqual(relative, {"venue-pages/test/index.html"})
 
 
+class DynamicProfileCanonicalTests(unittest.TestCase):
+    def test_profile_template_defers_canonical_until_public_venue_is_resolved(self):
+        root = Path(__file__).resolve().parents[2]
+        template = (root / "venue.html").read_text(encoding="utf-8")
+        script = (root / "venue-profile.js").read_text(encoding="utf-8")
+        self.assertNotIn('rel="canonical"', template)
+        self.assertIn('canonical.rel="canonical"', script)
+        self.assertIn('canonical.href=pageUrl', script)
+        self.assertIn('setMeta(name,metaDescription,media.cover)', script)
+
+
 if __name__ == "__main__":
     unittest.main()
