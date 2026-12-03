@@ -37,7 +37,8 @@ assert.match(sitemap, /<urlset[\s\S]*<\/urlset>/i, "Sitemap must remain a valid 
 assert.match(header, /smv-three-phase-completion\.css/, "Shared public pages must load the completion stylesheet");
 assert.match(header, /smv-three-phase-visual-upgrade\.css/, "Shared public pages must load the visible experience upgrade");
 assert.match(visual, /#featuredVenues \.venue-card:hover/, "Homepage venue cards must have visible interactive polish");
-assert.match(visual, /\.public-page \.cta-card/, "SEO landing pages must share the premium conversion treatment");
+assert.match(visual, /\.search-landing-hero/, "Delhi and Gurgaon SEO landing pages must share the premium hero treatment");
+assert.match(visual, /\.cta-card h2/, "SEO landing pages must share the premium conversion treatment");
 assert.match(css, /prefers-reduced-motion/, "New visual layer must respect reduced-motion preferences");
 assert.match(css, /smv-home-enquiry-edge/, "Homepage fixed enquiry CTA must stay inside the viewport");
 
