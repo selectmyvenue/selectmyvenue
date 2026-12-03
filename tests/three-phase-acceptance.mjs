@@ -13,7 +13,7 @@ const [home, header, directory, robots, sitemap, css] = await Promise.all([
 
 // Phase 1 — homepage trust, visual system and conversion entry points.
 assert.match(home, /<h1[\s\S]*?<\/h1>/i, "Homepage must retain a primary H1");
-assert.match(home, /id="smvMarketplaceUpgrade"/i, "Homepage marketplace value section must remain installed");
+assert.match(home, /id="featuredVenues"/i, "Homepage featured venue discovery section must remain installed");
 assert.match(home, /id="customerEnquiryForm"/i, "Existing customer enquiry form must remain present");
 assert.match(home, /hero-bright-wedding-v2\.webp/, "Homepage must use its event-led hero imagery");
 
@@ -28,7 +28,7 @@ assert.match(directory, /compare\.length<3/, "Comparison must remain limited to 
 
 // Phase 3 — crawl and page experience signals.
 assert.match(home, /<link[^>]+rel="canonical"[^>]+https:\/\/selectmyvenue\.com\//i, "Homepage canonical must remain");
-assert.match(home, /og:image[^>]+hero-bright-wedding-v2\.webp/i, "Homepage social preview should use event imagery");
+assert.match(home, /property="og:image"[\s\S]{0,180}hero-bright-wedding-v2\.webp/i, "Homepage social preview should use event imagery");
 assert.match(robots, /Sitemap:\s*https:\/\/selectmyvenue\.com\/sitemap\.xml/i, "robots.txt must reference the sitemap");
 assert.match(sitemap, /<urlset[\s\S]*<\/urlset>/i, "Sitemap must remain a valid URL set");
 
