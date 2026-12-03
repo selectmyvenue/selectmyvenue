@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [home, header, directory, robots, sitemap, css] = await Promise.all([
+const [home, header, directory, robots, sitemap, css, visual] = await Promise.all([
   read("index.html"),
   read("public-header.js"),
   read("venues.js"),
   read("robots.txt"),
   read("sitemap.xml"),
-  read("smv-three-phase-completion.css")
+  read("smv-three-phase-completion.css"),
+  read("smv-three-phase-visual-upgrade.css")
 ]);
 
 // Phase 1 — homepage trust, visual system and conversion entry points.
@@ -34,6 +35,9 @@ assert.match(sitemap, /<urlset[\s\S]*<\/urlset>/i, "Sitemap must remain a valid 
 
 // Shared presentation layer must load without changing the existing header or form handlers.
 assert.match(header, /smv-three-phase-completion\.css/, "Shared public pages must load the completion stylesheet");
+assert.match(header, /smv-three-phase-visual-upgrade\.css/, "Shared public pages must load the visible experience upgrade");
+assert.match(visual, /#featuredVenues \.venue-card:hover/, "Homepage venue cards must have visible interactive polish");
+assert.match(visual, /\.public-page \.cta-card/, "SEO landing pages must share the premium conversion treatment");
 assert.match(css, /prefers-reduced-motion/, "New visual layer must respect reduced-motion preferences");
 assert.match(css, /smv-home-enquiry-edge/, "Homepage fixed enquiry CTA must stay inside the viewport");
 
