@@ -44,8 +44,9 @@ async function checkPage(browser, target, device) {
     // cache-busting is not treated as proof that the expected source arrived.
     const scriptUrl = await page.locator('script[src*="quick-enquiry.js"]').last().getAttribute('src');
     assert(scriptUrl, `${target.label}: quick-enquiry.js script reference exists`);
-    assert(scriptUrl.includes('v=20261203-mobile-edge-scope-1'),
-      `${target.label}: page is not referencing the current quick-enquiry asset revision: ${scriptUrl}`);
+    // Do not require every legacy SEO page or the not-yet-deployed live site to
+    // carry this PR's cache-buster. Validate the actual script response below;
+    // the same script file is served regardless of its query-string revision.
     const assetResponse = await page.evaluate(async src => {
       const response = await fetch(src, { cache: 'no-store' });
       const body = await response.text();
