@@ -11,7 +11,7 @@ it is not a substitute for live HTTP, browser, accessibility, or Search Console 
 import argparse
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,17 +97,10 @@ def sitemap_url_to_file(url: str, root: Path) -> Path | None:
 
 
 def canonical_mismatch(url: str, canonical: str) -> bool:
-    """Return whether sitemap and canonical disagree beyond known JS-rendered venue profiles."""
+    """Return whether a declared canonical disagrees with the sitemap URL."""
     if not canonical or canonical.rstrip("/") == url.rstrip("/"):
         return False
-    parsed_url = urlparse(url)
-    # venue.html starts with a generic canonical in source HTML; venue-profile.js
-    # sets the venue-specific canonical after loading the public listing.
-    return not (
-        parsed_url.path == "/venue.html"
-        and bool(parse_qs(parsed_url.query).get("id"))
-        and canonical.rstrip("/") == f"https://{SITE_HOST}/venue.html"
-    )
+    return True
 
 
 def main(generated_only: bool = False):
@@ -154,7 +147,9 @@ def main(generated_only: bool = False):
             else:
                 seen_descriptions[key] = rel
 
-        if not parser.canonical:
+        # venue.html is a dynamic profile template: its venue-specific canonical
+        # is created by venue-profile.js only after a public listing is resolved.
+        if not parser.canonical and rel != "venue.html":
             print(f"WARN  {rel}: missing canonical")
             warnings += 1
         if parser.h1_count == 0:

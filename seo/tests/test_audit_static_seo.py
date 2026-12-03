@@ -33,9 +33,10 @@ class SitemapMappingTests(unittest.TestCase):
             root = Path(tmp)
             self.assertEqual(audit.sitemap_url_to_file("https://selectmyvenue.com/", root), root / "index.html")
 
-    def test_dynamic_venue_profile_sitemap_url_is_recognized_as_runtime_canonical(self):
+    def test_dynamic_venue_profile_uses_runtime_only_canonical(self):
         url = "https://selectmyvenue.com/venue.html?id=11111111-1111-4111-8111-111111111111"
-        self.assertFalse(audit.canonical_mismatch(url, "https://selectmyvenue.com/venue.html"))
+        self.assertFalse(audit.canonical_mismatch(url, ""))
+        self.assertTrue(audit.canonical_mismatch(url, "https://selectmyvenue.com/venue.html"))
         self.assertTrue(audit.canonical_mismatch(url, "https://selectmyvenue.com/other.html"))
 
     def test_query_string_is_ignored_for_html_file_mapping(self):
@@ -87,6 +88,17 @@ class SitemapMappingTests(unittest.TestCase):
             (generated / "index.html").write_text("<title>Venue</title>", encoding="utf-8")
             relative = {p.relative_to(root).as_posix() for p in audit.html_files_under(root, generated_only=True)}
             self.assertEqual(relative, {"venue-pages/test/index.html"})
+
+
+class DynamicProfileCanonicalTests(unittest.TestCase):
+    def test_profile_template_defers_canonical_until_public_venue_is_resolved(self):
+        root = Path(__file__).resolve().parents[2]
+        template = (root / "venue.html").read_text(encoding="utf-8")
+        script = (root / "venue-profile.js").read_text(encoding="utf-8")
+        self.assertNotIn('rel="canonical"', template)
+        self.assertIn('canonical.rel="canonical"', script)
+        self.assertIn('canonical.href=pageUrl', script)
+        self.assertIn('setMeta(name,metaDescription,media.cover)', script)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ PAGES = {
 }
 EXPECTED_LASTMOD = {
     **{name: "2026-10-16" for name in PAGES},
+    "wedding-venues-in-gurgaon.html": "2026-12-03",
     "banquet-halls-in-delhi.html": "2026-10-15",
     "banquet-halls-in-gurgaon.html": "2026-10-15",
 }
