@@ -1,4 +1,4 @@
-import html
+import html as html_lib
 import pathlib
 import re
 import unittest
@@ -33,7 +33,7 @@ class GscVerifiedSeoFixTests(unittest.TestCase):
             )
             self.assertIsNotNone(title, name)
             self.assertIsNotNone(description, name)
-            title_text = re.sub(r"\s+", " ", html.unescape(title.group(1))).strip()
+            title_text = re.sub(r"\s+", " ", html_lib.unescape(title.group(1))).strip()
             self.assertLessEqual(len(title_text), 60, name)
             self.assertLessEqual(len(description.group(1)), 160, name)
 
