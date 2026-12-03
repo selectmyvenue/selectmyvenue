@@ -40,6 +40,10 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:4173/ > /dev/null
+      - name: Audit every public HTML page and its mobile layout
+        env:
+          SMV_SITE_BASE_URL: http://127.0.0.1:4173
+        run: node tests/public-page-quality-smoke.mjs
       - name: Test phone UI and public pages at multiple viewport sizes
         env:
           SMV_SITE_BASE_URL: http://127.0.0.1:4173

@@ -2578,3 +2578,80 @@ footer .footer-final-logo img {
 #customerEnquiryForm .form-grid.four,#customerEnquiryForm .form-grid.five{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){#customerEnquiryForm .form-grid.four,#customerEnquiryForm .form-grid.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#customerEnquiryForm .form-grid.four,#customerEnquiryForm .form-grid.five{grid-template-columns:1fr}}
+
+
+/* =========================================================
+   SMV PREMIUM EXPERIENCE POLISH — Phase 1
+   Additive accessibility, interaction and responsive finish.
+   Keeps existing page structure and discovery behaviour intact.
+   ========================================================= */
+:root{
+  --smv-focus-ring: 0 0 0 3px rgba(25,216,189,.24);
+  --smv-ease: cubic-bezier(.2,.75,.25,1);
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--teal,#19d8bd);
+  outline-offset:3px;
+  box-shadow:var(--smv-focus-ring);
+}
+:where(button,a,.primary-btn,.secondary-btn,.nav-cta){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(.primary-btn,.secondary-btn,.nav-cta,button,a){
+  transition:background-color .2s var(--smv-ease),border-color .2s var(--smv-ease),
+    color .2s var(--smv-ease),box-shadow .2s var(--smv-ease),transform .2s var(--smv-ease);
+}
+:where(img){
+  height:auto;
+}
+:where(.venue-card,.venue-card-premium,.listing-card,.feature-card,.planner-card){
+  min-width:0;
+  isolation:isolate;
+}
+:where(.venue-card,.venue-card-premium,.listing-card) :where(img){
+  object-fit:cover;
+}
+:where(.venue-card,.venue-card-premium,.listing-card):focus-within{
+  border-color:var(--line-strong,rgba(45,214,193,.38));
+}
+:where(input,select,textarea){
+  max-width:100%;
+}
+:where(button,[role="button"],input[type="submit"],input[type="button"]){
+  touch-action:manipulation;
+}
+:where(.primary-btn,.secondary-btn,.nav-cta,button):disabled,
+:where(.primary-btn,.secondary-btn,.nav-cta,button)[aria-disabled="true"]{
+  cursor:not-allowed;
+  opacity:.62;
+  transform:none;
+}
+@media (hover:hover) and (pointer:fine){
+  :where(.venue-card,.venue-card-premium,.listing-card,.feature-card){
+    transition:transform .24s var(--smv-ease),border-color .24s var(--smv-ease),
+      box-shadow .24s var(--smv-ease);
+  }
+  :where(.venue-card,.venue-card-premium,.listing-card,.feature-card):hover{
+    transform:translateY(-3px);
+    box-shadow:0 18px 42px rgba(0,0,0,.22);
+  }
+}
+@media (max-width:700px){
+  html{scroll-padding-top:82px}
+  .site-header{height:66px}
+  .header-inner{padding-inline:16px}
+  .brand{width:156px;height:62px}
+  .brand img{width:148px;max-height:54px}
+  :where(.primary-btn,.secondary-btn){min-height:46px}
+  :where(input,select,textarea){font-size:16px}
+  :where(.section-heading){padding-inline:18px;gap:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important;
+    transition-duration:.01ms!important;
+  }
+}
