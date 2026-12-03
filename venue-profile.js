@@ -207,11 +207,23 @@
     const title=`${name} | Verified Venue | Select My Venue`;
     document.title=title;
     byId("venueMetaDescription")?.setAttribute("content",description);
-    byId("venueCanonical")?.setAttribute("href",pageUrl);
+    // Do not ship a generic source-HTML canonical that conflicts with the final venue URL.
+    // Add the venue-specific canonical only after the public listing has been resolved.
+    let canonical=byId("venueCanonical");
+    if(!canonical){
+      canonical=document.createElement("link");
+      canonical.id="venueCanonical";
+      canonical.rel="canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href=pageUrl;
     byId("venueOgTitle")?.setAttribute("content",title);
     byId("venueOgDescription")?.setAttribute("content",description);
     byId("venueOgUrl")?.setAttribute("content",pageUrl);
     byId("venueOgImage")?.setAttribute("content",imageUrl||"https://selectmyvenue.com/logo.png");
+    byId("venueTwitterTitle")?.setAttribute("content",title);
+    byId("venueTwitterDescription")?.setAttribute("content",description);
+    byId("venueTwitterImage")?.setAttribute("content",imageUrl||"https://selectmyvenue.com/logo.png");
   }
 
   function setStructuredData(venue, images, description) {
