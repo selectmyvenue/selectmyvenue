@@ -350,3 +350,189 @@ html body img{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ==========================================================
+   SELECT MY VENUE — LUXURY WEDDING & CELEBRATION EXPERIENCE
+   Site-wide visual layer. Keeps page copy, links, forms,
+   analytics, venue data and CRM integrations unchanged.
+========================================================== */
+:root{
+  --smv-event-ink:#281b24;
+  --smv-event-wine:#542638;
+  --smv-event-wine-deep:#24131f;
+  --smv-event-gold:#d7b36a;
+  --smv-event-gold-light:#f5e4bd;
+  --smv-event-ivory:#fffaf2;
+  --smv-event-rose:#d78b91;
+  --smv-event-shadow:0 22px 58px rgba(44,22,32,.13);
+}
+html{scroll-behavior:smooth}
+body{
+  color:var(--smv-event-ink);
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(215,179,106,.08),transparent 28rem),
+    linear-gradient(180deg,#fffdf9 0%,#fbf7f0 54%,#fffdfa 100%);
+  -webkit-font-smoothing:antialiased;
+}
+body :where(h1,h2,h3){text-wrap:balance}
+body :where(p,li){line-height:1.72}
+body :where(.site-header,.main-header,.navbar){
+  box-shadow:0 8px 28px rgba(36,19,30,.07);
+  border-bottom:1px solid rgba(196,157,91,.25);
+}
+body :where(.site-header,.main-header) a:hover{color:#b68b45}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy,.venue-profile-hero){
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(215,179,106,.42)!important;
+  box-shadow:0 24px 68px rgba(39,19,30,.19),inset 0 1px rgba(255,255,255,.22)!important;
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy):before{
+  content:"";
+  position:absolute;inset:10px;
+  border:1px solid rgba(255,229,185,.28);
+  border-radius:inherit;
+  pointer-events:none;z-index:2;
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy):after{
+  content:"✦  ❋  ✧";
+  position:absolute;right:clamp(22px,4vw,58px);top:clamp(18px,3vw,38px);
+  color:rgba(255,224,174,.84);font-size:clamp(18px,2vw,27px);
+  letter-spacing:10px;text-shadow:0 2px 18px rgba(0,0,0,.35);
+  pointer-events:none;z-index:3;
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy) :where(h1,h2,p,a,span){
+  text-shadow:0 2px 18px rgba(25,10,18,.18);
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy) :where(.eyebrow,.ai-badge,.section-kicker){
+  color:#f7dfb0!important;
+  border-color:rgba(247,223,176,.48)!important;
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy) :where(h1,h2){
+  color:#fff9f0!important;
+}
+body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy) :where(p){
+  color:#f8eee7!important;
+}
+body :where(.hero,.venue-directory-hero,.landing-hero){
+  background-color:#321b29;
+  background-image:
+    linear-gradient(100deg,rgba(35,17,28,.94) 0%,rgba(57,27,42,.78) 54%,rgba(44,23,36,.38) 100%),
+    url("assets/hero/hero-bright-wedding-v2.webp");
+  background-size:cover;background-position:center 48%;
+}
+body .partner-hero{
+  background-image:
+    linear-gradient(100deg,rgba(35,17,28,.94),rgba(57,27,42,.66)),
+    url("assets/hero/hero-bright-celebration-v2.webp")!important;
+  background-size:cover!important;background-position:center!important;
+}
+body .venue-profile-hero{
+  background-color:#321b29;
+  background-image:linear-gradient(90deg,rgba(35,17,28,.68),rgba(35,17,28,.12));
+}
+body :where(.primary-btn,.button-primary,.button.button-primary,.venue-quote-submit,.nav-cta){
+  border:1px solid rgba(255,235,193,.7)!important;
+  background:linear-gradient(125deg,#f2d99f 0%,#d9b36a 55%,#bd8d4b 100%)!important;
+  color:#321e29!important;
+  font-weight:850!important;
+  box-shadow:0 12px 28px rgba(91,49,48,.19),inset 0 1px rgba(255,255,255,.65)!important;
+}
+body :where(.primary-btn,.button-primary,.button.button-primary,.venue-quote-submit):hover{
+  filter:brightness(1.045) saturate(1.06);transform:translateY(-2px);
+}
+body :where(.button-secondary,.secondary-btn){
+  border:1px solid rgba(128,83,71,.24)!important;
+  background:linear-gradient(145deg,#fffefa,#f5ede2)!important;
+  color:#593449!important;font-weight:800;
+}
+body :where(.venue-card,.venue-listing-card,.home-venue-card,.location-card,.intent-link-card,.advice-card,.faq-item,.quick-enquiry-card,.quick-search-card,.contact-card,.partner-benefit-card,.apply-card){
+  border:1px solid rgba(194,155,94,.27)!important;
+  border-radius:18px!important;
+  box-shadow:var(--smv-event-shadow)!important;
+  background-color:#fffdf9;
+}
+body :where(.venue-card,.venue-listing-card,.home-venue-card,.location-card,.intent-link-card){
+  overflow:hidden;
+  transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
+}
+@media(hover:hover) and (pointer:fine){
+  body :where(.venue-card,.venue-listing-card,.home-venue-card,.location-card,.intent-link-card):hover{
+    transform:translateY(-4px);
+    border-color:rgba(196,151,81,.68)!important;
+    box-shadow:0 28px 66px rgba(44,22,32,.19)!important;
+  }
+}
+body :where(.venue-card img,.venue-listing-card img,.home-venue-card img,.venue-profile-hero img){
+  object-fit:cover;filter:saturate(1.07) contrast(1.025);
+}
+body :where(.venue-card h2,.venue-card h3,.venue-listing-card h2,.home-venue-card h3){
+  color:#3b2633;letter-spacing:-.02em;
+}
+body :where(.venue-location,.venue-card .venue-location){color:#806b6e}
+body :where(.venue-facts,.venue-fact){border-color:rgba(194,155,94,.2)}
+body :where(.quick-enquiry-card,.quick-search-card,.contact-card,.partner-form-card,.form-card,.venue-profile-enquiry,.apply-card){
+  background:linear-gradient(145deg,#fffefa 0%,#fff7eb 100%)!important;
+}
+body :where(input,select,textarea){
+  border-radius:11px;
+  border-color:rgba(100,66,66,.22);
+}
+body :where(input,select,textarea):focus{
+  border-color:#c59a58!important;
+  box-shadow:0 0 0 3px rgba(215,179,106,.17)!important;
+}
+body :where(.section-heading h2,.section-title,h2.section-title){color:#382532}
+body :where(.section-kicker,.section-eyebrow,.eyebrow){letter-spacing:.13em}
+body :where(.site-footer,.page-footer,.footer,footer){
+  border-top:1px solid rgba(215,179,106,.34)!important;
+  background:
+    radial-gradient(ellipse at 50% 0,rgba(215,139,145,.13),transparent 48%),
+    linear-gradient(110deg,#321c2a,#21131e)!important;
+  color:#f2e8df!important;
+}
+body :where(.site-footer,.page-footer,.footer,footer) a{color:#f0d59e}
+body :where(.site-footer,.page-footer,.footer,footer) a:hover{color:#fff8e9}
+body :where(.breadcrumbs,.venue-breadcrumbs){color:#806d70}
+body :where(.breadcrumbs,.venue-breadcrumbs) a{color:#9b7441}
+body :where(.venue-directory-trust span,.hero-point,.hero-points>*){
+  border-color:rgba(215,179,106,.38)!important;
+  background:rgba(255,248,235,.12)!important;
+}
+body :where(.smv-celebration-links a,.celebration-link,.event-chip){
+  border:1px solid rgba(215,179,106,.42);
+  border-radius:999px;
+}
+body :where(.state-card,.smv-empty){
+  border:1px solid rgba(194,155,94,.3);
+  border-radius:16px;
+  background:#fffaf2;
+}
+@media(max-width:760px){
+  body{overflow-x:hidden}
+  body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy){
+    border-radius:18px!important;
+    background-position:center!important;
+  }
+  body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy):before{inset:6px}
+  body :where(.hero,.venue-directory-hero,.partner-hero,.landing-hero,.search-landing-copy):after{
+    right:18px;top:14px;font-size:16px;letter-spacing:6px;
+  }
+  body :where(.hero h1,.venue-directory-hero h1,.partner-hero h1,.landing-hero h1,.search-landing-copy h1){
+    font-size:clamp(30px,8vw,42px)!important;line-height:1.12!important;
+  }
+  body :where(.venue-card,.venue-listing-card,.home-venue-card,.location-card,.intent-link-card,.quick-enquiry-card,.quick-search-card){
+    border-radius:15px!important;
+  }
+  body :where(.venue-card img,.venue-listing-card img,.home-venue-card img){max-height:240px}
+  body :where(.primary-btn,.button-primary,.button.button-primary,.button-secondary,.secondary-btn){
+    min-height:46px;
+  }
+  body :where(input,select,textarea){font-size:16px!important}
+  body :where(.venue-grid,.home-venue-grid,.celebration-strip){gap:13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body *,body *:before,body *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
