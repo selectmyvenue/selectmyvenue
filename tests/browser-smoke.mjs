@@ -291,7 +291,13 @@ try {
           assert.equal(await page.locator('#smvHomepageSearchForm .smv-search-advanced').evaluate(el => el.open), false, 'advanced filters should start collapsed');
           assert.equal(await page.locator('#customerEventDate').getAttribute('required'), null, 'homepage event date must be optional');
           assert.equal(await page.locator('#customerDateFlexible').count(), 1, 'homepage should offer Date not decided');
-          assert.equal(await page.locator('.smv-enquiry-more').count(), 1, 'optional enquiry details should be expandable');
+          const optionalFilters = page.locator('#smvHomepageSearchForm .smv-search-advanced');
+          assert.equal(await optionalFilters.count(), 1, 'optional venue filters should be expandable');
+          assert.equal(await optionalFilters.evaluate(el => el.open), false, 'optional venue filters should start collapsed');
+          await optionalFilters.locator('summary').click();
+          assert.equal(await optionalFilters.evaluate(el => el.open), true, 'optional venue filters should expand on click');
+          await optionalFilters.locator('summary').click();
+          assert.equal(await optionalFilters.evaluate(el => el.open), false, 'optional venue filters should collapse on second click');
         }
         if (viewport.name.startsWith('mobile-')) {
           await page.waitForSelector('#menuToggle', { state: 'visible', timeout: 10000 });
