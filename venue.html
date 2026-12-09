@@ -17,6 +17,23 @@
   <title>Discover a Verified Venue | Select My Venue</title>
   <meta id="venueMetaDescription" name="description" content="Explore verified wedding and event venues across Delhi NCR. View venue photos, capacity and pricing, then request a personalised quote.">
   <meta name="robots" content="index,follow,max-image-preview:large">
+  <script>
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get("id") || "";
+    var validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    var robots = document.querySelector('meta[name="robots"]');
+    if (!validId) {
+      if (robots) robots.setAttribute("content", "noindex,follow");
+      return;
+    }
+    var canonical = document.createElement("link");
+    canonical.id = "venueCanonical";
+    canonical.rel = "canonical";
+    canonical.href = "https://selectmyvenue.com/venue.html?id=" + encodeURIComponent(id);
+    document.head.appendChild(canonical);
+  })();
+  </script>
   
   <meta property="og:type" content="website">
   <meta id="venueOgTitle" property="og:title" content="Discover a Verified Venue | Select My Venue">
