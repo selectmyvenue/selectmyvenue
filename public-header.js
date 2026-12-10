@@ -10,10 +10,10 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
       <a href="/#aiPlanner">AI Planner</a>
       <a href="/#how">How It Works</a>
       <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
-      <a href="list-your-venue.html">List Your Venue</a>
+      <a href="list-your-venue.html"><small class="listing-note">FREE</small> List Your Venue</a>
       <a href="/#enquiry" class="nav-cta">Find My Venue</a>
     </nav>
-    <a class="header-contact" href="tel:+918368322256" aria-label="Call Select My Venue at +91 83683 22256"><span aria-hidden="true">✆</span> +91 83683 22256</a>
+    <a class="header-contact" href="tel:+918368322256" aria-label="Call Select My Venue at +91 83683 22256"><span class="phone-prefix"><span aria-hidden="true">✆</span> +91</span> 83683 22256</a>
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
   </div>
 </header>`;
@@ -24,7 +24,7 @@ function ensureStyle(){
   var link=document.createElement("link");
   link.id="smvCanonicalHeaderCss";
   link.rel="stylesheet";
-  link.href="shared-home-header.css?v=20261210-shortlist-header";
+  link.href="shared-home-header.css?v=20261210-garden-header";
   document.head.appendChild(link);var mobile=document.createElement("link");mobile.id="smvCustomerMobileCss";mobile.rel="stylesheet";mobile.href="customer-mobile-20261001.css?v=20261001-v3";document.head.appendChild(mobile);var finalMobile=document.createElement("link");finalMobile.id="smvFinalMobileUiCss";finalMobile.rel="stylesheet";finalMobile.href="mobile-ui-final-20261001.css?v=20261001-final-3";document.head.appendChild(finalMobile);
 }
 
