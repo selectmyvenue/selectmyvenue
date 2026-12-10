@@ -126,13 +126,13 @@ html body main #home.hero {
   background: transparent; color: var(--ink); font: 550 .93rem/1.4 system-ui, sans-serif;
 }
 #home .occasion-finder input::placeholder { color: #58665d; opacity: 1; }
-body:has(#home) .smv-home-enquiry-edge {
-  top: auto !important; bottom: 25px !important; transform: none !important;
+body:has(#home) .smv-home-enquiry-edge:not(.smv-get-matched-open) {
+  top: calc(100% - 75px) !important; bottom: auto !important; transform: translateY(-50%) !important;
 }
 @media (max-width: 700px) {
   #home .occasion-finder { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #home .occasion-finder button { grid-column: auto; padding: 0 9px; }
-  body:has(#home) .smv-home-enquiry-edge { bottom: 96px !important; }
+  body:has(#home) .smv-home-enquiry-edge:not(.smv-get-matched-open) { top: calc(100% - 135px) !important; }
 }
 
 /* Keep each event landing page on its own theme, with a direct route to inventory. */
