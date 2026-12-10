@@ -49,6 +49,14 @@ try {
     const urlPath = '/' + relativePage;
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
+      // Generated venue aliases use the production canonical URL. On a local
+      // run, follow that same path against this checkout to exercise the PR.
+      if (new URL(base).hostname === '127.0.0.1' || new URL(base).hostname === 'localhost') {
+        await page.route('https://selectmyvenue.com/venue.html?*', route => {
+          const target = new URL(route.request().url());
+          return route.fulfill({ status: 302, headers: { location: base + target.pathname + target.search } });
+        });
+      }
       const response = await page.goto(base + urlPath, { waitUntil: 'domcontentloaded', timeout: 30000 });
       assert(response && response.status() < 400, `HTTP ${response?.status()} at ${urlPath}`);
       const metrics = await page.evaluate(() => ({
