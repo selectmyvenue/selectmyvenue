@@ -212,6 +212,97 @@ async function testHomepageSearchVenueProfileLinks() {
   }
 }
 
+async function testShareableDirectorySearch() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const venues = [
+    { id: "98982415-4cc3-4432-a729-340b42cb0a35", venue_name: "Garden fixture", city: "Gurgaon", area: "Sohna Road", event_types: ["Wedding"] },
+    { id: "afa8411a-426d-43a3-b15b-1953bc612543", venue_name: "City fixture", city: "Delhi", area: "Lajpat Nagar", event_types: ["Birthday"] },
+  ];
+  try {
+    await page.route("**/npm/@supabase/supabase-js@2*", route => route.fulfill({
+      contentType: "text/javascript",
+      body: `window.supabase = { createClient: () => ({ rpc: async () => ({ data: ${JSON.stringify(venues)}, error: null }) }) };`,
+    }));
+    await page.goto(base + "/");
+    await page.locator("#smvTopCity").selectOption("Gurgaon");
+    await page.locator(".occasion-finder [name=occasion]").selectOption("Wedding");
+    await page.locator("#smvTopSearch").fill("Sohna");
+    await page.locator("#smvTopFind").click();
+    await page.locator(".venue-card").first().waitFor();
+    assert.equal(await page.locator(".venue-card").count(), 1);
+    assert.match(await page.locator(".venue-card").innerText(), /Garden fixture/);
+    await page.locator("#smvBrowseSort").selectOption("name");
+    assert.equal(new URL(page.url()).searchParams.get("sort"), "name");
+    await page.reload();
+    await page.locator(".venue-card").first().waitFor();
+    assert.equal(await page.locator("#smvBrowseSort").inputValue(), "name");
+    await page.locator(".smv-result-bar .smv-clear").click();
+    assert.equal(new URL(page.url()).searchParams.size, 0);
+    assert.equal(await page.locator(".venue-card").count(), 2);
+    console.log("PASS mobile occasion finder, shareable filters, sort and reset");
+  } finally {
+    await page.close();
+  }
+}
+
+async function testVenueDecisions() {
+  const listings = [
+    {id:'98982415-4cc3-4432-a729-340b42cb0a35',venue_name:'Garden fixture',city:'Gurgaon',area:'Sector 66',venue_type:'Farmhouse',event_types:['Wedding'],capacity_min:80,capacity_max:200,price_min_per_person:1200,price_max_per_person:1800,parking_available:true},
+    {id:'afa8411a-426d-43a3-b15b-1953bc612543',venue_name:'Hotel fixture',city:'Delhi',area:'Lajpat Nagar',event_types:['Wedding'],venue_type:'Hotel',food_veg:true},
+    {id:'dabdf6af-49b5-4f25-8693-cdc049e4bd2b',venue_name:'Noida fixture',city:'Noida',area:'Sector 18',venue_type:'Hotel'}
+  ];
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({viewport:{width,height:860}});
+    const calls = [];
+    try {
+      await page.route('**/npm/@supabase/supabase-js@2*', route => route.fulfill({
+        contentType:'text/javascript',body:`window.supabase = {createClient: () => ({
+          rpc: async () => ({data:${JSON.stringify(listings)},error:null}),
+          storage:{from:()=>({list:async path=>{if(path.endsWith('/gallery')) throw new Error('Fixture gallery offline');return {data:[],error:null};}})}
+        })};`
+      }));
+      await page.route('**/functions/v1/smv-ai-assistant', route => {
+        calls.push(route.request().postDataJSON());
+        return route.fulfill({json:{reply:'Ask the venue to confirm availability and final pricing.'}});
+      });
+      await page.goto(base + '/venues.html?q=sec-66+ggn');
+      await page.locator('.venue-card').first().waitFor();
+      assert.equal(await page.locator('.venue-card').count(),1);
+      await page.locator('.smv-result-bar .smv-clear').click();
+      assert.equal(await page.locator('.venue-card').count(),2);
+      await page.locator('#smvBrowseCity').selectOption('Noida');
+      assert.match(await page.locator('#venueGrid').innerText(),/Noida fixture/);
+      await page.locator('#smvBrowseCity').selectOption('Faridabad');
+      assert.equal(await page.locator('.venue-card').count(),0);
+      await page.locator('.smv-result-bar .smv-clear').click();
+      await page.locator('[data-shortlist]').first().click();
+      assert.match(await page.locator('.smv-share-shortlist').getAttribute('href'),/wa.me/);
+      await page.locator('[data-compare]').first().click();
+      assert(await page.locator('#smvCompareBtn').isDisabled());
+      await page.locator('[data-compare]').nth(1).click();
+      await page.locator('#smvCompareBtn').click();
+      assert.equal(await page.locator('dialog[open] .compare-venues article').count(),2);
+      await page.keyboard.press('Escape');
+      await page.locator('#smvCompareBtn').click();
+      await page.locator('[data-compare-advice]').click();
+      await page.waitForFunction(()=>document.querySelector('#smvFinalAIConversation')?.innerText.includes('final pricing'));
+      assert.deepEqual(calls.at(-1).context.visibleVenueCandidates.map(v=>v.name).sort(),['Garden fixture','Hotel fixture']);
+      await page.goto(base + '/venue.html?id=' + listings[0].id);
+      await page.locator('#estimate-guests').fill('150');
+      assert.match(await page.locator('#estimate-total').innerText(),/1,80,000.*2,70,000/);
+      await page.locator('#estimate-guests').fill('201');
+      assert.match(await page.locator('#estimate-fit').innerText(),/Above the listed capacity/);
+      await page.locator('[data-profile-advice]').click();
+      await page.waitForFunction(()=>document.querySelector('#smvFinalAIConversation')?.innerText.includes('final pricing'));
+      assert.equal(calls.at(-1).context.currentVenue.name,'Garden fixture');
+      await page.goto(base + '/venue.html?id=' + listings[1].id);
+      await page.locator('#estimate-guests').fill('80');
+      assert.match(await page.locator('#estimate-total').innerText(), /quote/);
+      console.log('PASS venue decisions at '+width+'px: regional inventory, shortlist, keyboard comparison, AI context and estimates');
+    } finally { await page.close(); }
+  }
+}
+
 async function testMobileMenuOptionNavigation() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -241,6 +332,8 @@ async function testMobileMenuOptionNavigation() {
 
 try {
   await testQuickEnquiryMock();
+  await testShareableDirectorySearch();
+  await testVenueDecisions();
   await testHomepageSearchVenueProfileLinks();
   await testMobileMenuOptionNavigation();
   for (const path of paths) {

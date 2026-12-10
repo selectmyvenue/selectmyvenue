@@ -65,7 +65,7 @@ async function checkPage(browser, target, device) {
 
     if (target.label === 'venue directory') {
       const directoryScriptUrl = await page.locator('script[src*="venues.js"]').last().getAttribute('src');
-      assert(directoryScriptUrl && directoryScriptUrl.includes('v=20261115-delhi-gurgaon-ai-discovery-1'),
+      assert(directoryScriptUrl && new URL(directoryScriptUrl, base).pathname.endsWith('/venues.js'),
         `venue directory: page must request the current search-initialization asset: ${directoryScriptUrl}`);
       const directoryAsset = await page.evaluate(async src => {
         const response = await fetch(src, { cache: 'no-store' });

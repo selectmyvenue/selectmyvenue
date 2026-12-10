@@ -70,7 +70,7 @@ function loadAIAssistant(){
   var css=document.getElementById("smvAIAssistantCss");
   if(!css){css=document.createElement("link");css.id="smvAIAssistantCss";css.rel="stylesheet";css.href="smv-ai-assistant.css?v=20261115-context-discovery-1";document.head.appendChild(css);}
   var script=document.createElement("script");
-  script.src="smv-ai-assistant.js?v=20261115-context-discovery-1";
+  script.src="smv-ai-assistant.js?v=20261210-venue-advisor-2";
   script.async=false;
   script.setAttribute("data-smv-ai-assistant","1");
   document.body.appendChild(script);

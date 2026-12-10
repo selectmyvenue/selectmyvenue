@@ -383,6 +383,7 @@
      ======================================================= */
 
   function closeAssistant() {
+    comparisonVenues = [];
 
     if (
       !panel ||
@@ -565,6 +566,8 @@
      Customer name / phone / email are NOT sent.
      ======================================================= */
 
+  let comparisonVenues = [];
+
   function getAIEventContext() {
 
     function value(id) {
@@ -669,6 +672,8 @@
         facilities: String(featureNode?.textContent || "").trim().slice(0, 240)
       };
     }).filter(function (venue) { return !!venue.name; });
+
+    if (comparisonVenues.length) context.visibleVenueCandidates = comparisonVenues;
 
     const profile = document.getElementById("venueProfile");
     if (profile && !profile.hidden) {
@@ -1201,6 +1206,22 @@
      ======================================================= */
 
   function attachEvents() {
+    document.documentElement.dataset.venueAdvisorReady = "true";
+    document.addEventListener("smv:comparison-advice", event => {
+      openAssistant(true);
+      if (input.disabled) return;
+      comparisonVenues = event.detail.slice(0, 3);
+      const labels = comparisonVenues.map(v => v.name.slice(0, 75) + " (" + v.capacity + ", " + v.price + ")");
+      sendMessage("Compare " + labels.join(" and ") + ". Use the published details, explain trade-offs and tell me what I should confirm directly.");
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest("[data-profile-advice]")) return;
+      openAssistant(true);
+      if (input.disabled) return;
+      comparisonVenues = [];
+      const name = document.getElementById("venueProfileName")?.textContent.trim().slice(0, 130) || "this venue";
+      sendMessage("Help me plan a visit to " + name + ". Use this profile’s published price, capacity and facilities. What should I confirm before booking?");
+    });
 
     if (button) {
 

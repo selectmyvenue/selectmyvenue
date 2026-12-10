@@ -4,39 +4,8 @@
 function ready(fn){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fn,{once:true});else fn();}
 function make(tag,cls,html){var n=document.createElement(tag);if(cls)n.className=cls;if(html!=null)n.innerHTML=html;return n;}
 
-function enhanceHero(){
-  var hero=document.querySelector(".hero"),copy=hero&&hero.querySelector(".hero-copy");
-  if(!hero||!copy||document.getElementById("smvHeroFinder"))return;
-  var badge=copy.querySelector(".ai-badge");if(badge)badge.innerHTML="<span></span> DELHI NCR · WEDDINGS · CELEBRATIONS";
-  var eyebrow=copy.querySelector(".eyebrow");if(eyebrow)eyebrow.textContent="FIND THE RIGHT PLACE FOR YOUR MOMENT";
-  var h1=copy.querySelector("h1");if(h1)h1.innerHTML='Find a venue that feels right.<br><span>And fits your celebration.</span>';
-  var heroText=copy.querySelector(".hero-text");if(heroText)heroText.textContent="Explore verified wedding venues, banquet halls, farmhouses and party spaces across Delhi NCR. Compare location, capacity, pricing and facilities — or let us shortlist suitable venues for you.";
-
-  // The compact CRM-connected homepage search is injected by homepage-search-first.js.
-  // Keep a single search journey rather than rendering a competing legacy finder.
-
-  var visual=make("div","smv-hero-visual",
-    '<div class="smv-hero-visual-main"><img src="assets/hero/hero-bright-celebration-v2.webp" alt="Elegant wedding celebration venue"></div>'+
-    '<div class="smv-hero-visual-small"><img src="assets/hero/sangeet-engagement.webp" alt="Indian engagement celebration"></div>'+
-    '<div class="smv-hero-visual-label"><strong>Wedding-ready venues</strong><span>Browse photos, capacity, pricing &amp; facilities</span></div>');
-  var orbit=hero.querySelector(".hero-orbit");if(orbit)orbit.insertAdjacentElement("afterend",visual);else hero.querySelector(".hero-inner").appendChild(visual);
-  var secondary=copy.querySelector(".hero-actions .secondary-btn");if(secondary){secondary.textContent="Browse All Venues →";secondary.href="venues.html";}
-  var note=hero.querySelector(".micro-note");if(note)note.textContent="✓ Verified venue details  •  ✓ Requirement-based matching  •  ✓ Free discovery assistance";
-}
-
 function addSections(){
-  var main=document.querySelector("main");if(!main||document.querySelector(".smv-celebrations-section"))return;
-  var celebrations=make("section","smv-market-section smv-celebrations-section",
-    '<div class="smv-market-inner"><div class="smv-market-heading"><div><span class="section-kicker">BROWSE BY CELEBRATION</span><h2>Start with the moment you’re planning.</h2></div><p>Explore venue ideas for weddings, engagements, receptions and every celebration around them.</p></div>'+
-    '<div class="smv-celebration-grid">'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Wedding"><img loading="lazy" src="assets/hero/hero-bright-wedding-v2.webp" alt="Wedding venues"><div><strong>Wedding</strong><span>Banquets, lawns &amp; farmhouses</span></div></a>'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Engagement"><img loading="lazy" src="assets/hero/hero-bright-engagement-v2.webp" alt="Engagement venues"><div><strong>Engagement &amp; Roka</strong><span>Intimate to grand celebrations</span></div></a>'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Reception"><img loading="lazy" src="assets/hero/hero-bright-celebration-v2.webp" alt="Reception venues"><div><strong>Reception</strong><span>Elegant evening venues</span></div></a>'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Birthday"><img loading="lazy" src="assets/hero/hero-bright-garden-v2.webp" alt="Birthday party venues"><div><strong>Birthday</strong><span>Party spaces for every age</span></div></a>'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Corporate%20Event"><img loading="lazy" src="assets/hero/hero-bright-garden-v2.webp" alt="Corporate event venues"><div><strong>Corporate Event</strong><span>Meetings, launches &amp; socials</span></div></a>'+
-    '<a class="smv-celebration-card" href="venues.html?occasion=Party"><img loading="lazy" src="assets/hero/sangeet-engagement.webp" alt="Party halls"><div><strong>Party &amp; Celebration</strong><span>Fun spaces for special moments</span></div></a>'+
-    '</div></div>');
-
+  var main=document.querySelector("main");if(!main||document.querySelector(".smv-locations-section") || !document.getElementById("home"))return;
   var locations=make("section","smv-market-section alt smv-locations-section",
     '<div class="smv-market-inner"><div class="smv-market-heading"><div><span class="section-kicker">EXPLORE BY LOCATION</span><h2>Find a celebration space near the places that matter.</h2></div><p>Search major Delhi NCR markets and popular wedding belts without filling a form first.</p></div>'+
     '<div class="smv-location-grid">'+
@@ -67,7 +36,7 @@ function addSections(){
   var owner=make("section","smv-owner-cta",
     '<div class="smv-owner-inner"><div class="smv-owner-copy"><span class="section-kicker">FOR VENUE OWNERS · LAUNCH OFFER</span><h2>Own a venue? Get discovered by the right customers.</h2><p>Build your Select My Venue presence and receive relevant enquiry opportunities through our growing Delhi NCR venue network.</p><div class="smv-owner-points"><span>✓ Professional venue profile</span><span>✓ Relevant enquiry opportunities</span><span>✓ Partner CRM access</span><span>✓ 3-Day Free Trial</span></div><a class="primary-btn" href="list-your-venue.html">List Your Venue FREE →</a></div><div class="smv-owner-visual"><img loading="lazy" src="assets/hero/hero-bright-celebration-v2.webp" alt="Wedding venue ready for a celebration"></div></div>');
 
-  main.append(celebrations,locations,discovery,inspiration,owner);
+  main.append(locations,discovery,inspiration,owner);
 }
 
 function polishHome(){
@@ -100,6 +69,6 @@ function enhanceProfile(){
   var aside=document.querySelector(".venue-profile-enquiry p");if(aside)aside.textContent="Share your event details once to check pricing, availability and site-visit options for this venue without repeating the venue information already shown here.";
 }
 
-function run(){if(document.querySelector(".venue-profile-main")){enhanceProfile();return;}enhanceHero();addSections();polishHome();}
+function run(){if(document.querySelector(".venue-profile-main")){enhanceProfile();return;}addSections();polishHome();}
 ready(run);
 })();

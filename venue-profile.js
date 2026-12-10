@@ -171,12 +171,13 @@
   }
 
   async function loadStorageMedia(venue) {
-    if (!client || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
-    const [rootResult, galleryResult, videoResult] = await Promise.all([
+    if (!client?.storage || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
+    const folders = await Promise.allSettled([
       client.storage.from(MEDIA_BUCKET).list(venueId,{limit:100,sortBy:{column:"name",order:"asc"}}),
       client.storage.from(MEDIA_BUCKET).list(`${venueId}/gallery`,{limit:40,sortBy:{column:"name",order:"asc"}}),
       client.storage.from(MEDIA_BUCKET).list(`${venueId}/videos`,{limit:10,sortBy:{column:"name",order:"asc"}})
     ]);
+    const [rootResult, galleryResult, videoResult] = folders.map(folder => folder.status === "fulfilled" ? folder.value : {data:[], error:true});
     let cover = safeHttpUrl(venue.cover_image_url);
     if (!cover && !rootResult.error) {
       const coverFile=(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||""));
@@ -235,6 +236,37 @@
     Object.keys(data.address).forEach(key=>data.address[key]===undefined&&delete data.address[key]);
     Object.keys(data).forEach(key=>data[key]===undefined&&delete data[key]);
     if(byId("venueStructuredData"))byId("venueStructuredData").textContent=JSON.stringify(data);
+  }
+
+  function setupEstimate(venue) {
+    const input = byId("estimate-guests");
+    if (!input) return;
+    const total = byId("estimate-total");
+    const fit = byId("estimate-fit");
+    const currency = new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", maximumFractionDigits:0});
+    const low = Number(venue.price_min_per_person) || 0;
+    const high = Number(venue.price_max_per_person) || 0;
+    const minGuests = Number(venue.capacity_min) || 0;
+    const maxGuests = Number(venue.capacity_max) || 0;
+    function update() {
+      const count = input.valueAsNumber;
+      fit.textContent = "";
+      if (!input.value || !Number.isInteger(count) || !input.validity.valid) {
+        total.textContent = input.value ? "Enter a whole number between 1 and 1,00,000." : "Enter your guest count";
+        return;
+      }
+      if (low > 0 && high > low) total.textContent = currency.format(count * low) + " – " + currency.format(count * high);
+      else if (low > 0 && high === low) total.textContent = currency.format(count * low);
+      else if (low > 0 && !high) total.textContent = "From " + currency.format(count * low);
+      else if (high > 0 && !low) total.textContent = "Up to " + currency.format(count * high);
+      else total.textContent = "Ask the venue for a per-person quote.";
+      if (maxGuests && count > maxGuests) fit.textContent = "Above the listed capacity of " + maxGuests + " guests.";
+      else if (minGuests && count < minGuests) fit.textContent = "Below the listed minimum of " + minGuests + " guests.";
+      else if (maxGuests) fit.textContent = "Within the listed capacity. Confirm seating for your event layout.";
+      else fit.textContent = "Confirm capacity for your guest count.";
+    }
+    input.addEventListener("input", update);
+    update();
   }
 
   function renderProfileDetails(venue, media) {
@@ -504,12 +536,16 @@
     if(!venue)return showError();
     const media=await loadStorageMedia(venue);
     renderProfile(venue,media);
+    setupEstimate(venue);
     window.SMVCurrentVenue = venue;
     window.SMVCurrentVenueMedia = media;
     window.dispatchEvent(new CustomEvent("smv:venue-ready",{detail:{venue,media}}));
   }
 
   setupActions();
-  loadProfile();
+  loadProfile().catch(error => {
+    console.warn("Unable to load the public venue profile", error);
+    showError();
+  });
 })();
 
