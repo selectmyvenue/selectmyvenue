@@ -322,6 +322,7 @@
     const gallery=[...new Set((media.images||[]).filter(url=>url&&url!==media.cover))];
     if(gallery.length&&section&&grid){
       section.hidden=false;
+      byId("profile-gallery-link").hidden=false;
       byId("venueGalleryCount").textContent=`${gallery.length} photo${gallery.length===1?"":"s"}`;
       grid.innerHTML=gallery.map((url,index)=>`<button type="button" class="venue-gallery-photo" data-gallery-index="${index}"><img src="${escapeHtml(url)}" alt="${escapeHtml(name)} venue photo ${index+1}" loading="lazy" decoding="async"></button>`).join("");
       grid.querySelectorAll("[data-gallery-index]").forEach(button=>button.addEventListener("click",()=>openLightbox(gallery[Number(button.dataset.galleryIndex)],name)));
@@ -363,6 +364,16 @@
     const description=String(venue.description||"Ask our team for availability, packages and detailed venue information.");
     const whatsappUrl=`https://wa.me/918368322256?text=${encodeURIComponent(`Hi Select My Venue, I am interested in ${name}. Please share details and availability.`)}`;
     const mapUrl=safeHttpUrl(venue.google_maps_url);
+    const save = byId("profile-save");
+    save.dataset.saveVenue = String(venue.id);
+    save.setAttribute("aria-label", "Shortlist " + name);
+    document.dispatchEvent(new Event("smv:shortlist-changed"));
+    const share = byId("profile-share-brief");
+    const profileUrl = new URL("venue.html", window.location.href);
+    profileUrl.searchParams.set("id", venue.id);
+    const brief = [name, location, "Guest capacity: " + capacity(venue), "Price guidance: " + pricing(venue), profileUrl.href];
+    share.href = "https://wa.me/?" + new URLSearchParams({text:brief.join("\n")});
+    share.hidden = false;
     byId("venueBreadcrumb").textContent=name;
     byId("venueProfileName").textContent=name;
     byId("venueProfileType").textContent=type;

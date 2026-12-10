@@ -5,7 +5,6 @@
   const SUPABASE_ANON_KEY="sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7";
   const BUCKET="venue-media";
   const MAX_PHOTOS=30;
-  const SHORTLIST_KEY="smv_venue_shortlist_v2";
   const RECENT_KEY="smv_recent_venues_v1";
   const params=new URLSearchParams(window.location.search);
   const venueId=params.get("id")||"";
@@ -23,8 +22,6 @@
   const escapeHtml=value=>String(value??"").replace(/[&<>'\"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'\"':"&quot;"}[char]));
   const publicUrl=path=>client?.storage.from(BUCKET).getPublicUrl(path)?.data?.publicUrl||"";
   const money=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n):""};
-  const getIds=key=>{try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value.map(String).filter(Boolean):[]}catch(_){return[]}};
-  const setIds=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch(_){}};
   const cleanList=value=>Array.isArray(value)?value.map(String).filter(Boolean):String(value||"").split(/[,|]/).map(x=>x.trim()).filter(Boolean);
   const clean=value=>String(value==null?"":value).trim();
   const cleanMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
@@ -167,17 +164,14 @@
 
   function installActions(venue){
     const actions=$(".venue-profile-hero-actions");
-    if(!actions||byId("smvProfileShortlist"))return;
+    if(!actions||actions.querySelector(".smv-profile-actions"))return;
     const wrap=document.createElement("div");wrap.className="smv-profile-actions";
-    const shortlist=document.createElement("button");shortlist.id="smvProfileShortlist";shortlist.className="smv-profile-action smv-profile-shortlist";shortlist.type="button";
     const compare=document.createElement("a");compare.className="smv-profile-action smv-profile-compare";compare.href=`venues.html?compare=${encodeURIComponent(venueId)}`;compare.textContent="⚖ Compare";
     const call=document.createElement("a");call.className="smv-profile-action smv-profile-call";call.href="tel:+918368322256";call.textContent="☎ Call";
-    const sync=()=>{const ids=getIds(SHORTLIST_KEY),active=ids.includes(String(venueId));shortlist.classList.toggle("active",active);shortlist.textContent=active?"✓ Shortlisted":"♡ Shortlist";};
-    shortlist.addEventListener("click",()=>{let ids=getIds(SHORTLIST_KEY);ids=ids.includes(String(venueId))?ids.filter(x=>x!==String(venueId)):[...ids,String(venueId)].slice(-8);setIds(SHORTLIST_KEY,ids);sync();});
-    wrap.append(shortlist,compare,call);
+    wrap.append(compare,call);
     const mapUrl=String(venue?.google_maps_url||"");
     if(/^https?:\/\//i.test(mapUrl)){const map=document.createElement("a");map.className="smv-profile-action smv-profile-map";map.href=mapUrl;map.target="_blank";map.rel="noopener";map.textContent="⌖ Map";wrap.appendChild(map);}
-    actions.appendChild(wrap);sync();
+    actions.appendChild(wrap);
   }
 
   function rememberVenue(venue){

@@ -226,13 +226,13 @@
 <link rel="stylesheet" href="website-refinements.css?v=20260922-restore-3">
 <script src="venue-public-details.js?v=20260922-1"></script>
   <link rel="stylesheet" href="marketplace-redesign-20260922.css?v=20261001-mobile-app-v4">
-  <link rel="stylesheet" href="shared-home-header.css?v=20261018-phone-visible-3">
+  <link rel="stylesheet" href="shared-home-header.css?v=20261210-shortlist-header">
   <link rel="stylesheet" href="customer-mobile-20261001.css?v=20261001-v3">
   <link rel="stylesheet" href="website-mobile-app-20261002.css?v=20261011-venue-name-contrast-1">
   <link rel="stylesheet" href="mobile-ui-final-20261001.css?v=20261005-getmatched-restore-1">
   <link rel="stylesheet" href="homepage-desktop-overflow-fix.css?v=20261018-phone-visible-3">
   <link rel="stylesheet" href="homepage-mobile-filter-fix.css?v=20261018-phone-visible-3">
-  <link rel="stylesheet" href="celebration-discovery.css?v=1">
+  <link rel="stylesheet" href="celebration-discovery.css?v=20261210-collections">
 </head>
 
 <body>
@@ -242,79 +242,22 @@
      HEADER
 ====================================================== -->
 
-<header class="site-header">
-
+<header id="smvSiteHeader" class="site-header">
   <div class="header-inner">
-
-    <a
-      href="#home"
-      class="brand"
-      aria-label="Select My Venue Home"
-    >
-
-      <img
-        src="logo.png"
-        alt="Select My Venue"
-        class="main-logo"
-      >
-
-    </a>
-
-
-    <button
-      class="menu-toggle"
-      id="menuToggle"
-      type="button"
-      aria-label="Open navigation"
-      aria-expanded="false"
-    >
-      ☰
-    </button>
-
-
-    <nav id="mainNav">
-
-      <a href="#home" class="active">
-        Home
-      </a>
-
-      <a href="#how">
-        How It Works
-      </a>
-
-      <a href="#smart">
-        Smart Discovery
-      </a>
-
-      <a href="#aiPlanner">
-        AI Planner
-      </a>
-
-      <a href="venues.html">
-        Browse Venues
-      </a>
-
-      <a href="delhi-ncr-venues.html">
-        Delhi &amp; Gurgaon
-      </a>
-
-      <a
-        href="#enquiry"
-        class="nav-cta"
-      >
-        Find My Venue
-      </a>
-
-      <a href="list-your-venue.html">
-        List Your Venue
-      </a>
-
+    <a href="/#home" class="brand" aria-label="Select My Venue home"><img src="logo.png" alt="Select My Venue" class="main-logo"></a>
+    <nav id="mainNav" aria-label="Main navigation">
+      <a href="/#home" data-nav-home>Home</a>
+      <a href="venues.html">Browse Venues</a>
+      <a href="delhi-ncr-venues.html">Delhi NCR</a>
+      <a href="/#aiPlanner">AI Planner</a>
+      <a href="/#how">How It Works</a>
+      <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
+      <a href="list-your-venue.html">List Your Venue</a>
+      <a href="/#enquiry" class="nav-cta">Find My Venue</a>
     </nav>
-
-    <a href="tel:+918368322256" class="header-contact" aria-label="Call Select My Venue at +91 83683 22256">☎ +91 83683 22256 <span aria-hidden="true">•</span> Contact</a>
-
+    <a class="header-contact" href="tel:+918368322256" aria-label="Call Select My Venue at +91 83683 22256"><span aria-hidden="true">✆</span> +91 83683 22256</a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
   </div>
-
 </header>
 
 
@@ -474,6 +417,10 @@
     <a href="reception-venues-delhi-ncr.html"><img src="assets/hero/sangeet-engagement.webp" alt="" width="1600" height="900" loading="lazy"><span>Receptions</span></a>
   </div>
   <nav class="occasion-more" aria-label="More celebrations and cities"><a href="birthday-party-venues-delhi-ncr.html">Birthday parties</a><a href="venues-for-anniversary-delhi-ncr.html">Anniversaries</a><a href="corporate-event-venues-delhi-ncr.html">Corporate events</a><a href="venues-in-gurgaon.html">Explore Gurgaon venues</a><a href="venues-in-delhi.html">Explore Delhi venues</a></nav>
+  <div id="venue-type-collections" hidden>
+    <h3>Browse by venue type</h3>
+    <nav id="venue-type-links" aria-label="Browse venues by type"></nav>
+  </div>
 </section>
 
 
@@ -2518,7 +2465,7 @@
 
 <script src="website-enquiry-details.js?v=20260922-1"></script>
 
-<script src="homepage-venues.js?v=20261210-discovery-1"></script>
+<script src="homepage-venues.js?v=20261210-collections"></script>
 
 <script>
 (function(){
@@ -2700,7 +2647,7 @@
 
 
 
-  <script src="public-header.js?v=20261126-clean-nav-1"></script>
+  <script src="public-header.js?v=20261210-shortlist-header"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
 <script src="smv-marketplace-upgrade.js?v=20261116-premium-1" defer></script>
 </body>
