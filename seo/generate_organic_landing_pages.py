@@ -515,7 +515,7 @@ section{{margin:30px 0}}.venue-grid{{display:grid;grid-template-columns:repeat(3
 <header class="site-header"><div class="header-inner"><a href="/#home" class="brand" aria-label="Select My Venue Home"><img src="logo.png" alt="Select My Venue" class="main-logo"></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><nav id="mainNav"><a href="/#home">Home</a><a href="venues.html">Browse Venues</a><a href="wedding-venues-delhi-ncr.html">Wedding Venues</a><a href="list-your-venue.html">List Your Venue</a></nav></div></header>
 {body}
 <footer class="page-footer">© 2026 Select My Venue · <a href="/">Home</a> · <a href="venues.html">Browse Venues</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="public-header.js?v=20261210-shortlist-header"></script><script src="quick-enquiry.js?v=20261018-desktop-drawer-fix-4"></script><script src="website-mobile-app-20261002.js?v=20261002-app-v1"></script>
+<script src="public-header.js?v=20261210-garden-header"></script><script src="quick-enquiry.js?v=20261018-desktop-drawer-fix-4"></script><script src="website-mobile-app-20261002.js?v=20261002-app-v1"></script>
 </body></html>"""
 
 

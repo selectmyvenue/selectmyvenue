@@ -15,8 +15,8 @@ html body main #home.hero {
   padding: clamp(36px, 5vw, 80px) max(5.5vw, calc((100% - 1200px) / 2)) !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: linear-gradient(90deg, #112c25 0%, rgba(16,37,30,.94) 24%, rgba(16,37,30,.69) 44%, rgba(16,37,30,.04) 80%),
-    url('assets/hero/hero-bright-wedding-v2.webp') center 52% / cover no-repeat !important;
+  background: linear-gradient(90deg, rgba(6,26,21,.78), rgba(8,26,22,.76) 24%, rgba(9,28,22,.45) 48%, rgba(9,28,22,.02) 77%),
+    url('assets/hero/garden-celebration-dusk.webp') center 55% / cover no-repeat !important;
   text-align: left;
 }
 #home.hero::before, #home.hero::after, #directory-intro::before, #directory-intro::after { content: none !important; }
@@ -104,8 +104,8 @@ html body main #home.hero {
   html body main #home.hero {
     min-height: 0 !important;
     padding: 105px 18px 20px !important;
-    background: linear-gradient(0deg, #132f27 8%, rgba(13,36,28,.90) 46%, rgba(13,36,28,.62) 68%, rgba(13,36,28,.04) 95%),
-      url('assets/hero/hero-bright-wedding-v2.webp') 62% top / auto 82% no-repeat, #132f27 !important;
+    background: linear-gradient(0deg, #132f27 10%, rgba(13,36,28,.94) 43%, rgba(13,36,28,.77) 68%, rgba(13,36,28,.08) 95%),
+      url('assets/hero/garden-celebration-mobile.webp') 65% 16% / cover no-repeat, #132f27 !important;
   }
   #home .occasion-location { margin-bottom: 7px !important; }
   #home .occasion-summary { margin: 10px 0 16px !important; }
