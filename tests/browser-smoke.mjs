@@ -212,6 +212,39 @@ async function testHomepageSearchVenueProfileLinks() {
   }
 }
 
+async function testShareableDirectorySearch() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const venues = [
+    { id: "98982415-4cc3-4432-a729-340b42cb0a35", venue_name: "Garden fixture", city: "Gurgaon", area: "Sohna Road", event_types: ["Wedding"] },
+    { id: "afa8411a-426d-43a3-b15b-1953bc612543", venue_name: "City fixture", city: "Delhi", area: "Lajpat Nagar", event_types: ["Birthday"] },
+  ];
+  try {
+    await page.route("**/npm/@supabase/supabase-js@2*", route => route.fulfill({
+      contentType: "text/javascript",
+      body: `window.supabase = { createClient: () => ({ rpc: async () => ({ data: ${JSON.stringify(venues)}, error: null }) }) };`,
+    }));
+    await page.goto(base + "/");
+    await page.locator("#smvTopCity").selectOption("Gurgaon");
+    await page.locator(".occasion-finder [name=occasion]").selectOption("Wedding");
+    await page.locator("#smvTopSearch").fill("Sohna");
+    await page.locator("#smvTopFind").click();
+    await page.locator(".venue-card").first().waitFor();
+    assert.equal(await page.locator(".venue-card").count(), 1);
+    assert.match(await page.locator(".venue-card").innerText(), /Garden fixture/);
+    await page.locator("#smvBrowseSort").selectOption("name");
+    assert.equal(new URL(page.url()).searchParams.get("sort"), "name");
+    await page.reload();
+    await page.locator(".venue-card").first().waitFor();
+    assert.equal(await page.locator("#smvBrowseSort").inputValue(), "name");
+    await page.locator(".smv-result-bar .smv-clear").click();
+    assert.equal(new URL(page.url()).searchParams.size, 0);
+    assert.equal(await page.locator(".venue-card").count(), 2);
+    console.log("PASS mobile occasion finder, shareable filters, sort and reset");
+  } finally {
+    await page.close();
+  }
+}
+
 async function testMobileMenuOptionNavigation() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -241,6 +274,7 @@ async function testMobileMenuOptionNavigation() {
 
 try {
   await testQuickEnquiryMock();
+  await testShareableDirectorySearch();
   await testHomepageSearchVenueProfileLinks();
   await testMobileMenuOptionNavigation();
   for (const path of paths) {

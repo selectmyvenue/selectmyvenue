@@ -232,6 +232,7 @@
   <link rel="stylesheet" href="mobile-ui-final-20261001.css?v=20261005-getmatched-restore-1">
   <link rel="stylesheet" href="homepage-desktop-overflow-fix.css?v=20261018-phone-visible-3">
   <link rel="stylesheet" href="homepage-mobile-filter-fix.css?v=20261018-phone-visible-3">
+  <link rel="stylesheet" href="celebration-discovery.css?v=1">
 </head>
 
 <body>
@@ -316,22 +317,7 @@
 
 </header>
 
-<section class="smv-home-launch-strip" aria-label="Select My Venue launch offer and contact">
-  <div class="smv-home-launch-inner">
-    <a class="smv-launch-offer" href="list-your-venue.html">
-      <span class="smv-launch-dot" aria-hidden="true"></span>
-      <strong>Venue Owners:</strong>
-      <span>List Your Venue FREE</span>
-      <b>3-Day Free Trial</b>
-      <span class="smv-launch-arrow">→</span>
-    </a>
-    <div class="smv-launch-contact">
-      <span>Need help finding a venue?</span>
-      <a href="tel:+918368322256">Call +91 83683 22256</a>
-      <a class="smv-launch-whatsapp" href="https://wa.me/918368322256" target="_blank" rel="noopener">WhatsApp</a>
-    </div>
-  </div>
-</section>
+
 
 <main>
 
@@ -345,85 +331,18 @@
   id="home"
 >
 
-  <div class="hero-slides" aria-hidden="true">
-    <span class="hero-slide hero-slide-1"></span>
-    <span class="hero-slide hero-slide-2"></span>
-    <span class="hero-slide hero-slide-3"></span>
-    <span class="hero-slide hero-slide-4"></span>
+  <div class="occasion-intro">
+    <p class="occasion-location">Delhi &amp; Gurugram</p>
+    <h1>Find a venue for<br><em>your celebration.</em></h1>
+    <p class="occasion-summary">From a garden wedding to a dinner with your team, discover spaces that fit your occasion.</p>
+    <form id="smvTopVenueFinder" class="occasion-finder" aria-label="Browse venues by city and occasion" action="venues.html" method="get">
+      <label>Where?<select id="smvTopCity" name="city"><option value="">Delhi &amp; Gurgaon</option><option value="Gurgaon">Gurgaon</option><option value="Delhi">Delhi</option></select></label>
+      <label>Occasion<select name="occasion"><option value="">All occasions</option><option>Wedding</option><option value="Engagement">Engagement / Roka</option><option>Reception</option><option>Birthday</option><option>Anniversary</option><option>Corporate Event</option><option>Party</option></select></label>
+      <label class="occasion-query">Venue or locality<input id="smvTopSearch" name="q" type="search" placeholder="e.g. Sohna Road" maxlength="100"></label>
+      <button id="smvTopFind" type="submit">Explore venues <span aria-hidden="true">→</span></button>
+    </form>
+    <a class="occasion-assistance" href="#enquiry">Get a free personalised shortlist <span aria-hidden="true">→</span></a>
   </div>
-
-  <div class="hero-inner">
-
-
-    <div class="hero-copy">
-
-      <div class="ai-badge">
-        <span></span>
-        WEDDINGS · CELEBRATIONS · VENUE DISCOVERY
-      </div>
-
-
-      <p class="eyebrow">
-        FIND THE RIGHT PLACE FOR YOUR MOMENT
-      </p>
-
-
-      <h1>
-        Find venues that actually
-        <br>
-        <span>fit your event.</span>
-      </h1>
-
-
-      <p class="hero-text">
-
-        Explore venue profiles across Delhi and Gurgaon. Filter by area, guest capacity, budget and facilities, or share your requirements for a relevant shortlist.
-
-      </p>
-
-      <nav class="smv-celebration-links" aria-label="Explore celebrations"><a href="wedding-venues-delhi-ncr.html">Wedding venues</a><a href="engagement-venues-delhi-ncr.html">Engagement &amp; roka</a><a href="reception-venues-delhi-ncr.html">Reception venues</a></nav>
-      <nav class="smv-celebration-links" aria-label="Explore venues by city"><a href="venues-in-delhi.html">Explore Delhi venues</a><a href="venues-in-gurgaon.html">Explore Gurgaon venues</a></nav>
-      <div class="hero-actions" aria-label="Venue discovery actions">
-        <a class="primary-btn" href="#enquiry">Get My Venue Shortlist →</a>
-        <a class="secondary-btn" href="venues.html">Browse Verified Venues</a>
-      </div>
-
-    </div>
-
-
-    <div
-      class="hero-orbit"
-      aria-hidden="true"
-    >
-
-      <div class="orbit orbit-1"></div>
-      <div class="orbit orbit-2"></div>
-      <div class="orbit orbit-3"></div>
-
-      <div class="venue-core">
-        ⌂
-      </div>
-
-      <div class="orbit-icon icon-top">
-        ♨
-      </div>
-
-      <div class="orbit-icon icon-right">
-        ♡
-      </div>
-
-      <div class="orbit-icon icon-left">
-        ▣
-      </div>
-
-      <div class="orbit-icon icon-bottom">
-        ✧
-      </div>
-
-    </div>
-
-  </div>
-
 
   <!-- ===================================================
        OLD QUICK SEARCH
@@ -543,12 +462,18 @@
   ></p>
 
 
-  <p class="micro-note">
 
-    ✦ Delhi & Gurgaon venue discovery • Area-based search • Capacity & budget matching • Human support
 
-  </p>
+</section>
 
+<section id="occasion-collections" aria-labelledby="occasion-title">
+  <div class="occasion-section-heading"><h2 id="occasion-title">What are you planning?</h2><a href="venues-for-every-event-delhi-ncr.html">All occasions <span aria-hidden="true">→</span></a></div>
+  <div class="occasion-cards">
+    <a href="wedding-venues-delhi-ncr.html"><img src="assets/hero/hero-bright-garden-v2.webp" alt="" width="1600" height="900" loading="lazy"><span>Weddings</span></a>
+    <a href="engagement-venues-delhi-ncr.html"><img src="assets/hero/hero-bright-engagement-v2.webp" alt="" width="1600" height="900" loading="lazy"><span>Roka &amp; engagement</span></a>
+    <a href="reception-venues-delhi-ncr.html"><img src="assets/hero/sangeet-engagement.webp" alt="" width="1600" height="900" loading="lazy"><span>Receptions</span></a>
+  </div>
+  <nav class="occasion-more" aria-label="More celebrations and cities"><a href="birthday-party-venues-delhi-ncr.html">Birthday parties</a><a href="venues-for-anniversary-delhi-ncr.html">Anniversaries</a><a href="corporate-event-venues-delhi-ncr.html">Corporate events</a><a href="venues-in-gurgaon.html">Explore Gurgaon venues</a><a href="venues-in-delhi.html">Explore Delhi venues</a></nav>
 </section>
 
 
@@ -1077,141 +1002,7 @@
   </nav>
 </section>
 
-<section class="popular-section">
 
-  <div class="popular-heading">
-
-    <div>
-      <div class="section-kicker">
-        CELEBRATIONS WE HELP WITH
-      </div>
-
-      <h2>
-        Find the right setting
-        <span>for every celebration.</span>
-      </h2>
-    </div>
-
-    <p>
-      From intimate moments to grand celebrations, start with the event you are planning.
-    </p>
-
-  </div>
-
-
-  <div class="event-grid">
-
-    <article
-      class="event-card"
-      data-event-shortcut="Wedding"
-    >
-
-      <div class="event-symbol wedding">
-        ◯◯
-      </div>
-
-      <h3>
-        Wedding
-      </h3>
-
-      <p>
-        Make your big day perfect
-      </p>
-
-    </article>
-
-
-    <article
-      class="event-card"
-      data-event-shortcut="Birthday"
-    >
-
-      <div class="event-symbol birthday">
-        ♨
-      </div>
-
-      <h3>
-        Birthday
-      </h3>
-
-      <p>
-        Celebrate in style
-      </p>
-
-    </article>
-
-
-    <article
-      class="event-card"
-      data-event-shortcut="Engagement"
-    >
-
-      <div class="event-symbol engagement">
-        ♡
-      </div>
-
-      <h3>
-        Engagement
-      </h3>
-
-      <p>
-        Beautiful beginnings
-      </p>
-
-    </article>
-
-
-    <article
-      class="event-card"
-      data-event-shortcut="Corporate Event"
-    >
-
-      <div class="event-symbol corporate">
-        ▣
-      </div>
-
-      <h3>
-        Corporate Event
-      </h3>
-
-      <p>
-        Professional gatherings
-      </p>
-
-    </article>
-
-
-    <article
-      class="event-card"
-      data-event-shortcut="Party"
-    >
-
-      <div class="event-symbol party">
-        ✧
-      </div>
-
-      <h3>
-        Party
-      </h3>
-
-      <p>
-        Fun with your people
-      </p>
-
-    </article>
-
-  </div>
-
-
-  <div class="slider-dots">
-
-    <i class="selected"></i>
-    <i></i>
-    <i></i>
-
-  </div>
-
-</section>
 
 
 
@@ -2271,6 +2062,22 @@
 
 </section>
 
+<section class="smv-home-launch-strip" aria-label="Select My Venue launch offer and contact">
+  <div class="smv-home-launch-inner">
+    <a class="smv-launch-offer" href="list-your-venue.html">
+      <span class="smv-launch-dot" aria-hidden="true"></span>
+      <strong>Venue Owners:</strong>
+      <span>List Your Venue FREE</span>
+      <b>3-Day Free Trial</b>
+      <span class="smv-launch-arrow">→</span>
+    </a>
+    <div class="smv-launch-contact">
+      <span>Need help finding a venue?</span>
+      <a href="tel:+918368322256">Call +91 83683 22256</a>
+      <a class="smv-launch-whatsapp" href="https://wa.me/918368322256" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+</section>
 </main>
 
 
@@ -2707,11 +2514,11 @@
 ====================================================== -->
 
 <script src="script.js?v=20261130-ai-planner-live-match-1"></script>
-<script src="homepage-search-first.js?v=20261130-preview-fallback-1" defer></script>
+<script src="homepage-search-first.js?v=20261210-discovery-1" defer></script>
 
 <script src="website-enquiry-details.js?v=20260922-1"></script>
 
-<script src="homepage-venues.js?v=20261126-venue-retry-3"></script>
+<script src="homepage-venues.js?v=20261210-discovery-1"></script>
 
 <script>
 (function(){
@@ -2888,7 +2695,7 @@
 </script>
 
 
-  <script src="marketplace-redesign-20260922.js?v=20261126-three-day-trial-1"></script>
+  <script src="marketplace-redesign-20260922.js?v=20261210-discovery-1"></script>
   <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
 
 
