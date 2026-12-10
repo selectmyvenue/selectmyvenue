@@ -202,3 +202,38 @@ dialog.venue-compare-dialog {
 .compare-venues p { margin: 6px 0; }.compare-venues dt { margin: 12px 0 3px; color: #57695f; font-weight: 650; font-size: .84rem; }
 .compare-venues dd { margin: 0; }.compare-venues dd, .compare-venues p { color: #263e33; }
 .venue-compare-dialog [data-compare-advice] { margin-top: 16px; padding: 11px 16px; border: 0; border-radius: 8px; color: #fff; background: #24523e; font: inherit; cursor: pointer; }
+
+#venue-type-collections { margin-top: clamp(22px, 3vw, 40px); }
+#venue-type-collections h3 {
+  margin: 0 0 12px;
+  font: 500 clamp(1.4rem, 2vw, 2rem)/1.15 var(--display);
+  color: #173e31;
+}
+#venue-type-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+#venue-type-links a {
+  display: flex; align-items: center; gap: 12px; min-height: 68px;
+  padding: 8px 12px; border: 1px solid #d8cdb6; border-radius: 9px;
+  background: #fffdf7; color: #194031; text-decoration: none;
+}
+#venue-type-links a:is(:hover,:focus-visible) { background: #f4eddd; border-color: #9c885d; }
+#venue-type-links img { width: 48px; height: 48px; flex: none; border-radius: 6px; object-fit: cover; }
+#venue-type-links strong, #venue-type-links small { display: block; }
+#venue-type-links small { color: #526454; margin-top: 3px; font-size: .8rem; }
+#featuredVenues .home-venue-card { position: relative; }
+#featuredVenues .home-save-venue {
+  position: absolute; top: 12px; right: 12px; z-index: 3; display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0; border: 1px solid #c3b899; border-radius: 50%;
+  background: #fffdf5; color: #163f32; font: 26px/1 system-ui,sans-serif; cursor: pointer;
+}
+#featuredVenues .home-venue-badges { padding-right: 48px; }
+#featuredVenues .home-save-venue[aria-pressed="true"], #venueProfile #profile-save[aria-pressed="true"] { background: #1d483a; color: #fff4d9; }
+#venueProfile .profile-section-links [hidden], #venue-type-collections[hidden] { display: none !important; }
+#venueProfile :is(#venueAboutHeading, #venueProfileGallerySection) { scroll-margin-top: 90px; }
+#venueProfile .profile-section-links { row-gap: 2px; }
+#venueProfile #profile-save { padding-inline: 10px; border-radius: 6px; }
+@media (max-width: 600px) {
+  #venue-type-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #venue-type-links a { padding: 6px; gap: 7px; min-height: 52px; }
+  #venue-type-links img { width: 34px; height: 40px; }
+  #venue-type-links strong { font-size: .85rem; }
+}

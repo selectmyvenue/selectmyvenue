@@ -1,6 +1,22 @@
 (function(){"use strict";
 
-var HEADER_HTML='<header class="site-header"><div class="header-inner"><a href="index.html#home" class="brand" aria-label="Select My Venue Home"><img src="logo.png" alt="Select My Venue" class="main-logo"></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><nav id="mainNav"><a href="index.html#home">Home</a><a href="index.html#how">How It Works</a><a href="index.html#aiPlanner">AI Planner</a><a href="venues.html">Browse Venues</a><a href="delhi-ncr-venues.html">Delhi NCR</a><a href="index.html#enquiry" class="nav-cta">Find My Venue</a><a href="list-your-venue.html">List Your Venue</a></nav><a href="tel:+918368322256" class="header-contact" aria-label="Call Select My Venue at +91 83683 22256">☎ +91 83683 22256 <span aria-hidden="true">•</span> Contact</a></div></header>';
+var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
+  <div class="header-inner">
+    <a href="/#home" class="brand" aria-label="Select My Venue home"><img src="logo.png" alt="Select My Venue" class="main-logo"></a>
+    <nav id="mainNav" aria-label="Main navigation">
+      <a href="/#home" data-nav-home>Home</a>
+      <a href="venues.html">Browse Venues</a>
+      <a href="delhi-ncr-venues.html">Delhi NCR</a>
+      <a href="/#aiPlanner">AI Planner</a>
+      <a href="/#how">How It Works</a>
+      <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
+      <a href="list-your-venue.html">List Your Venue</a>
+      <a href="/#enquiry" class="nav-cta">Find My Venue</a>
+    </nav>
+    <a class="header-contact" href="tel:+918368322256" aria-label="Call Select My Venue at +91 83683 22256"><span aria-hidden="true">✆</span> +91 83683 22256</a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
+  </div>
+</header>`;
 
 function ensureStyle(){
   var old=document.getElementById("smvCanonicalHeaderCss");
@@ -8,7 +24,7 @@ function ensureStyle(){
   var link=document.createElement("link");
   link.id="smvCanonicalHeaderCss";
   link.rel="stylesheet";
-  link.href="shared-home-header.css?v=20261018-phone-visible-4";
+  link.href="shared-home-header.css?v=20261210-shortlist-header";
   document.head.appendChild(link);var mobile=document.createElement("link");mobile.id="smvCustomerMobileCss";mobile.rel="stylesheet";mobile.href="customer-mobile-20261001.css?v=20261001-v3";document.head.appendChild(mobile);var finalMobile=document.createElement("link");finalMobile.id="smvFinalMobileUiCss";finalMobile.rel="stylesheet";finalMobile.href="mobile-ui-final-20261001.css?v=20261001-final-3";document.head.appendChild(finalMobile);
 }
 
@@ -20,16 +36,64 @@ function rebuildHeader(){
   existing.replaceWith(wrap.firstElementChild);
 }
 
-function markActive(){
-  var path=(location.pathname.split("/").pop()||"index.html").toLowerCase();
-  var nav=document.getElementById("mainNav");
-  if(!nav)return;
-  nav.querySelectorAll("a").forEach(function(a){a.classList.remove("active");});
-  var active=null;
-  if(path==="venues.html")active=nav.querySelector('a[href="venues.html"]');
-  else if(path==="delhi-ncr-venues.html"||path.indexOf("venues-in-")===0)active=nav.querySelector('a[href="delhi-ncr-venues.html"]');
-  else if(path==="list-your-venue.html")active=nav.querySelector('a[href="list-your-venue.html"]');
-  if(active)active.classList.add("active");
+function markActive() {
+  const header = document.getElementById("smvSiteHeader");
+  if (!header) return;
+  const path = location.pathname.split("/").pop() || "index.html";
+  let href;
+  if (path === "index.html") {
+    href = ["/#how", "/#aiPlanner", "/#enquiry"].includes("/" + location.hash) ? "/" + location.hash : "/#home";
+  } else if (path === "venues.html" || path === "venue.html") {
+    href = new URLSearchParams(location.search).get("view") === "shortlist" ? "venues.html?view=shortlist" : "venues.html";
+  } else if (path === "delhi-ncr-venues.html" || path.startsWith("venues-in-")) {
+    href = "delhi-ncr-venues.html";
+  } else if (path === "list-your-venue.html") {
+    href = path;
+  }
+  for (const link of header.querySelectorAll("#mainNav a")) {
+    const current = link.getAttribute("href") === href;
+    link.classList.toggle("active", current);
+    if (current) link.setAttribute("aria-current", link.pathname === location.pathname && !link.hash ? "page" : "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+const savedKey = "smv_venue_shortlist_v2";
+function savedVenues() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(savedKey) || "[]");
+    return Array.isArray(ids) ? [...new Set(ids.filter(Boolean).map(String))] : [];
+  } catch (_) { return []; }
+}
+
+function syncSavedCount() {
+  const ids = savedVenues();
+  const link = document.querySelector("#smvSiteHeader [data-nav-saved]");
+  if (link) {
+    const badge = link.querySelector(".saved-count");
+    badge.textContent = String(ids.length);
+    badge.hidden = ids.length === 0;
+    link.setAttribute("aria-label", "Shortlist, " + ids.length + (ids.length === 1 ? " saved venue" : " saved venues"));
+  }
+  for (const control of document.querySelectorAll("button[data-save-venue]")) {
+    const saved = ids.includes(control.dataset.saveVenue);
+    control.setAttribute("aria-pressed", String(saved));
+    control.querySelector("[data-heart]").textContent = saved ? "♥" : "♡";
+  }
+}
+
+function toggleSavedVenue(event) {
+  const button = event.target.closest("button[data-save-venue]");
+  if (!button || !button.dataset.saveVenue) return;
+  const id = button.dataset.saveVenue;
+  const ids = savedVenues();
+  const next = ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id].slice(-8);
+  try {
+    localStorage.setItem(savedKey, JSON.stringify(next));
+    document.dispatchEvent(new Event("smv:shortlist-changed"));
+  } catch (_) {
+    button.title = "Allow browser storage to save venues on this device.";
+  }
 }
 
 function initMenu(){
@@ -60,7 +124,7 @@ function initMenu(){
     if(target.closest("#mainNav a")){close();return;}
     if(!target.closest(".site-header"))close();
   },true);
-  document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape" && document.getElementById("mainNav")?.classList.contains("open")){close();document.getElementById("menuToggle")?.focus();}});
 }
 
 function loadAIAssistant(){
@@ -75,6 +139,15 @@ function loadAIAssistant(){
   script.setAttribute("data-smv-ai-assistant","1");
   document.body.appendChild(script);
 }
-function init(){ensureStyle();rebuildHeader();markActive();initMenu();loadAIAssistant();}
+function init(){
+  ensureStyle(); rebuildHeader(); markActive(); initMenu(); loadAIAssistant(); syncSavedCount();
+  document.addEventListener("click", toggleSavedVenue);
+  window.addEventListener("hashchange", markActive);
+  window.addEventListener("pageshow", syncSavedCount);
+  window.addEventListener("storage", event => {
+    if (event.key === savedKey || event.key === null) syncSavedCount();
+  });
+  document.addEventListener("smv:shortlist-changed", syncSavedCount);
+}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
