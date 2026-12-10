@@ -237,6 +237,37 @@
     if(byId("venueStructuredData"))byId("venueStructuredData").textContent=JSON.stringify(data);
   }
 
+  function setupEstimate(venue) {
+    const input = byId("estimate-guests");
+    if (!input) return;
+    const total = byId("estimate-total");
+    const fit = byId("estimate-fit");
+    const currency = new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", maximumFractionDigits:0});
+    const low = Number(venue.price_min_per_person) || 0;
+    const high = Number(venue.price_max_per_person) || 0;
+    const minGuests = Number(venue.capacity_min) || 0;
+    const maxGuests = Number(venue.capacity_max) || 0;
+    function update() {
+      const count = input.valueAsNumber;
+      fit.textContent = "";
+      if (!input.value || !Number.isInteger(count) || !input.validity.valid) {
+        total.textContent = input.value ? "Enter a whole number between 1 and 1,00,000." : "Enter your guest count";
+        return;
+      }
+      if (low > 0 && high > low) total.textContent = currency.format(count * low) + " – " + currency.format(count * high);
+      else if (low > 0 && high === low) total.textContent = currency.format(count * low);
+      else if (low > 0 && !high) total.textContent = "From " + currency.format(count * low);
+      else if (high > 0 && !low) total.textContent = "Up to " + currency.format(count * high);
+      else total.textContent = "Ask the venue for a per-person quote.";
+      if (maxGuests && count > maxGuests) fit.textContent = "Above the listed capacity of " + maxGuests + " guests.";
+      else if (minGuests && count < minGuests) fit.textContent = "Below the listed minimum of " + minGuests + " guests.";
+      else if (maxGuests) fit.textContent = "Within the listed capacity. Confirm seating for your event layout.";
+      else fit.textContent = "Confirm capacity for your guest count.";
+    }
+    input.addEventListener("input", update);
+    update();
+  }
+
   function renderProfileDetails(venue, media) {
     if (byId("venueProfileDetailsStrip")) return;
     const hero = document.querySelector(".venue-profile-hero");
@@ -504,6 +535,7 @@
     if(!venue)return showError();
     const media=await loadStorageMedia(venue);
     renderProfile(venue,media);
+    setupEstimate(venue);
     window.SMVCurrentVenue = venue;
     window.SMVCurrentVenueMedia = media;
     window.dispatchEvent(new CustomEvent("smv:venue-ready",{detail:{venue,media}}));

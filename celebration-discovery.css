@@ -168,3 +168,37 @@ html body .search-landing-copy[data-collection] .collection-directory-link {
   #smvBrowseTop #smvBrowseCity, #smvBrowseTop #smvBrowseSort { grid-row: 2 !important; }
   #smvBrowseTop #smvBrowseSort { display: block !important; grid-column: 2 !important; }
 }
+
+/* Venue decisions share the ivory surfaces and forest headings of the finder. */
+#venue-estimate.venue-estimate {
+  scroll-margin-top: 100px; padding: clamp(18px,3vw,34px); margin: 18px 0;
+  border: 1px solid #d6c9ad; border-radius: 16px; background: #fcf7eb; color: #193d32;
+}
+#venueProfile #venue-estimate h2, .venue-compare-dialog h2 {
+  margin: 0 0 15px; font: 500 clamp(1.65rem,3vw,2.4rem)/1.12 Georgia,serif !important;
+  letter-spacing: -.035em; color: #203f33 !important;
+}
+.estimate-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 32px; }
+.estimate-fields label, .estimate-answer { display: grid; gap: 6px; }
+.estimate-fields label { font-weight: 650; color: #29483a; }
+.estimate-fields input { width: 145px; min-height: 44px; padding: 8px 12px; background: #fff; color: #193d32; border-radius: 7px; border: 1px solid #958e7c; }
+.estimate-answer strong { font: 550 clamp(1.22rem,2.2vw,1.65rem)/1.18 Georgia,serif; color: #284d3b; }
+#venue-estimate p, .estimate-answer span { color: #435a50 !important; font-size: .9rem; line-height: 1.5; }
+#venue-estimate p { margin: 14px 0 0; }
+html:not([data-venue-advisor-ready]) :is([data-profile-advice],[data-compare-advice]) { display: none !important; }
+#smvMarketBar button:disabled { opacity: .6; cursor: default; }
+dialog.venue-compare-dialog {
+  width: min(880px,calc(100% - 30px)); max-height: 83dvh; padding: clamp(16px,3vw,30px);
+  margin: auto; border: 1px solid #cec2a5; border-radius: 18px; background: #fffaf2; color: #213f32;
+  box-shadow: 0 20px 72px #0a231e3d; overflow: auto;
+}
+.venue-compare-dialog::backdrop { background: rgba(10,28,24,.75); }
+.venue-compare-dialog header { display: flex; align-items: start; gap: 10px; justify-content: space-between; }
+.venue-compare-dialog button.smv-close { background: #234c3d; color: white; flex-shrink: 0; }
+.compare-venues { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 12px; }
+.compare-venues article { padding: 16px; background: #fff; border: 1px solid #e1d6bf; border-radius: 10px; }
+.compare-venues h3 { font: 600 1.3rem/1.2 Georgia,serif; margin: 0; }
+.compare-venues a { color: #195943; text-decoration: underline; text-underline-offset: 3px; }
+.compare-venues p { margin: 6px 0; }.compare-venues dt { margin: 12px 0 3px; color: #57695f; font-weight: 650; font-size: .84rem; }
+.compare-venues dd { margin: 0; }.compare-venues dd, .compare-venues p { color: #263e33; }
+.venue-compare-dialog [data-compare-advice] { margin-top: 16px; padding: 11px 16px; border: 0; border-radius: 8px; color: #fff; background: #24523e; font: inherit; cursor: pointer; }
