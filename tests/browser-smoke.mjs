@@ -258,7 +258,7 @@ async function testVenueDecisions() {
       await page.route('**/npm/@supabase/supabase-js@2*', route => route.fulfill({
         contentType:'text/javascript',body:`window.supabase = {createClient: () => ({
           rpc: async () => ({data:${JSON.stringify(listings)},error:null}),
-          storage:{from:()=>({list:async()=>({data:[],error:null})})}
+          storage:{from:()=>({list:async path=>{if(path.endsWith('/gallery')) throw new Error('Fixture gallery offline');return {data:[],error:null};}})}
         })};`
       }));
       await page.route('**/functions/v1/smv-ai-assistant', route => {

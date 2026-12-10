@@ -85,3 +85,13 @@ html body .search-landing-main .search-landing-copy:not([data-collection]) h1,
 html body .organic-page > .intro h1 { font-family: Georgia,serif !important; font-weight: 500 !important; line-height: 1.09 !important; letter-spacing: -.035em !important; text-wrap: balance; }
 html body .organic-page > .intro .facts span { color: #214635 !important; background: #fcf6e7 !important; }
 html body .organic-page > .intro a { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 700px) {
+  body:has(.search-landing-main,.organic-page) .smv-home-enquiry-edge:not(.smv-get-matched-open) {
+    top: calc(100% - 135px) !important; bottom: auto !important; transform: translateY(-50%) !important;
+  }
+  body:has(.venue-profile-main,.search-landing-main,.organic-page) #smvFinalAIButton {
+    width: 48px; min-width: 48px; min-height: 48px; padding: 4px; justify-content: center;
+  }
+  body:has(.venue-profile-main,.search-landing-main,.organic-page) #smvFinalAIButton span:last-child { display: none; }
+}

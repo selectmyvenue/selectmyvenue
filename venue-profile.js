@@ -171,12 +171,13 @@
   }
 
   async function loadStorageMedia(venue) {
-    if (!client || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
-    const [rootResult, galleryResult, videoResult] = await Promise.all([
+    if (!client?.storage || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
+    const folders = await Promise.allSettled([
       client.storage.from(MEDIA_BUCKET).list(venueId,{limit:100,sortBy:{column:"name",order:"asc"}}),
       client.storage.from(MEDIA_BUCKET).list(`${venueId}/gallery`,{limit:40,sortBy:{column:"name",order:"asc"}}),
       client.storage.from(MEDIA_BUCKET).list(`${venueId}/videos`,{limit:10,sortBy:{column:"name",order:"asc"}})
     ]);
+    const [rootResult, galleryResult, videoResult] = folders.map(folder => folder.status === "fulfilled" ? folder.value : {data:[], error:true});
     let cover = safeHttpUrl(venue.cover_image_url);
     if (!cover && !rootResult.error) {
       const coverFile=(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||""));
@@ -542,6 +543,9 @@
   }
 
   setupActions();
-  loadProfile();
+  loadProfile().catch(error => {
+    console.warn("Unable to load the public venue profile", error);
+    showError();
+  });
 })();
 
