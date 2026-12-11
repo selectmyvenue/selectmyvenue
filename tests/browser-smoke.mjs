@@ -271,6 +271,16 @@ async function testVenueDecisions() {
       await page.goto(base + '/');
       const farmhouse = page.locator('#venue-type-links a').filter({hasText:'Farmhouse'});
       await farmhouse.waitFor();
+      const announcement = page.locator('#smvCommissionStrip');
+      await announcement.waitFor({state:'visible'});
+      assert.match(await announcement.locator('.smv-strip-copy').first().innerText(), /Zero booking commission for venue partners/);
+      assert(await page.evaluate(() => document.getElementById('smvSiteHeader').nextElementSibling?.id === 'smvCommissionStrip'), 'Announcement must sit directly below header');
+      const stripBox = await announcement.boundingBox();
+      assert(stripBox.width <= width + 1, 'Announcement must not overflow the viewport');
+      await page.getByRole('button', {name:'Pause announcement'}).click();
+      assert.equal(await announcement.getAttribute('data-paused'), 'true');
+      await page.getByRole('button', {name:'Resume announcement'}).click();
+      assert.equal(await announcement.getAttribute('data-paused'), 'false');
       assert.match(await farmhouse.innerText(), /1 venue/);
       const cards = page.locator('#homeVenueGrid .home-venue-card:visible');
       assert.equal(await cards.count(), 3);
