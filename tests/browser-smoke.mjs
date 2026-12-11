@@ -144,6 +144,11 @@ async function testHomepageSearchVenueProfileLinks() {
     }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const form = page.locator('#smvHomepageSearchForm');
+    await form.locator('[data-preset-field="guests"][data-preset-value="250"]').click();
+    assert.equal(await form.locator('[name="guests"]').inputValue(), '250');
+    await form.locator('[data-preset-field="budgetPerPerson"][data-preset-value="1500"]').click();
+    assert.equal(await form.locator('[name="budgetPerPerson"]').inputValue(), '1500');
+    assert.match(await form.locator('#smvBudgetHint').innerText(), /3,75,000/);
     assert.match(await form.locator('.smv-search-submit').innerText(), /Get My Smart Venue Shortlist/);
     await form.locator('[name="guests"]').fill('100');
     await form.locator('[name="budgetPerPerson"]').fill('1500');
@@ -576,6 +581,18 @@ try {
             await page.locator('#smvHomeEnquiryClose').click();
             await page.waitForFunction(() => !document.getElementById('smvHomeEnquiryDrawer')?.classList.contains('is-open'), undefined, { timeout: 5000 }).catch(error => { throw new Error('DRAWER CLOSE: ' + error.message); });
           }
+        }
+        if (path === '/') {
+          assert(await page.locator('.smv-search-story').isVisible(), 'Editorial photo panel should be visible');
+          assert.equal(await page.locator('.smv-journey-step').count(), 3);
+          assert.equal(await page.locator('.smv-journey-score').count(), 3);
+          assert(await page.locator('.smv-journey-note').isVisible());
+        }
+        if (path === '/list-your-venue.html') {
+          assert(await page.locator('#applyTitle').isVisible(), 'Partner form title must be visible');
+          const titleStyle = await page.locator('#applyTitle').evaluate(el => ({color:getComputedStyle(el).color, background:getComputedStyle(el.closest('.smv-partner-form-heading')).backgroundColor}));
+          assert.equal(titleStyle.color, 'rgb(255, 248, 233)', 'Partner heading must use high contrast ivory');
+          assert.equal(titleStyle.background, 'rgb(23, 63, 52)', 'Partner form heading must use emerald backdrop');
         }
         const metrics = await page.evaluate(() => ({
           viewport: document.documentElement.clientWidth,
