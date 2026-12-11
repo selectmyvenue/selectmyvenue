@@ -144,6 +144,17 @@ async function testHomepageSearchVenueProfileLinks() {
     }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
     const form = page.locator('#smvHomepageSearchForm');
+    assert.match(await form.locator('.smv-search-submit').innerText(), /Get My Smart Venue Shortlist/);
+    await form.locator('[name="guests"]').fill('100');
+    await form.locator('[name="budgetPerPerson"]').fill('1500');
+    assert.match(await form.locator('#smvBudgetHint').innerText(), /1,50,000/);
+    await form.locator('[name="guests"]').fill('');
+    await form.locator('[name="budgetPerPerson"]').fill('');
+    assert.equal(await form.locator('#smvBudgetHint').isVisible(), false);
+    await form.locator('[name="eventDateNotDecided"]').check();
+    assert.equal(await form.locator('[name="eventDate"]').isDisabled(), true);
+    await form.locator('[name="eventDateNotDecided"]').uncheck();
+    assert.equal(await form.locator('[name="eventDate"]').isEnabled(), true);
     await form.locator('[name="eventType"]').selectOption({ label: 'Wedding' });
     await form.locator('[name="city"]').selectOption({ label: 'Delhi' });
     await form.locator('button[type="submit"]').click();

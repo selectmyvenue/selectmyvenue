@@ -69,27 +69,53 @@
     @media(max-width:760px){.smv-home-search{padding:38px 14px 28px;background-position:58% center}.smv-home-search h2{font-size:clamp(29px,7vw,40px)}.smv-home-search>p{font-size:12px}.smv-search-grid,.smv-search-contact-grid{grid-template-columns:1fr 1fr;gap:12px}.smv-search-owner{align-items:flex-start;flex-direction:column;gap:12px}.smv-search-owner a{width:100%}.smv-search-results{width:calc(100% - 20px);padding:14px}.smv-search-result-grid{grid-template-columns:1fr}}
     @media(max-width:480px){.smv-search-grid,.smv-search-contact-grid{grid-template-columns:1fr}.smv-home-search{padding:30px 10px 22px}#smvHomepageSearchForm{padding:15px;border-radius:16px}.smv-search-trust{gap:6px;margin:15px auto}.smv-search-trust span{min-height:30px;padding:0 10px;font-size:9px}.smv-search-submit{font-size:15px}}
     @media(prefers-reduced-motion:reduce){.smv-search-submit{transition:none}}
+
+    /* Compact premium search card, scoped to the homepage discovery form. */
+    .smv-home-search{padding:clamp(28px,4vw,56px) max(16px,calc((100% - 1200px)/2));background-position:center 48%}
+    .smv-home-search .smv-search-eyebrow{color:#efd49b;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800;margin:0 auto 10px}
+    .smv-home-search h2{font-size:clamp(30px,3.5vw,46px)}
+    #smvHomepageSearchForm{width:min(980px,100%);padding:clamp(16px,2.5vw,28px);border:1px solid #d5bb83;border-radius:22px;background:linear-gradient(145deg,#fffdf8,#f7f3e9);box-shadow:0 22px 65px #001e1980,inset 0 1px 0 #fff}
+    #smvHomepageSearchForm .smv-search-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:14px}
+    .smv-search-intro .smv-intro-copy{display:grid;gap:5px;min-width:0}
+    #smvHomepageSearchForm .smv-search-intro strong{color:#795a25;font-size:11px;letter-spacing:.1em}
+    #smvHomepageSearchForm .smv-search-intro span{color:#405c51}
+    #smvHomepageSearchForm .smv-step-badge{flex-shrink:0;border:1px solid #c9d8c9;border-radius:999px;padding:7px 10px;background:#edf4eb;color:#254b3d;font-size:10px;font-weight:800}
+    #smvHomepageSearchForm .smv-search-grid{gap:15px 14px}
+    #smvHomepageSearchForm .smv-search-field label{color:#254b3d;font-size:12px;font-weight:750;letter-spacing:0;text-transform:none}
+    #smvHomepageSearchForm .smv-search-field :is(input:not([type=checkbox]),select){min-height:46px;border-color:#cbd3c9;border-radius:10px;font-size:14px}
+    #smvHomepageSearchForm .smv-search-field input::placeholder{color:#687971}
+    #smvHomepageSearchForm .smv-search-field input:disabled{background:#eaece6;color:#687971}
+    #smvHomepageSearchForm .smv-date-flexible{margin-top:7px;padding:5px 9px}
+    #smvHomepageSearchForm .smv-search-advanced{border-color:#d8cfb9;background:#fffdf8}
+    #smvHomepageSearchForm .smv-search-advanced summary{font-size:12px;color:#345747}
+    #smvHomepageSearchForm .smv-search-submit{min-height:50px;margin-top:15px;background:linear-gradient(110deg,#efcf84,#d3a74c);font-size:15px;color:#17382f}
+    #smvHomepageSearchForm .smv-search-status:empty{display:none}
+    #smvHomepageSearchForm .smv-search-reassurance{margin:12px 0 0;color:#405c51;font-size:11px;text-align:center;line-height:1.5}
+    #smvHomepageSearchForm .smv-budget-hint{display:block;margin-top:5px;font-size:11px;line-height:1.4;color:#405c51}
+    #smvHomepageSearchForm .smv-budget-hint[hidden]{display:none}
+    .smv-search-owner{width:min(980px,100%)}
+    @media(max-width:600px){.smv-home-search{padding:26px 12px}.smv-home-search .smv-search-trust{margin:12px auto 16px}#smvHomepageSearchForm{padding:15px;border-radius:16px}#smvHomepageSearchForm .smv-search-grid{gap:12px}#smvHomepageSearchForm .smv-search-field :is(input:not([type=checkbox]),select){font-size:16px}#smvHomepageSearchForm .smv-search-intro{align-items:flex-start;flex-wrap:wrap}#smvHomepageSearchForm .smv-search-submit{font-size:15px}}
   `;
   document.head.appendChild(style);
 
   const box = document.createElement("section");
   box.className = "smv-home-search";
-  box.innerHTML = '<h2>Match venues to your requirements</h2><p>Choose your city and occasion. Add a guest count or budget to narrow down the options.</p>' +
-    '<div class="smv-search-trust"><span>Free for customers &amp; families</span><span>No customer booking fees</span><span>No booking commission for venue partners</span></div>' +
-    '<form id="smvHomepageSearchForm"><div class="smv-search-intro"><strong>YOUR CELEBRATION, YOUR WAY</strong><span>A few details help us shortlist venues that fit your event, guest count and budget.</span></div><div class="smv-search-grid">' +
-    '<div class="smv-search-field"><label for="smv-search-eventType">Occasion *</label><select id="smv-search-eventType" name="eventType" required><option value="">Select occasion</option><option>Wedding</option><option>Engagement</option><option>Reception</option><option>Birthday</option><option>Anniversary</option><option>Corporate Event</option><option>Party</option><option>Other</option></select></div>' +
-    '<div class="smv-search-field"><label for="smv-search-city">City *</label><select id="smv-search-city" name="city" required><option value="">Select city</option><option>Delhi</option><option>Gurgaon</option></select></div>' +
-    '<div class="smv-search-field"><label for="smv-search-area">Preferred area</label><input id="smv-search-area" name="area" maxlength="100" placeholder="e.g. Dwarka, Gurgaon"></div>' +
+  box.innerHTML = '<p class="smv-search-eyebrow">✦ AI Venue Discovery Platform</p><h2>Get a smarter venue shortlist</h2><p>Discover suitable venues based on your event, preferred location, guest count and budget.</p>' +
+    '<div class="smv-search-trust"><span>Free for customers &amp; families</span><span>Instant venue matches</span><span>No booking commission for venue partners</span></div>' +
+    '<form id="smvHomepageSearchForm"><div class="smv-search-intro"><div class="smv-intro-copy"><strong>YOUR CELEBRATION DETAILS</strong><span>Start with your event and city. Everything else is optional.</span></div><span class="smv-step-badge" id="smvSearchStep">01 / Discover venues</span></div><div class="smv-search-grid">' +
+    '<div class="smv-search-field"><label for="smv-search-eventType">Event type *</label><select id="smv-search-eventType" name="eventType" required><option value="">Choose your event</option><option>Wedding</option><option>Engagement</option><option>Reception</option><option>Birthday</option><option>Anniversary</option><option>Corporate Event</option><option>Party</option><option>Other</option></select></div>' +
+    '<div class="smv-search-field"><label for="smv-search-city">Preferred city *</label><select id="smv-search-city" name="city" required><option value="">Select city</option><option>Delhi</option><option>Gurgaon</option></select></div>' +
+    '<div class="smv-search-field"><label for="smv-search-area">Preferred locality / area</label><input id="smv-search-area" name="area" maxlength="100" placeholder="e.g. Dwarka, Gurgaon"></div>' +
     '<div class="smv-search-field"><label for="smv-search-eventDate">Event date (optional)</label><input type="date" id="smv-search-eventDate" name="eventDate"><label class="smv-date-flexible"><input type="checkbox" name="eventDateNotDecided" value="yes"><span>Date not decided</span></label></div>' +
-    '<div class="smv-search-field"><label for="smv-search-guests">Guests</label><input type="number" min="1" max="100000" id="smv-search-guests" name="guests" placeholder="e.g. 250"></div>' +
-    '<div class="smv-search-field"><label for="smv-search-budgetPerPerson">Max budget / person (₹)</label><input type="number" min="0" max="10000000" id="smv-search-budgetPerPerson" name="budgetPerPerson" placeholder="e.g. 1500"></div>' +
-    '<details class="smv-search-advanced"><summary>More filters (optional) · Venue type &amp; food preference</summary><div class="smv-search-grid"><div class="smv-search-field"><label for="smv-search-venueType">Venue type</label><select id="smv-search-venueType" name="venueType"><option value="">Any type</option><option>Banquet Hall</option><option>Hotel</option><option>Restaurant</option><option>Farmhouse</option><option>Resort</option></select></div><div class="smv-search-field"><label for="smv-search-food">Food preference</label><select id="smv-search-food" name="food"><option value="">Any</option><option>Veg</option><option>Non-Veg</option><option>Both</option><option>Jain</option></select></div></div></details>' +
+    '<div class="smv-search-field"><label for="smv-search-guests">Expected guest count</label><input type="number" min="1" max="100000" id="smv-search-guests" name="guests" placeholder="e.g. 250"></div>' +
+    '<div class="smv-search-field"><label for="smv-search-budgetPerPerson">Max budget per guest (₹)</label><input type="number" min="0" max="10000000" id="smv-search-budgetPerPerson" name="budgetPerPerson" placeholder="e.g. 1500"><small class="smv-budget-hint" id="smvBudgetHint" aria-live="polite" hidden></small></div>' +
+    '<details class="smv-search-advanced"><summary>Refine your shortlist · Venue type &amp; food (optional)</summary><div class="smv-search-grid"><div class="smv-search-field"><label for="smv-search-venueType">Venue type</label><select id="smv-search-venueType" name="venueType"><option value="">Any type</option><option>Banquet Hall</option><option>Hotel</option><option>Restaurant</option><option>Farmhouse</option><option>Resort</option></select></div><div class="smv-search-field"><label for="smv-search-food">Food preference</label><select id="smv-search-food" name="food"><option value="">Any</option><option>Veg</option><option>Non-Veg</option><option>Both</option><option>Jain</option></select></div></div></details>' +
     '<div class="smv-search-field" style="position:absolute;left:-10000px" aria-hidden="true"><label for="smv-search-website">Website</label><input id="smv-search-website" name="website" tabindex="-1" autocomplete="off"></div></div>' +
     '<div id="smvSearchContact" class="smv-search-contact" hidden><h3>Where should we send your venue matches?</h3><p>Please share your contact details so our team can help with your requirements.</p><div class="smv-search-contact-grid">' +
     '<div class="smv-search-field"><label for="smv-search-customerName">Your name *</label><input id="smv-search-customerName" name="customerName" maxlength="100" autocomplete="name" placeholder="Enter your full name"></div>' +
     '<div class="smv-search-field"><label for="smv-search-mobile">Mobile number *</label><input id="smv-search-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile number"></div></div>' +
     '<label class="smv-search-consent"><input type="checkbox" name="contactConsent" value="yes"><span>I agree that Select My Venue may contact me about this venue enquiry.</span></label></div>' +
-    '<button class="smv-search-submit" type="submit">Find My Perfect Venue →</button><p id="smvHomepageSearchStatus" class="smv-search-status" role="status" aria-live="polite"></p></form>' +
+    '<button class="smv-search-submit" type="submit">Get My Smart Venue Shortlist →</button><p class="smv-search-reassurance">Free for customers · Browse matches without sharing your contact details.</p><p id="smvHomepageSearchStatus" class="smv-search-status" role="status" aria-live="polite"></p></form>' +
     '<div class="smv-search-owner"><div><strong>Own a venue? Get discovered by customers.</strong><p>Build your venue presence, receive relevant enquiries and manage opportunities with Partner CRM. You keep your booking value—SMV charges no booking commission. Partner listing plans are separate.</p></div><a href="list-your-venue.html">List Your Venue →</a></div>';
   (document.getElementById("occasion-collections") || hero).after(box);
 
@@ -110,6 +136,18 @@
   const status = box.querySelector("#smvHomepageSearchStatus");
   const contact = box.querySelector("#smvSearchContact");
   const grid = results.querySelector("#smvHomepageSearchGrid");
+  const step = form.querySelector('#smvSearchStep');
+  const date = form.elements.eventDate;
+  const flexible = form.elements.eventDateNotDecided;
+  const budgetHint = form.querySelector('#smvBudgetHint');
+  flexible.addEventListener('change', () => { date.disabled = flexible.checked; if (flexible.checked) date.value = ''; });
+  function updateBudgetHint() {
+    const guests = Number(form.elements.guests.value), budget = Number(form.elements.budgetPerPerson.value);
+    budgetHint.hidden = !(guests > 0 && budget > 0 && Number.isFinite(guests * budget));
+    if (!budgetHint.hidden) budgetHint.textContent = 'Guest budget estimate: ₹' + (guests * budget).toLocaleString('en-IN') + ' (excludes extras)';
+  }
+  form.elements.guests.addEventListener('input', updateBudgetHint);
+  form.elements.budgetPerPerson.addEventListener('input', updateBudgetHint);
   const esc = v => String(v ?? "").replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
   function renderVenueResults(venues, emptyMessage) {
     grid.innerHTML = "";
@@ -152,7 +190,7 @@
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    if (submitted) return;
+    if (submitted || form.querySelector('.smv-search-submit').disabled) return;
     const p = Object.fromEntries(new FormData(form).entries());
     if (!p.eventType || !p.city) {
       status.textContent = "Please select occasion and city.";
@@ -186,12 +224,14 @@
         renderVenueResults(previewData.venues, "No exact public listing matched these requirements. Try a broader area or adjust your guest count or budget.");
         contact.hidden = false;
         contactStepShown = true;
+        step.textContent = '02 / Optional assistance';
         form.querySelector(".smv-search-submit").textContent = "Send My Enquiry →";
         status.textContent = "Here are your venue matches. Browsing is free—share your contact details only if you want the SMV team to assist.";
         results.scrollIntoView({behavior:"smooth",block:"start"});
       } catch (error) {
         contact.hidden = false;
         contactStepShown = true;
+        step.textContent = '02 / Optional assistance';
         status.textContent = "Live venue preview is temporarily unavailable. You can still share your details and our team will help with your shortlist.";
         button.textContent = "Send My Enquiry →";
       } finally {
@@ -213,7 +253,7 @@
     if (!p.contactConsent) { status.textContent = "Please confirm that we may contact you about this enquiry."; return; }
 
     const payload = {...p, eventDate:p.eventDateNotDecided==="yes"?"":p.eventDate, customerName:name, mobile:digits};
-    const button = form.querySelector("button");
+    const button = form.querySelector(".smv-search-submit");
     submitted = true;
     button.disabled = true;
     button.textContent = "Saving enquiry & finding venues…";
