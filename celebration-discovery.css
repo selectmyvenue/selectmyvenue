@@ -10,9 +10,9 @@ html body main #home.hero {
   display: grid !important;
   align-content: center;
   width: 100%;
-  min-height: clamp(370px, 34vw, 530px) !important;
+  min-height: clamp(350px, 29vw, 450px) !important;
   margin: 0 !important;
-  padding: clamp(36px, 5vw, 80px) max(5.5vw, calc((100% - 1200px) / 2)) !important;
+  padding: clamp(22px, 3.2vw, 52px) max(5.5vw, calc((100% - 1200px) / 2)) !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: linear-gradient(90deg, rgba(6,26,21,.78), rgba(8,26,22,.76) 24%, rgba(9,28,22,.45) 48%, rgba(9,28,22,.02) 77%),
@@ -69,7 +69,7 @@ html body main #home.hero {
 #home .occasion-finder button span { margin-left: 6px; }
 #home .occasion-assistance { display: inline-block; margin-top: 13px; padding-block: 7px; color: #fffaf1 !important; font-size: .88rem; text-underline-offset: 4px; }
 #occasion-collections {
-  order: -19 !important;
+  order: -18 !important;
   box-sizing: border-box; width: 100%; margin: 0;
   padding: clamp(30px, 4vw, 54px) max(5.5vw, calc((100% - 1200px) / 2));
   background: var(--paper); color: var(--ink);
@@ -103,7 +103,7 @@ html body main #home.hero {
 @media (max-width: 700px) {
   html body main #home.hero {
     min-height: 0 !important;
-    padding: 105px 18px 20px !important;
+    padding: clamp(44px, 15vw, 84px) 18px 16px !important;
     background: linear-gradient(0deg, #132f27 10%, rgba(13,36,28,.94) 43%, rgba(13,36,28,.77) 68%, rgba(13,36,28,.08) 95%),
       url('assets/hero/garden-celebration-mobile.webp') 65% 16% / cover no-repeat, #132f27 !important;
   }
@@ -237,3 +237,73 @@ dialog.venue-compare-dialog {
   #venue-type-links img { width: 34px; height: 40px; }
   #venue-type-links strong { font-size: .85rem; }
 }
+
+/* Show live inventory directly below the hero, with one control for all filters. */
+html body main > #featuredVenues.home-venues-section {
+  order: -19 !important;
+  box-sizing: border-box; width: 100% !important; max-width: none !important;
+  margin: 0 auto !important; padding: 20px max(18px, calc((100% - 1240px) / 2)) 26px !important;
+  background: #fffaf1 !important; color: #173e31;
+}
+#featuredVenues.home-venues-section .home-venues-heading {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  flex-flow: row wrap !important; gap: 8px 16px !important; min-height: 0 !important;
+  margin: 0 0 4px !important; padding: 0 !important; background: transparent !important;
+  border: 0 !important; box-shadow: none !important; text-align: left !important;
+}
+#featuredVenues.home-venues-section .home-venues-heading h2 {
+  color: #193e32 !important; margin: 0 !important; font: 500 clamp(1.65rem, 2.8vw, 2.8rem)/1.12 Georgia, serif !important;
+  letter-spacing: -.035em !important;
+}
+#featuredVenues.home-venues-section .home-venues-heading-actions {
+  display: flex !important; flex-flow: row wrap !important; align-items: center !important;
+  gap: 6px 14px !important; width: auto !important; margin: 0 !important;
+}
+#featuredVenues.home-venues-section .smv-home-market-filter-toggle,
+#featuredVenues.home-venues-section .home-venues-heading-actions a,
+#featuredVenues.home-venues-section .smv-home-more-venues {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  width: auto !important; min-height: 44px !important; margin: 0 !important; padding: 0 13px !important;
+  border: 1px solid #acb2a0 !important; border-radius: 7px !important; box-shadow: none !important;
+  background: #fffdf7 !important; color: #204c3f !important; font: 650 14px/1.2 system-ui,sans-serif !important;
+  cursor: pointer;
+}
+#featuredVenues.home-venues-section .home-venues-heading-actions a { border: 0 !important; background: none !important; padding: 0 !important; }
+#featuredVenues.home-venues-section .smv-home-market-filter-toggle[aria-expanded="true"] { background: #214c3b !important; color: #fff !important; }
+#featuredVenues.home-venues-section .smv-home-filter-layout:not(:has(.smv-home-filter-panel.open)) { display: block !important; }
+#featuredVenues.home-venues-section .smv-home-filter-panel:not(.open),
+#featuredVenues.home-venues-section [hidden] { display: none !important; }
+#featuredVenues.home-venues-section .smv-home-filter-panel.open { display: block !important; }
+#featuredVenues.home-venues-section .smv-home-result-bar {
+  border: 0 !important; box-shadow: none !important; padding: 0 !important;
+  margin: 4px 0 10px !important; background: transparent !important; color: #4c6357 !important;
+  font: 500 13px/1.4 system-ui,sans-serif !important;
+}
+#featuredVenues.home-venues-section .smv-home-more-venues { margin-top: 14px !important; }
+@media (max-width: 700px) {
+  html body main > #featuredVenues.home-venues-section { padding: 16px 12px 20px !important; }
+  #featuredVenues.home-venues-section .home-venues-heading-actions { width: 100% !important; }
+}
+#featuredVenues.home-venues-section .smv-home-clear-all:not([hidden]) {
+  display: inline-flex !important; align-items: center; min-height: 44px;
+  border: 0; background: transparent; color: #204c3f; text-decoration: underline; text-underline-offset: 3px;
+}
+#featuredVenues.home-venues-section .smv-home-filter-panel.open {
+  position: static !important; box-sizing: border-box; max-height: min(60vh, 520px) !important;
+  overflow: auto !important; overscroll-behavior: contain;
+}
+#featuredVenues.home-venues-section .smv-filter-clear-zone {
+  position: static !important;
+}
+@media (max-width: 980px) {
+  #featuredVenues.home-venues-section .smv-home-filter-layout { display: block !important; }
+  #featuredVenues.home-venues-section .smv-home-filter-panel.open { width: 100% !important; margin: 0 0 12px !important; }
+}
+
+html body main.venue-directory-main { padding-top: 12px !important; }
+html body main.venue-directory-main #directory-intro {
+  min-height: 0 !important; padding: clamp(14px, 2vw, 26px) !important;
+}
+#directory-intro .occasion-location { margin-bottom: 5px !important; }
+#directory-intro h1 { font-size: clamp(2rem, 3.6vw, 3.5rem) !important; }
+#directory-intro > p:last-child { max-width: none !important; margin: 6px 0 0 !important; }

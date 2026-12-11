@@ -70,18 +70,18 @@
     const legacyPanel=section.querySelector(".smv-home-filter-panel");if(legacyPanel)legacyPanel.remove();section.querySelectorAll(".smv-home-filter-toggle,.smv-home-market-search,.smv-home-market-filter-toggle").forEach(n=>n.remove());
     let layout=grid.closest(".smv-home-filter-layout"),results=grid.closest(".smv-home-results");if(!layout||!results){layout=document.createElement("div");layout.className="smv-home-filter-layout";results=document.createElement("div");results.className="smv-home-results";grid.parentNode.insertBefore(layout,grid);layout.appendChild(results);results.appendChild(grid)}
     const panel=document.createElement("aside");panel.className="smv-home-filter-panel";panel.id="smvHomeMarketplaceFilterPanel";layout.insertBefore(panel,results);
-    const mobileToggle=document.createElement("button");
-    mobileToggle.type="button";
-    mobileToggle.className="smv-home-market-filter-toggle";
-    mobileToggle.setAttribute("aria-expanded","false");
-    mobileToggle.setAttribute("aria-controls",panel.id);
-    mobileToggle.textContent="☰ Filter Venues";
-    mobileToggle.addEventListener("click",function(){
+    const filterToggle=document.createElement("button");
+    filterToggle.type="button";
+    filterToggle.className="smv-home-market-filter-toggle";
+    filterToggle.setAttribute("aria-expanded","false");
+    filterToggle.setAttribute("aria-controls",panel.id);
+    filterToggle.textContent="Filter venues";
+    filterToggle.addEventListener("click",function(){
       const open=!panel.classList.contains("open");
       panel.classList.toggle("open",open);
-      mobileToggle.setAttribute("aria-expanded",String(open));
+      filterToggle.setAttribute("aria-expanded",String(open));
     });
-    section.insertBefore(mobileToggle,layout);
+    section.querySelector(".home-venues-heading-actions").prepend(filterToggle);
     const maps={type:new Map(),location:new Map(),food:new Map(),occasion:new Map(),capacity:new Map(),budget:new Map(),more:new Map()},inc=(m,k)=>{if(k)m.set(k,(m.get(k)||0)+1)};
     rows.forEach(v=>{inc(maps.type,clean(v.venue_type)||"Venue");inc(maps.location,clean(v.city));inc(maps.location,clean(v.area));eventTypes(v).forEach(e=>inc(maps.occasion,e));inc(maps.capacity,capacityBucket(Number(v.capacity_max||v.capacity_min||0)));if(v.food_veg)inc(maps.food,"Vegetarian");if(v.food_non_veg)inc(maps.food,"Non-Vegetarian");if(v.parking_available)inc(maps.more,"Parking");if(v.rooms_available)inc(maps.more,"Rooms");if(v.catering_available)inc(maps.more,"Catering");if(v.decoration_available)inc(maps.more,"Decoration");const p=Number(v.price_min_per_person||0);if(p)inc(maps.budget,p<=1000?BUDGET_ORDER[0]:p<=1500?BUDGET_ORDER[1]:p<=2000?BUDGET_ORDER[2]:p<=3000?BUDGET_ORDER[3]:BUDGET_ORDER[4])});
     const ordered=(cat,map)=>{if(cat==="capacity")return CAPACITY_ORDER.filter(x=>map.has(x)).map(x=>[x,map.get(x)]);if(cat==="budget")return BUDGET_ORDER.filter(x=>map.has(x)).map(x=>[x,map.get(x)]);if(cat==="food")return ["Vegetarian","Non-Vegetarian"].filter(x=>map.has(x)).map(x=>[x,map.get(x)]);return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true,sensitivity:"base"}))};
@@ -92,9 +92,66 @@
     let empty=results.querySelector(".smv-home-no-results");if(!empty){empty=document.createElement("div");empty.className="smv-home-no-results";empty.textContent="No matching venues found. Try another filter or clear all filters.";results.appendChild(empty)}
     const state={type:"",location:"",food:"",occasion:"",capacity:"",budget:"",more:""};
     const matches=v=>{if(state.type&&clean(v.venue_type)!==state.type)return false;if(state.location&&![clean(v.city),clean(v.area)].some(x=>normal(x)===normal(state.location)))return false;if(state.food==="Vegetarian"&&v.food_veg!==true)return false;if(state.food==="Non-Vegetarian"&&v.food_non_veg!==true)return false;if(state.occasion&&!eventTypes(v).some(e=>normal(e).includes(normal(state.occasion))||normal(state.occasion).includes(normal(e))))return false;if(state.capacity&&capacityBucket(Number(v.capacity_max||v.capacity_min||0))!==state.capacity)return false;if(state.budget){const p=Number(v.price_min_per_person||0),label=p<=1000?BUDGET_ORDER[0]:p<=1500?BUDGET_ORDER[1]:p<=2000?BUDGET_ORDER[2]:p<=3000?BUDGET_ORDER[3]:BUDGET_ORDER[4];if(!p||label!==state.budget)return false}if(state.more==="Parking"&&v.parking_available!==true)return false;if(state.more==="Rooms"&&v.rooms_available!==true)return false;if(state.more==="Catering"&&v.catering_available!==true)return false;if(state.more==="Decoration"&&v.decoration_available!==true)return false;return true};
-    const clearAll=()=>{Object.keys(state).forEach(k=>state[k]="");panel.querySelectorAll("[data-filter-search]").forEach(i=>i.value="");apply()};
-    const apply=()=>{let shown=0;[...grid.querySelectorAll(".home-venue-card")].forEach(card=>{const item=rows.find(v=>String(v.id)===String(card.dataset.venueId)),ok=item?matches(item):true;card.hidden=!ok;if(ok)shown++});resultBar.innerHTML=`<span><strong>${shown}</strong> of ${rows.length} verified venues shown</span><button type="button" class="smv-home-clear-all">Clear All Filters</button>`;empty.style.display=shown?"none":"block";panel.querySelectorAll(".smv-filter-choice").forEach(b=>b.classList.toggle("active",state[b.dataset.category]===b.dataset.value));resultBar.querySelector(".smv-home-clear-all")?.addEventListener("click",clearAll)};
-    panel.addEventListener("click",e=>{if(e.target.closest("[data-clear-filters]")){clearAll();return}const b=e.target.closest(".smv-filter-choice");if(!b)return;state[b.dataset.category]=b.dataset.value||"";apply()});
+    const batchSize = 3;
+    let limit = batchSize;
+    const cards = [...grid.querySelectorAll(".home-venue-card")];
+    const byId = new Map(rows.map(venue => [String(venue.id), venue]));
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "smv-home-more-venues";
+    more.setAttribute("aria-controls", grid.id);
+    more.textContent = "Show more venues";
+    grid.after(more);
+
+    const count = document.createElement("span");
+    count.setAttribute("role", "status");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "smv-home-clear-all";
+    reset.textContent = "Clear filters";
+    resultBar.replaceChildren(count, reset);
+
+    function apply() {
+      let remaining = 0;
+      for (const card of cards) {
+        const venue = byId.get(card.dataset.venueId);
+        const match = venue && matches(venue);
+        if (match) remaining++;
+        card.hidden = !match || remaining > limit;
+      }
+      const shown = Math.min(remaining, limit);
+      count.textContent = remaining ? `Showing ${shown} of ${remaining} venues` : "0 venues";
+      more.hidden = shown === remaining;
+      reset.hidden = !Object.values(state).some(Boolean);
+      empty.style.display = remaining ? "none" : "block";
+      panel.querySelectorAll(".smv-filter-choice").forEach(button => {
+        const active = state[button.dataset.category] === button.dataset.value;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+    function clearAll() {
+      Object.keys(state).forEach(key => state[key] = "");
+      panel.querySelectorAll("[data-filter-search]").forEach(input => input.value = "");
+      panel.querySelectorAll(".smv-filter-choice").forEach(button => button.style.display = "");
+      limit = batchSize;
+      apply();
+    }
+    reset.addEventListener("click", clearAll);
+    more.addEventListener("click", () => {
+      const oldLimit = limit;
+      limit += batchSize;
+      apply();
+      cards.filter(card => !card.hidden)[oldLimit]?.querySelector("a")?.focus();
+    });
+    panel.addEventListener("click", event => {
+      if (event.target.closest("[data-clear-filters]")) return clearAll();
+      const button = event.target.closest(".smv-filter-choice");
+      if (!button) return;
+      state[button.dataset.category] = button.dataset.value || "";
+      limit = batchSize;
+      apply();
+    });
     panel.addEventListener("input",e=>{const i=e.target.closest("[data-filter-search]");if(!i)return;const t=normal(i.value),cat=i.dataset.filterSearch;panel.querySelectorAll(`[data-list="${cat}"] .smv-filter-choice`).forEach(b=>b.style.display=!t||normal(b.textContent).includes(t)?"":"none")});
     apply();
   }
