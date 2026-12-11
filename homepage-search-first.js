@@ -95,27 +95,58 @@
     #smvHomepageSearchForm .smv-budget-hint[hidden]{display:none}
     .smv-search-owner{width:min(980px,100%)}
     @media(max-width:600px){.smv-home-search{padding:26px 12px}.smv-home-search .smv-search-trust{margin:12px auto 16px}#smvHomepageSearchForm{padding:15px;border-radius:16px}#smvHomepageSearchForm .smv-search-grid{gap:12px}#smvHomepageSearchForm .smv-search-field :is(input:not([type=checkbox]),select){font-size:16px}#smvHomepageSearchForm .smv-search-intro{align-items:flex-start;flex-wrap:wrap}#smvHomepageSearchForm .smv-search-submit{font-size:15px}}
+
+    /* Editorial discovery experience: photographic side panel, actual form alongside it. */
+    html body .smv-home-search{padding:clamp(24px,3.5vw,48px) max(14px,calc((100% - 1180px)/2));background:#f5eee0;color:#173c31;box-shadow:none;overflow:hidden}
+    html body .smv-home-search:before{background:radial-gradient(ellipse at 10% 20%,#e4d1a875,transparent 50%);pointer-events:none}
+    .smv-search-editorial{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);width:100%;max-width:1180px;margin:auto;border:1px solid #cfb784;border-radius:24px;overflow:hidden;background:#fffaf2;box-shadow:0 20px 50px #4c38201c;isolation:isolate}
+    .smv-search-story{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:clamp(22px,3.5vw,42px);min-height:510px;overflow:hidden;background:linear-gradient(180deg,#092c2310 0%,#092c2366 32%,#062d24f5 85%),url('assets/hero/garden-celebration-dusk.webp') center/cover no-repeat;color:#fffaf0}
+    .smv-search-story:before{content:"";position:absolute;inset:12px;border:1px solid #e5ce9690;border-radius:15px;pointer-events:none}
+    html body .smv-home-search .smv-search-story .smv-search-eyebrow{font-size:11px;color:#f4dba0;text-align:left;margin:0 0 12px;line-height:1.4;letter-spacing:.12em}
+    html body .smv-home-search .smv-search-story h2{font:500 clamp(31px,3.2vw,48px)/1.04 Georgia,serif;text-align:left;letter-spacing:-.035em;color:#fff9ed;margin:0 0 12px;max-width:13ch}
+    html body .smv-home-search .smv-search-story h2 em{color:#f2d595;font-weight:400}
+    .smv-search-story>p:not(.smv-search-eyebrow){font-size:14px;color:#f0eee5;line-height:1.6;margin:0 0 18px;max-width:34ch}
+    .smv-search-story .smv-search-trust{display:grid;justify-content:start;gap:7px;margin:0}
+    .smv-search-story .smv-search-trust span{padding:0;min-height:0;background:none;border:0;border-radius:0;backdrop-filter:none;font-size:12px;font-weight:650;color:#fff6e2}
+    .smv-search-story .smv-story-rule{width:48px;border-top:1px solid #ead19a;margin:0 0 14px}
+    html body #smvHomepageSearchForm{width:100%;max-width:none;margin:0;padding:clamp(18px,3vw,36px);border:0;border-radius:0;background:#fffaf2;box-shadow:none;min-width:0}
+    #smvHomepageSearchForm .smv-search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+    #smvHomepageSearchForm .smv-search-intro{border-bottom:1px solid #dfd0b3;gap:10px}
+    #smvHomepageSearchForm .smv-search-intro strong{font:500 clamp(21px,2vw,28px)/1.15 Georgia,serif;letter-spacing:0;color:#173f34}
+    #smvHomepageSearchForm .smv-search-intro span{font-size:12px}
+    #smvHomepageSearchForm .smv-search-field :is(input:not([type=checkbox]),select){border:1px solid #d3c7ad;background:#fff;min-height:44px;font-size:14px}
+    #smvHomepageSearchForm .smv-search-field label{font-size:12px;color:#284e40}
+    #smvHomepageSearchForm .smv-search-submit{background:#16483a;color:#fff8e9;border:1px solid #be9a50;box-shadow:0 7px 18px #204c3526;border-radius:9px;min-height:49px}
+    #smvHomepageSearchForm .smv-search-advanced{padding:10px 12px;border-radius:8px}
+    #smvHomepageSearchForm .smv-search-owner{display:none}
+    .smv-search-owner{max-width:1180px;width:100%;background:#143d31;margin-top:14px}
+    .smv-preset-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    #smvHomepageSearchForm .smv-preset-row button{min-height:28px;padding:3px 8px;border:1px solid #d4c6a5;border-radius:6px;background:#faf4e6;color:#365747;font-size:11px;cursor:pointer;font-weight:650}
+    #smvHomepageSearchForm .smv-preset-row button[aria-pressed="true"]{background:#1b4c3c;color:#fff;border-color:#1b4c3c}
+    #smvHomepageSearchForm .smv-preset-row button:focus-visible{outline:2px solid #856621;outline-offset:2px}
+    @media(max-width:900px){.smv-search-editorial{grid-template-columns:1fr}.smv-search-story{min-height:0;padding:28px 24px;background-position:center 42%;background-image:linear-gradient(90deg,#092c23ef,#092c2355),url('assets/hero/garden-celebration-dusk.webp')}.smv-search-story .smv-search-trust{display:flex;flex-wrap:wrap;gap:8px 15px}.smv-search-story>p:not(.smv-search-eyebrow){max-width:40ch;font-size:13px;margin-bottom:12px}.smv-search-story h2{max-width:20ch!important}.smv-search-story:before{inset:8px}}
+    @media(max-width:480px){html body .smv-home-search{padding:14px 10px}.smv-search-editorial{border-radius:17px}.smv-search-story{padding:24px 19px}html body .smv-home-search .smv-search-story h2{font-size:32px}.smv-search-story .smv-search-trust span{font-size:10px}html body #smvHomepageSearchForm{padding:16px 13px}#smvHomepageSearchForm .smv-search-grid{grid-template-columns:1fr}#smvHomepageSearchForm .smv-search-field :is(input:not([type=checkbox]),select){font-size:16px}#smvHomepageSearchForm .smv-search-intro{margin-bottom:13px}#smvHomepageSearchForm .smv-step-badge{font-size:10px}}
   `;
   document.head.appendChild(style);
 
   const box = document.createElement("section");
   box.className = "smv-home-search";
-  box.innerHTML = '<p class="smv-search-eyebrow">✦ AI Venue Discovery Platform</p><h2>Get a smarter venue shortlist</h2><p>Discover suitable venues based on your event, preferred location, guest count and budget.</p>' +
-    '<div class="smv-search-trust"><span>Free for customers &amp; families</span><span>Instant venue matches</span><span>No booking commission for venue partners</span></div>' +
-    '<form id="smvHomepageSearchForm"><div class="smv-search-intro"><div class="smv-intro-copy"><strong>YOUR CELEBRATION DETAILS</strong><span>Start with your event and city. Everything else is optional.</span></div><span class="smv-step-badge" id="smvSearchStep">01 / Discover venues</span></div><div class="smv-search-grid">' +
+  box.innerHTML = '<div class="smv-search-editorial"><div class="smv-search-story"><p class="smv-search-eyebrow">✦ AI Venue Discovery Platform</p><span class="smv-story-rule" aria-hidden="true"></span><h2>Beautiful celebrations <em>begin here.</em></h2><p>Discover suitable venues based on your event, preferred location, guest count and budget.</p>' +
+    '<div class="smv-search-trust"><span>Free for customers &amp; families</span><span>Instant venue matches</span><span>No booking commission for venue partners</span></div></div>' +
+    '<form id="smvHomepageSearchForm"><div class="smv-search-intro"><div class="smv-intro-copy"><strong>Get a smarter venue shortlist</strong><span>Start with your event and city. Everything else is optional.</span></div><span class="smv-step-badge" id="smvSearchStep">01 / Discover venues</span></div><div class="smv-search-grid">' +
     '<div class="smv-search-field"><label for="smv-search-eventType">Event type *</label><select id="smv-search-eventType" name="eventType" required><option value="">Choose your event</option><option>Wedding</option><option>Engagement</option><option>Reception</option><option>Birthday</option><option>Anniversary</option><option>Corporate Event</option><option>Party</option><option>Other</option></select></div>' +
     '<div class="smv-search-field"><label for="smv-search-city">Preferred city *</label><select id="smv-search-city" name="city" required><option value="">Select city</option><option>Delhi</option><option>Gurgaon</option></select></div>' +
     '<div class="smv-search-field"><label for="smv-search-area">Preferred locality / area</label><input id="smv-search-area" name="area" maxlength="100" placeholder="e.g. Dwarka, Gurgaon"></div>' +
     '<div class="smv-search-field"><label for="smv-search-eventDate">Event date (optional)</label><input type="date" id="smv-search-eventDate" name="eventDate"><label class="smv-date-flexible"><input type="checkbox" name="eventDateNotDecided" value="yes"><span>Date not decided</span></label></div>' +
-    '<div class="smv-search-field"><label for="smv-search-guests">Expected guest count</label><input type="number" min="1" max="100000" id="smv-search-guests" name="guests" placeholder="e.g. 250"></div>' +
-    '<div class="smv-search-field"><label for="smv-search-budgetPerPerson">Max budget per guest (₹)</label><input type="number" min="0" max="10000000" id="smv-search-budgetPerPerson" name="budgetPerPerson" placeholder="e.g. 1500"><small class="smv-budget-hint" id="smvBudgetHint" aria-live="polite" hidden></small></div>' +
+    '<div class="smv-search-field"><label for="smv-search-guests">Expected guest count</label><input type="number" min="1" max="100000" id="smv-search-guests" name="guests" placeholder="e.g. 250"><div class="smv-preset-row" aria-label="Guest count presets"><button type="button" data-preset-field="guests" data-preset-value="100" aria-pressed="false">100</button><button type="button" data-preset-field="guests" data-preset-value="250" aria-pressed="false">250</button><button type="button" data-preset-field="guests" data-preset-value="500" aria-pressed="false">500</button></div></div>' +
+    '<div class="smv-search-field"><label for="smv-search-budgetPerPerson">Max budget per guest (₹)</label><input type="number" min="0" max="10000000" id="smv-search-budgetPerPerson" name="budgetPerPerson" placeholder="e.g. 1500"><div class="smv-preset-row" aria-label="Budget per guest presets"><button type="button" data-preset-field="budgetPerPerson" data-preset-value="1000" aria-pressed="false">₹1,000</button><button type="button" data-preset-field="budgetPerPerson" data-preset-value="1500" aria-pressed="false">₹1,500</button><button type="button" data-preset-field="budgetPerPerson" data-preset-value="2500" aria-pressed="false">₹2,500</button></div><small class="smv-budget-hint" id="smvBudgetHint" aria-live="polite" hidden></small></div>' +
     '<details class="smv-search-advanced"><summary>Refine your shortlist · Venue type &amp; food (optional)</summary><div class="smv-search-grid"><div class="smv-search-field"><label for="smv-search-venueType">Venue type</label><select id="smv-search-venueType" name="venueType"><option value="">Any type</option><option>Banquet Hall</option><option>Hotel</option><option>Restaurant</option><option>Farmhouse</option><option>Resort</option></select></div><div class="smv-search-field"><label for="smv-search-food">Food preference</label><select id="smv-search-food" name="food"><option value="">Any</option><option>Veg</option><option>Non-Veg</option><option>Both</option><option>Jain</option></select></div></div></details>' +
     '<div class="smv-search-field" style="position:absolute;left:-10000px" aria-hidden="true"><label for="smv-search-website">Website</label><input id="smv-search-website" name="website" tabindex="-1" autocomplete="off"></div></div>' +
     '<div id="smvSearchContact" class="smv-search-contact" hidden><h3>Where should we send your venue matches?</h3><p>Please share your contact details so our team can help with your requirements.</p><div class="smv-search-contact-grid">' +
     '<div class="smv-search-field"><label for="smv-search-customerName">Your name *</label><input id="smv-search-customerName" name="customerName" maxlength="100" autocomplete="name" placeholder="Enter your full name"></div>' +
     '<div class="smv-search-field"><label for="smv-search-mobile">Mobile number *</label><input id="smv-search-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile number"></div></div>' +
     '<label class="smv-search-consent"><input type="checkbox" name="contactConsent" value="yes"><span>I agree that Select My Venue may contact me about this venue enquiry.</span></label></div>' +
-    '<button class="smv-search-submit" type="submit">Get My Smart Venue Shortlist →</button><p class="smv-search-reassurance">Free for customers · Browse matches without sharing your contact details.</p><p id="smvHomepageSearchStatus" class="smv-search-status" role="status" aria-live="polite"></p></form>' +
+    '<button class="smv-search-submit" type="submit">Get My Smart Venue Shortlist →</button><p class="smv-search-reassurance">Free for customers · Browse matches without sharing your contact details.</p><p id="smvHomepageSearchStatus" class="smv-search-status" role="status" aria-live="polite"></p></form></div>' +
     '<div class="smv-search-owner"><div><strong>Own a venue? Get discovered by customers.</strong><p>Build your venue presence, receive relevant enquiries and manage opportunities with Partner CRM. You keep your booking value—SMV charges no booking commission. Partner listing plans are separate.</p></div><a href="list-your-venue.html">List Your Venue →</a></div>';
   (document.getElementById("occasion-collections") || hero).after(box);
 
@@ -148,6 +179,20 @@
   }
   form.elements.guests.addEventListener('input', updateBudgetHint);
   form.elements.budgetPerPerson.addEventListener('input', updateBudgetHint);
+  function syncPresets() {
+    form.querySelectorAll('[data-preset-field]').forEach(button => {
+      button.setAttribute('aria-pressed', String(form.elements[button.dataset.presetField].value === button.dataset.presetValue));
+    });
+  }
+  form.addEventListener('click', event => {
+    const button = event.target.closest('[data-preset-field]');
+    if (!button || !['guests','budgetPerPerson'].includes(button.dataset.presetField)) return;
+    const input = form.elements[button.dataset.presetField];
+    input.value = button.dataset.presetValue;
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  form.elements.guests.addEventListener('input', syncPresets);
+  form.elements.budgetPerPerson.addEventListener('input', syncPresets);
   const esc = v => String(v ?? "").replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
   function renderVenueResults(venues, emptyMessage) {
     grid.innerHTML = "";
