@@ -251,13 +251,16 @@ async function testVenueDecisions() {
     {id:'afa8411a-426d-43a3-b15b-1953bc612543',venue_name:'Hotel fixture',city:'Delhi',area:'Lajpat Nagar',event_types:['Wedding'],venue_type:'Hotel',food_veg:true},
     {id:'dabdf6af-49b5-4f25-8693-cdc049e4bd2b',venue_name:'Noida fixture',city:'Noida',area:'Sector 18',venue_type:'Hotel'}
   ];
+  const homeListings = [...listings, ...['A', 'B'].map(suffix => ({
+    id: 'extra-' + suffix, venue_name: 'Hotel ' + suffix, city: 'Delhi', venue_type: 'Hotel'
+  }))];
   for (const width of [390, 1280]) {
     const page = await browser.newPage({viewport:{width,height:860}});
     const calls = [];
     try {
       await page.route('**/npm/@supabase/supabase-js@2*', route => route.fulfill({
         contentType:'text/javascript',body:`window.supabase = {createClient: () => ({
-          rpc: async () => ({data:${JSON.stringify(listings)},error:null}),
+          rpc: async () => ({data:location.pathname === '/' ? ${JSON.stringify(homeListings)} : ${JSON.stringify(listings)},error:null}),
           storage:{from:()=>({list:async path=>{if(path.endsWith('/gallery')) throw new Error('Fixture gallery offline');return {data:[],error:null};}})}
         })};`
       }));
@@ -269,6 +272,19 @@ async function testVenueDecisions() {
       const farmhouse = page.locator('#venue-type-links a').filter({hasText:'Farmhouse'});
       await farmhouse.waitFor();
       assert.match(await farmhouse.innerText(), /1 venue/);
+      const cards = page.locator('#homeVenueGrid .home-venue-card:visible');
+      assert.equal(await cards.count(), 3);
+      const firstCard = await cards.first().boundingBox();
+      assert(firstCard.y < 860, 'the first venue should start inside the initial viewport');
+      await page.getByRole('button', {name:'Show more venues'}).click();
+      assert.equal(await cards.count(), 4);
+      const filter = page.locator('#featuredVenues .smv-home-market-filter-toggle');
+      await filter.click();
+      await page.locator('#featuredVenues [data-category="type"][data-value="Farmhouse"]').click();
+      assert.equal(await cards.count(), 1);
+      await page.locator('#featuredVenues .smv-home-clear-all').click();
+      assert.equal(await cards.count(), 3);
+      await filter.click();
       const homeSave = page.locator('.home-save-venue').first();
       const homeId = await homeSave.getAttribute('data-save-venue');
       await homeSave.click();

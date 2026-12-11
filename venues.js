@@ -286,7 +286,6 @@
     intro.querySelector(".occasion-location").textContent = "Saved on this device";
     intro.querySelector("h1").textContent = "Your venue shortlist.";
     intro.querySelector("p:last-child").innerHTML = 'Revisit your saved venues and compare up to three. <a href="venues.html">Browse all venues →</a>';
-    document.querySelector(".venue-results-intro strong").textContent = "Saved venues";
   }
   function restoreSelections() {
     shortlist = readIds(SHORTLIST_KEY);

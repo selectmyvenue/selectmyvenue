@@ -1,6 +1,7 @@
 /* The public header is shared by pages with several generations of layout CSS. */
 #smvSiteHeader {
-  --header-height: clamp(72px, 4.8vw, 86px);
+  --header-height: clamp(60px, 4.8vw, 86px);
+  --brand-width: calc((var(--header-height) - 4px) * 5.8795);
   --header-gutter: clamp(14px, 2vw, 36px);
   --cream: #f5dba1;
   position: sticky !important;
@@ -39,10 +40,10 @@
   order: 0 !important;
   display: flex !important;
   align-items: center !important;
-  flex: 0 1 clamp(315px, 25vw, 458px) !important;
+  flex: 0 1 var(--brand-width) !important;
   width: auto !important;
   min-width: 0 !important;
-  max-width: 458px !important;
+  max-width: var(--brand-width) !important;
   height: 100% !important;
   min-height: 0 !important;
   padding: 0 !important;
@@ -57,7 +58,7 @@
   min-width: 0 !important;
   max-width: 100% !important;
   height: auto !important;
-  max-height: calc(var(--header-height) - 6px) !important;
+  max-height: calc(var(--header-height) - 4px) !important;
   object-fit: contain !important;
   object-position: left center !important;
   margin: 0 !important;
@@ -163,7 +164,7 @@
 @media (max-width: 1199px) {
   #smvSiteHeader { --header-height: 68px; --header-gutter: clamp(8px, 2.5vw, 22px); }
   #smvSiteHeader .header-inner { gap: clamp(5px, 1.3vw, 14px) !important; }
-  #smvSiteHeader .brand { flex: 1 1 360px !important; max-width: 360px !important; }
+  #smvSiteHeader .brand { flex: 1 1 var(--brand-width) !important; max-width: var(--brand-width) !important; }
   #smvSiteHeader .header-contact {
     margin-left: auto !important;
     padding: 0 2px !important;
@@ -231,7 +232,7 @@
 #smvSiteHeader #mainNav a.nav-cta:is(:hover, :focus, [aria-current]) { color: #17382d !important; }
 
 @media (max-width: 540px) {
-  #smvSiteHeader { --header-height: 58px; }
+  #smvSiteHeader { --header-height: clamp(46px, calc((100vw - 146px) * .17 + 4px), 66px); }
   #smvSiteHeader .header-inner { gap: 5px !important; padding-inline: 7px !important; }
   #smvSiteHeader .header-contact { display: grid !important; justify-items: center; align-content: center; gap: 2px !important; font-size: 11px !important; }
   #smvSiteHeader .header-contact .phone-prefix { font-size: 10px; line-height: 1; letter-spacing: .06em; }

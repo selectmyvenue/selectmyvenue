@@ -24,7 +24,7 @@ function ensureStyle(){
   var link=document.createElement("link");
   link.id="smvCanonicalHeaderCss";
   link.rel="stylesheet";
-  link.href="shared-home-header.css?v=20261210-garden-header";
+  link.href="shared-home-header.css?v=20261211-logo-fit";
   document.head.appendChild(link);var mobile=document.createElement("link");mobile.id="smvCustomerMobileCss";mobile.rel="stylesheet";mobile.href="customer-mobile-20261001.css?v=20261001-v3";document.head.appendChild(mobile);var finalMobile=document.createElement("link");finalMobile.id="smvFinalMobileUiCss";finalMobile.rel="stylesheet";finalMobile.href="mobile-ui-final-20261001.css?v=20261001-final-3";document.head.appendChild(finalMobile);
 }
 

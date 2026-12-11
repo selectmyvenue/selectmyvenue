@@ -40,13 +40,6 @@ function addSections(){
 }
 
 function polishHome(){
-  var featured=document.getElementById("featuredVenues");
-  if(featured){
-    var k=featured.querySelector(".section-kicker"),h=featured.querySelector("h2"),p=featured.querySelector(".home-venues-heading-actions p");
-    if(k)k.textContent="VERIFIED VENUES TO EXPLORE";
-    if(h)h.innerHTML='Venues worth exploring <span>before you enquire.</span>';
-    if(p)p.textContent="Compare live venue profiles with location, capacity, pricing and facilities. Open a venue to see more before checking availability.";
-  }
   var enquiry=document.getElementById("enquiry");
   if(enquiry){
     var ek=enquiry.querySelector(".section-heading .section-kicker"),eh=enquiry.querySelector(".section-heading h2"),ep=enquiry.querySelector(".section-heading>p"),submit=document.getElementById("customerEnquirySubmit");
