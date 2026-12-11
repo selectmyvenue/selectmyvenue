@@ -274,8 +274,23 @@ async function testVenueDecisions() {
       assert.match(await farmhouse.innerText(), /1 venue/);
       const cards = page.locator('#homeVenueGrid .home-venue-card:visible');
       assert.equal(await cards.count(), 3);
-      const firstCard = await cards.first().boundingBox();
-      assert(firstCard.y < 860, 'the first venue should start inside the initial viewport');
+      // Discovery is the first experience; the generic inventory follows the planning tools.
+      await page.locator('#smvHomepageSearchForm').waitFor({state:'visible'});
+      const orderedSections = ['#home', '.trust-strip', '.smv-match-promise', '.smv-home-search', '#how', '#occasion-collections', '.smv-locations-section', '#aiPlanner', '#enquiry', '#featuredVenues', '#about', '#contact'];
+      const positions = await page.evaluate(selectors => selectors.map(selector => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error('Missing homepage section: ' + selector);
+        return {selector, top:element.getBoundingClientRect().top, height:element.getBoundingClientRect().height};
+      }), orderedSections);
+      for (let i = 1; i < positions.length; i++) {
+        assert(positions[i].height > 0, positions[i].selector + ' should remain visible');
+        assert(positions[i].top >= positions[i-1].top + positions[i-1].height - 2, positions[i].selector + ' must follow ' + positions[i-1].selector);
+      }
+      const resultOrder = await page.evaluate(() => {
+        const search = document.querySelector('.smv-home-search');
+        return search.nextElementSibling?.id === 'smvHomepageSearchResults' && search.nextElementSibling?.nextElementSibling?.id === 'smvVenueCompare';
+      });
+      assert(resultOrder, 'Search results and comparison must stay directly after the matching form');
       await page.getByRole('button', {name:'Show more venues'}).click();
       assert.equal(await cards.count(), 4);
       const filter = page.locator('#featuredVenues .smv-home-market-filter-toggle');
