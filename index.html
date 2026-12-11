@@ -278,6 +278,34 @@
   html body #smvHomeMain > .trust-strip small{color:#405c51!important}
   html body #smvHomeMain > .trust-strip .trust-icon{color:#195c4b!important;background:#e4efe6!important}
 </style>
+<style>
+html body #smvHomeMain>#how{display:block!important;background:#efe6d5!important;padding:clamp(22px,4vw,52px) max(12px,calc((100% - 1180px)/2))!important;width:100%!important;box-sizing:border-box}
+#how .smv-journey-card{max-width:1180px;width:100%;margin:auto;background:#fffaf1;border:1px solid #cbb58a;border-radius:23px;overflow:hidden;box-shadow:0 18px 40px #483b2019}
+#how .smv-journey-head{display:grid;grid-template-columns:1.2fr .8fr;min-width:0;background:#103d31;color:#fff8e8;overflow:hidden}
+#how .smv-journey-head>div{padding:clamp(22px,3.5vw,42px);align-self:center}
+#how .smv-journey-head img{width:100%;height:100%;min-height:225px;object-fit:cover}
+#how .smv-journey-kicker{display:block;font-size:11px;line-height:1.4;letter-spacing:.12em;font-weight:800;color:#d5b77e;margin:0 0 10px}
+#how .smv-journey-head h2{font:500 clamp(28px,3.2vw,44px)/1.1 Georgia,serif;color:#fff8e8!important;letter-spacing:-.03em;margin:0 0 10px}
+#how .smv-journey-head h2 em{color:#f1d49b;font-weight:400}
+#how .smv-journey-head p:not(.smv-journey-kicker){font-size:14px;line-height:1.5;color:#e3e8dd;margin:0}
+#how .smv-journey-body{display:grid;grid-template-columns:1fr .9fr;gap:clamp(18px,3vw,34px);padding:clamp(18px,3vw,34px)}
+#how .smv-journey-steps{display:grid;gap:10px;align-content:center;min-width:0}
+#how .smv-journey-step{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:14px;border:1px solid #ded2b8;border-radius:11px;padding:14px;background:#fffdf8}
+#how .smv-journey-num{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e9d5a7;color:#264638;font:600 17px Georgia,serif}
+#how .smv-journey-step h3,#how .smv-journey-demo h3{font-size:16px;line-height:1.3;color:#1c4738!important;margin:0 0 4px}
+#how .smv-journey-step p,#how .smv-journey-demo p{color:#4e6356;font-size:12px;line-height:1.5;margin:0}
+#how .smv-journey-demo{padding:20px;background:#edf1e8;border:1px solid #bfcbbb;border-radius:13px;min-width:0}
+#how .smv-journey-demo .smv-journey-kicker{color:#785d2e}
+#how .smv-journey-score{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:15px;font-size:12px;color:#294b3d;font-weight:650}
+#how .smv-journey-score strong{color:#17573f}
+#how .smv-score-track{height:6px;border-radius:6px;background:#d4e0d4;grid-column:1/-1;overflow:hidden}
+#how .smv-score-track i{display:block;height:100%;background:linear-gradient(90deg,#36634d,#ae9657);border-radius:6px}
+#how .smv-journey-note{margin-top:13px!important;font-size:11px!important}
+#how .smv-journey-actions{display:flex;flex-wrap:wrap;gap:10px;padding:0 clamp(18px,3vw,34px) clamp(18px,3vw,30px)}
+#how .smv-journey-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:43px;padding:9px 17px;border:1px solid #9a895f;border-radius:8px;color:#1e4738;background:#fffaf1;font-size:13px;font-weight:700;text-decoration:none}
+#how .smv-journey-actions a:first-child{background:#174638;color:#fff9e8;border-color:#174638}
+@media(max-width:740px){#how .smv-journey-head{grid-template-columns:1fr}#how .smv-journey-head img{height:145px;min-height:0;object-position:center 48%}#how .smv-journey-body{grid-template-columns:1fr}#how .smv-journey-step{padding:11px;gap:10px}#how .smv-journey-actions a{flex:1 1 160px}}
+</style>
 </head>
 
 <body>
@@ -1013,22 +1041,20 @@
 ====================================================== -->
 
 <section class="feature-row smv-discovery-overview" id="how" aria-labelledby="smvDiscoveryTitle"><span id="smart" class="smv-anchor-alias" aria-hidden="true"></span>
- <article class="feature-card smv-discovery-card">
-  <div class="section-kicker">HOW SELECT MY VENUE WORKS</div>
-  <h2 id="smvDiscoveryTitle">One simple way to <span>discover and shortlist venues.</span></h2>
-  <div class="steps-mini">
-   <div><b>⌕</b><strong>01</strong><small>Share your<br>requirement</small></div><em>›</em>
-   <div><b>✦</b><strong>02</strong><small>Explore suitable<br>matches</small></div><em>›</em>
-   <div><b>✓</b><strong>03</strong><small>Shortlist &amp;<br>connect</small></div>
+ <article class="smv-journey-card">
+  <div class="smv-journey-head"><div><p class="smv-journey-kicker">✦ HOW SELECT MY VENUE WORKS</p><h2 id="smvDiscoveryTitle">From your first idea <em>to your perfect celebration.</em></h2><p>Discover, compare and connect with venues that suit your requirements across Delhi and Gurgaon.</p></div><img src="assets/hero/hero-bright-engagement-v2.webp" alt="Decorated Indian celebration setting" loading="lazy" width="1600" height="900"></div>
+  <div class="smv-journey-body"><div class="smv-journey-steps">
+   <div class="smv-journey-step"><span class="smv-journey-num">01</span><div><h3>Share your celebration details</h3><p>Tell us your event, location, guests and budget.</p></div></div>
+   <div class="smv-journey-step"><span class="smv-journey-num">02</span><div><h3>Discover suitable venue matches</h3><p>Explore published details, facilities and capacity.</p></div></div>
+   <div class="smv-journey-step"><span class="smv-journey-num">03</span><div><h3>Shortlist, compare &amp; connect</h3><p>Request free assistance or plan a site visit.</p></div></div>
   </div>
-  <ul class="check-list"><li>Delhi NCR discovery, focused on Delhi and Gurgaon</li><li>Compare location, guest capacity, budget and facilities</li><li>Optional AI Planner for event ideas and requirements</li></ul>
-  <div class="match-mini" aria-label="Illustrative venue match scores">
-   <small>ILLUSTRATIVE MATCH EXAMPLES</small><b>Wedding · Delhi · 300 Guests · Premium</b>
-   <p>✓ Premium Banquet Venue <strong>96% <small class="smv-example-only">Example only</small></strong></p>
-   <p>✓ Wedding &amp; Celebration Space <strong>92% <small class="smv-example-only">Example only</small></strong></p>
-   <p>✓ Large Guest Capacity <strong>89% <small class="smv-example-only">Example only</small></strong></p>
-  </div>
-  <a class="secondary-btn" href="#enquiry">Share Your Requirements →</a> <a class="secondary-btn" href="#aiPlanner">Optional AI Planner →</a>
+  <div class="smv-journey-demo" aria-label="Illustrative venue match scores"><span class="smv-journey-kicker">ILLUSTRATIVE MATCH EXAMPLES</span><h3>Your celebration brief</h3><p>Wedding · Delhi · 300 guests · Premium</p>
+   <div class="smv-journey-score"><span>Premium banquet venue</span><strong>96%</strong><div class="smv-score-track"><i style="width:96%"></i></div></div>
+   <div class="smv-journey-score"><span>Wedding &amp; celebration space</span><strong>92%</strong><div class="smv-score-track"><i style="width:92%"></i></div></div>
+   <div class="smv-journey-score"><span>Large guest capacity</span><strong>89%</strong><div class="smv-score-track"><i style="width:89%"></i></div></div>
+   <p class="smv-journey-note">Example only · Not actual venue recommendations or live match scores.</p>
+  </div></div>
+  <div class="smv-journey-actions"><a href="#enquiry">Share Your Requirements →</a><a href="#aiPlanner">Optional AI Planner →</a></div>
  </article>
 </section>
 
@@ -2516,7 +2542,7 @@
 ====================================================== -->
 
 <script src="script.js?v=20261130-ai-planner-live-match-1"></script>
-<script src="homepage-search-first.js?v=20261211-premium-form" defer></script>
+<script src="homepage-search-first.js?v=20261211-editorial" defer></script>
 
 <script src="website-enquiry-details.js?v=20260922-1"></script>
 
