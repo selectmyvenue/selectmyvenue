@@ -236,6 +236,30 @@
   <link rel="stylesheet" href="homepage-desktop-overflow-fix.css?v=20261018-phone-visible-3">
   <link rel="stylesheet" href="homepage-mobile-filter-fix.css?v=20261018-phone-visible-3">
   <link rel="stylesheet" href="celebration-discovery.css?v=20261211-venue-showcase">
+
+  <!-- Homepage-only customer journey: preserve existing components and their behavior. -->
+  <style>
+    html body #smvHomeMain > #home { order: 1 !important; }
+    html body #smvHomeMain > .trust-strip { order: 2 !important; }
+    html body #smvHomeMain > .smv-match-promise { order: 3 !important; }
+    html body #smvHomeMain > .smv-home-search { order: 4 !important; }
+    html body #smvHomeMain > #smvHomepageSearchResults { order: 5 !important; }
+    html body #smvHomeMain > #smvVenueCompare { order: 6 !important; }
+    html body #smvHomeMain > #how { order: 7 !important; }
+    html body #smvHomeMain > #occasion-collections { order: 8 !important; }
+    html body #smvHomeMain > .smv-locations-section { order: 9 !important; }
+    html body #smvHomeMain > .smv-discovery-section { order: 10 !important; }
+    html body #smvHomeMain > .smv-popular-searches { order: 11 !important; }
+    html body #smvHomeMain > #aiPlanner { order: 12 !important; }
+    html body #smvHomeMain > #enquiry { order: 13 !important; }
+    html body #smvHomeMain > #featuredVenues { order: 14 !important; }
+    html body #smvHomeMain > #about { order: 15 !important; }
+    html body #smvHomeMain > #smvMarketplaceUpgrade { order: 16 !important; }
+    html body #smvHomeMain > .smv-inspiration-section { order: 17 !important; }
+    html body #smvHomeMain > .smv-owner-cta { order: 18 !important; }
+    html body #smvHomeMain > #contact { order: 19 !important; }
+    html body #smvHomeMain > .smv-home-launch-strip { order: 20 !important; }
+  </style>
 </head>
 
 <body>
@@ -265,7 +289,7 @@
 
 
 
-<main>
+<main id="smvHomeMain">
 
 
 <!-- =====================================================
@@ -2643,6 +2667,19 @@
   <script src="public-header.js?v=20261211-logo-fit"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
 <script src="smv-marketplace-upgrade.js?v=20261116-premium-1" defer></script>
+
+<script>
+  // Keep keyboard/screen-reader order consistent with the responsive visual order.
+  document.addEventListener("DOMContentLoaded", function () {
+    const main = document.getElementById("smvHomeMain");
+    if (!main) return;
+    const sequence = ["#home",".trust-strip",".smv-match-promise",".smv-home-search","#smvHomepageSearchResults","#smvVenueCompare","#how","#occasion-collections",".smv-locations-section",".smv-discovery-section",".smv-popular-searches","#aiPlanner","#enquiry","#featuredVenues","#about","#smvMarketplaceUpgrade",".smv-inspiration-section",".smv-owner-cta","#contact",".smv-home-launch-strip"];
+    for (const selector of sequence) {
+      const section = main.querySelector(":scope > " + selector);
+      if (section) main.appendChild(section);
+    }
+  }, { once: true });
+</script>
 </body>
 </html>
 
