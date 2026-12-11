@@ -260,6 +260,19 @@
     html body #smvHomeMain > #contact { order: 19 !important; }
     html body #smvHomeMain > .smv-home-launch-strip { order: 20 !important; }
   </style>
+
+  <style>
+    #smvCommissionStrip { display:flex; align-items:stretch; width:100%; max-width:100%; box-sizing:border-box; background:linear-gradient(100deg,#e6cf99,#fff1ce,#e6cf99); color:#173c31; border-bottom:1px solid #c8aa6b; font:600 12px/1.4 system-ui,sans-serif; letter-spacing:.025em; }
+    #smvCommissionStrip .smv-strip-window { flex:1; min-width:0; overflow:hidden; }
+    #smvCommissionStrip .smv-strip-track { display:flex; width:max-content; animation:smvCommissionScroll 32s linear infinite; }
+    #smvCommissionStrip .smv-strip-copy { flex:0 0 auto; min-width:calc(100vw - 44px); box-sizing:border-box; padding:8px 30px; display:flex; justify-content:center; align-items:center; gap:12px; white-space:nowrap; }
+    #smvCommissionStrip button { flex:0 0 44px; min-height:34px; border:0; border-left:1px solid #b69b62; background:transparent; color:#173c31; font:inherit; cursor:pointer; }
+    #smvCommissionStrip button:focus-visible { outline:2px solid #173c31; outline-offset:-3px; }
+    #smvCommissionStrip:hover .smv-strip-track, #smvCommissionStrip:focus-within .smv-strip-track, #smvCommissionStrip[data-paused="true"] .smv-strip-track { animation-play-state:paused; }
+    @keyframes smvCommissionScroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    @media(max-width:600px) { #smvCommissionStrip { font-size:11px; } #smvCommissionStrip .smv-strip-copy { padding:7px 18px; } }
+    @media(prefers-reduced-motion:reduce) { #smvCommissionStrip .smv-strip-track { animation:none; width:100%; } #smvCommissionStrip .smv-strip-copy { min-width:0; width:100%; white-space:normal; padding:7px 12px; text-align:center; } #smvCommissionStrip .smv-strip-copy[aria-hidden="true"], #smvCommissionStrip button { display:none; } }
+  </style>
 </head>
 
 <body>
@@ -286,6 +299,26 @@
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
   </div>
 </header>
+<aside id="smvCommissionStrip" aria-label="Our commission-free venue discovery promise" data-paused="false">
+  <div class="smv-strip-window"><div class="smv-strip-track">
+    <div class="smv-strip-copy"><span aria-hidden="true">✦</span><span>Zero booking commission for venue partners. Free venue discovery for customers. Your celebration, your perfect venue.</span><span aria-hidden="true">✦</span></div>
+    <div class="smv-strip-copy" aria-hidden="true"><span>✦</span><span>Zero booking commission for venue partners. Free venue discovery for customers. Your celebration, your perfect venue.</span><span>✦</span></div>
+  </div></div>
+  <button type="button" id="smvCommissionPause" aria-label="Pause announcement" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
+</aside>
+<script>
+  (function () {
+    const strip = document.getElementById("smvCommissionStrip");
+    const button = document.getElementById("smvCommissionPause");
+    button.addEventListener("click", function () {
+      const paused = strip.dataset.paused !== "true";
+      strip.dataset.paused = String(paused);
+      button.setAttribute("aria-pressed", String(paused));
+      button.setAttribute("aria-label", paused ? "Resume announcement" : "Pause announcement");
+      button.firstElementChild.textContent = paused ? "▶" : "Ⅱ";
+    });
+  })();
+</script>
 
 
 
