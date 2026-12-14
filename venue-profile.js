@@ -395,7 +395,7 @@
     renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);renderBookingDetails(venue);
     const metaDescription=`${name} in ${location}. View photos, capacity, pricing and facilities, then request a personalised quote from Select My Venue.`;
     const structuredImages=[media.cover,...media.images].filter(Boolean);
-    setMeta(name,metaDescription,media.cover);setStructuredData(venue,structuredImages,description);
+    setMeta([name,venue.area||venue.city].filter(Boolean).join(", "),metaDescription,media.cover);setStructuredData(venue,structuredImages,description);
     byId("venueProfileLoading").hidden=true;byId("venueProfile").hidden=false;
     if(autoQuote)setTimeout(openQuoteModal,220);
   }
