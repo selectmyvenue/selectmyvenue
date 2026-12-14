@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<link rel="preconnect" href="https://uajqwyoqbbswkfiwosyw.supabase.co" crossorigin>
+<script>
+(()=>{const SUPABASE_URL="https://uajqwyoqbbswkfiwosyw.supabase.co";
+  const SUPABASE_ANON_KEY="sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7";
+window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:"{}",...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(6000)}:{})}).then(r=>r.ok?r.json():null).then(data=>Array.isArray(data)?{data,error:null}:null).catch(()=>null)
+})();
+</script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Explore Venues in Delhi &amp; Gurgaon | Select My Venue</title>
   <meta name="description" content="Discover verified venue partners across Delhi and Gurgaon. Filter hotels, banquet halls, restaurants and event spaces by area, occasion, capacity, budget and facilities.">
@@ -21,9 +28,9 @@
     @media(max-width:1000px){.directory-quick-shell{grid-template-columns:1fr}.venue-directory-results{grid-template-columns:1fr}.venue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:620px){.venue-directory-main{width:min(100% - 18px,1480px)}.venue-directory-hero{padding:26px 20px}.venue-results-intro{align-items:flex-start;flex-direction:column}.venue-grid{grid-template-columns:1fr;gap:16px}}
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
 <link rel="stylesheet" href="website-refinements.css?v=20260922-2">
-<script src="venue-public-details.js?v=20260922-1"></script>
+
 <link rel="stylesheet" href="public-readability.css?v=20260927-premium-header-2">
   <link rel="stylesheet" href="marketplace-redesign-20260922.css?v=20260922-marketplace-1">
 
@@ -299,7 +306,9 @@ html body main.venue-directory-main #venueGrid .venue-card .venue-card-body h2 a
 
   </main>
   <section class="smv-dir"><h2>Find venues by event</h2><div class="smv-links"><a href="venues-for-wedding-delhi-ncr.html">Wedding</a><a href="venues-for-engagement-delhi-ncr.html">Engagement</a><a href="venues-for-birthday-delhi-ncr.html">Birthday</a><a href="venues-for-anniversary-delhi-ncr.html">Anniversary</a><a href="venues-for-reception-delhi-ncr.html">Reception</a><a href="venues-for-corporate-delhi-ncr.html">Corporate Event</a><a href="venues-for-party-delhi-ncr.html">Party</a><a href="venues-for-private-party-delhi-ncr.html">Private Party</a><a href="venues-for-baby-shower-delhi-ncr.html">Baby Shower</a><a href="venues-for-kitty-party-delhi-ncr.html">Kitty Party</a><a href="venues-for-roka-delhi-ncr.html">Roka</a><a href="venues-for-haldi-delhi-ncr.html">Haldi</a><a href="venues-for-mehendi-delhi-ncr.html">Mehendi</a><a href="venues-for-sangeet-delhi-ncr.html">Sangeet</a><a href="venues-for-conference-delhi-ncr.html">Conference</a><a href="venues-for-meeting-delhi-ncr.html">Meeting</a><a href="venues-for-other-delhi-ncr.html">Other Event</a></div><h3>Browse by location</h3><div class="smv-links"><a href="venues-in-gurgaon.html">Gurgaon</a><a href="venues-in-delhi.html">Delhi</a><a href="venues-in-noida.html">Noida</a><a href="venues-in-uttarakhand.html">Uttarakhand</a><a href="venues-in-haryana.html">Haryana</a><a href="venues-in-rajasthan.html">Rajasthan</a><a href="venues-in-faridabad.html">Faridabad</a></div><a href="venues-for-every-event-delhi-ncr.html">Explore all areas →</a></section><footer class="page-footer">© 2026 Select My Venue · <a href="delhi-ncr-venues.html">Delhi & Gurgaon</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://partner.selectmyvenue.com/">Partner Login</a></footer>
-  <script src="venues.js?v=20261214-directory"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="venue-public-details.js?v=20260922-1"></script>
+<script src="venues.js?v=20261214-fast2"></script>
   
   <script>
     (function(){
