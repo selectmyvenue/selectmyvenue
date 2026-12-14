@@ -541,7 +541,7 @@
 
   async function loadProfile(){
     if(!validVenueId||!client)return showError();
-    const{data,error}=await client.rpc("smv_public_venues");
+    const{data,error}=await Promise.resolve(window.smvDirectoryReady).then(result=>result||client.rpc("smv_public_venues"));
     if(error){console.error("Venue profile error:",error);return showError();}
     const venue=(Array.isArray(data)?data:[]).map(item=>item?.venue||item).find(item=>String(item?.id)===venueId);
     if(!venue)return showError();

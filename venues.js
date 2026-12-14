@@ -269,7 +269,7 @@
     let r;
     try{
       r=await Promise.race([
-        client.rpc("smv_public_venues"),
+        Promise.resolve(window.smvDirectoryReady).then(result=>result||client.rpc("smv_public_venues")),
         new Promise((_,reject)=>setTimeout(()=>reject(new Error("Venue directory request timed out")),12000))
       ]);
     }catch(error){
