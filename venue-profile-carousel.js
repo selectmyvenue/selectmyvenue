@@ -51,17 +51,16 @@
   }
 
   async function loadPhotos(){
-    if(!client||!validVenueId)return;
-    const image=await waitForProfileImage();
-    const cover=image?.src||"";
-    let gallery=[];
-    try{
-      const result=await client.storage.from(BUCKET).list(`${venueId}/gallery`,{limit:40,sortBy:{column:"name",order:"asc"}});
-      gallery=result.error?[]:(result.data||[]).filter(item=>item?.name&&item.name!==".emptyFolderPlaceholder").map(item=>publicUrl(`${venueId}/gallery/${item.name}`)).filter(Boolean);
-    }catch(_){gallery=[];}
-    photos=window.SMVPublicDetails.photos(cover,gallery);
-    if(image){image.decoding="async";image.fetchPriority="high";applyImageFit(image);}
-    if(photos.length)installHeroGallery(image);
+    if(!validVenueId)return;
+    const useMedia=media=>{
+      if(!media)return;
+      photos=[...new Set([media.cover,...(media.images||[])].filter(Boolean))];
+      const image=byId("venueProfileImage");
+      if(image){image.decoding="async";image.fetchPriority="high";applyImageFit(image);}
+      if(photos.length)installHeroGallery(image);
+    };
+    if(window.SMVCurrentVenueMedia)useMedia(window.SMVCurrentVenueMedia);
+    else window.addEventListener("smv:venue-ready",event=>useMedia(event.detail?.media),{once:true});
   }
 
   function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}}
@@ -74,7 +73,16 @@
     currentIndex=(nextIndex+photos.length)%photos.length;
     if(media)media.classList.add("smv-slide-changing");
     window.setTimeout(()=>{
-      image.onload=()=>{applyImageFit(image);media?.classList.remove("smv-slide-changing");};
+      image.onload=()=>{applyImageFit(image);const fallback=byId("venueProfileFallback");if(fallback)fallback.hidden=true;media?.classList.remove("smv-slide-changing");};
+      image.onerror=()=>{
+        media?.classList.remove("smv-slide-changing");
+        const failed=photos[currentIndex];
+        photos=photos.filter(url=>url!==failed);
+        const all=byId("smvViewAllPhotos");if(all)all.textContent="▦ View All "+photos.length+" Photos";
+        const thumbs=byId("smvViewerThumbs");if(thumbs){delete thumbs.dataset.loaded;thumbs.replaceChildren();}
+        if(photos.length){showHeroPhoto(Math.min(currentIndex,photos.length-1));}
+        else{stopAuto();image.hidden=true;const fallback=byId("venueProfileFallback");if(fallback)fallback.hidden=false;if(counter)counter.textContent="Photos on request";if(all)all.hidden=true;}
+      };
       image.src=photos[currentIndex];
       image.alt=`Venue photo ${currentIndex+1} of ${photos.length}`;
       image.hidden=false;
