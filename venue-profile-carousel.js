@@ -81,7 +81,7 @@
         const all=byId("smvViewAllPhotos");if(all)all.textContent="▦ View All "+photos.length+" Photos";
         const thumbs=byId("smvViewerThumbs");if(thumbs){delete thumbs.dataset.loaded;thumbs.replaceChildren();}
         if(photos.length){showHeroPhoto(Math.min(currentIndex,photos.length-1));}
-        else{stopAuto();image.hidden=true;const fallback=byId("venueProfileFallback");if(fallback)fallback.hidden=false;if(counter)counter.textContent="Photos on request";if(all)all.hidden=true;}
+        else{stopAuto();image.hidden=true;const fallback=byId("venueProfileFallback");if(fallback)fallback.hidden=false;if(counter)counter.hidden=true;if(all)all.hidden=true;}
       };
       image.src=photos[currentIndex];
       image.alt=`Venue photo ${currentIndex+1} of ${photos.length}`;
@@ -191,14 +191,16 @@
     const content=$(".venue-profile-content");
     if(!content||byId("smvProfileSnapshot"))return;
     const min=money(venue?.price_min_per_person),max=money(venue?.price_max_per_person);
-    const price=min&&max?`${min}–${max} / person`:min?`From ${min} / person`:max?`Up to ${max} / person`:"Quote on request";
+    const price=min&&max?`${min}–${max} / person`:min?`From ${min} / person`:max?`Up to ${max} / person`:"";
     const capMin=Number(venue?.capacity_min||0),capMax=Number(venue?.capacity_max||0);
-    const capacity=capMin&&capMax?`${capMin}–${capMax} guests`:capMax?`Up to ${capMax} guests`:capMin?`${capMin}+ guests`:"Capacity on request";
+    const capacity=capMin&&capMax?`${capMin}–${capMax} guests`:capMax?`Up to ${capMax} guests`:capMin?`${capMin}+ guests`:"";
     const facilities=[];
     if(venue?.parking_available)facilities.push("Parking");if(venue?.rooms_available)facilities.push("Rooms");if(venue?.food_veg)facilities.push("Veg food");if(venue?.food_non_veg)facilities.push("Non-veg food");if(venue?.catering_available)facilities.push("Catering");if(venue?.decoration_available)facilities.push("Decoration");
     const eventTypes=cleanList(venue?.event_types||venue?.events||venue?.suitable_events).slice(0,6);
     const section=document.createElement("section");section.id="smvProfileSnapshot";section.className="venue-profile-panel venue-white-card smv-profile-snapshot";
-    section.innerHTML=`<p class="eyebrow">VENUE SNAPSHOT</p><h2>Important details at a glance.</h2><div class="smv-snapshot-grid"><div><span>Starting price</span><strong>${escapeHtml(price)}</strong></div><div><span>Guest capacity</span><strong>${escapeHtml(capacity)}</strong></div><div><span>Useful facilities</span><strong>${escapeHtml(facilities.slice(0,4).join(" · ")||"Details on request")}</strong></div></div>${eventTypes.length?`<div class="smv-good-fit">${eventTypes.map(item=>`<span>✓ ${escapeHtml(item)}</span>`).join("")}</div>`:""}<small>Only real venue information is shown. Final package and availability are confirmed after your enquiry.</small>`;
+    const facts=[["Package price",price],["Guest capacity",capacity],["Useful facilities",facilities.join(" · ")]].filter(x=>x[1]);
+    if(!facts.length&&!eventTypes.length)return;
+    section.innerHTML=`<p class="eyebrow">VENUE SNAPSHOT</p><h2>Important details at a glance.</h2>${facts.length?'<div class="smv-snapshot-grid">'+facts.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></div>').join('')+'</div>':''}${eventTypes.length?'<div class="smv-good-fit">'+eventTypes.map(item=>'<span>✓ '+escapeHtml(item)+'</span>').join('')+'</div>':''}<small>Final package and availability are confirmed after your enquiry.</small>`;
     content.prepend(section);
   }
 
@@ -207,9 +209,9 @@
     const name=String(venue?.venue_name||byId("venueProfileName")?.textContent||"Venue");
     const min=money(venue?.price_min_per_person);
     const capMin=Number(venue?.capacity_min||0),capMax=Number(venue?.capacity_max||0);
-    const cap=capMin&&capMax?`${capMin}–${capMax} guests`:capMax?`Up to ${capMax} guests`:capMin?`${capMin}+ guests`:"Capacity on request";
+    const cap=capMin&&capMax?`${capMin}–${capMax} guests`:capMax?`Up to ${capMax} guests`:capMin?`${capMin}+ guests`:"";
     const bar=document.createElement("div");bar.id="smvStickyVenueBar";bar.className="smv-sticky-venue-bar";
-    bar.innerHTML=`<strong>${escapeHtml(name)}</strong><span>${escapeHtml(min?`From ${min}/person`:"Quote on request")}</span><span>${escapeHtml(cap)}</span><button type="button">Check Availability</button>`;
+    bar.innerHTML=`<strong>${escapeHtml(name)}</strong>${min?`<span>${escapeHtml(`From ${min}/person`)}</span>`:""}${cap?`<span>${escapeHtml(cap)}</span>`:""}<button type="button">Check Availability</button>`;
     document.body.appendChild(bar);bar.querySelector("button").addEventListener("click",()=>byId("venueProfileQuote")?.click());
     const toggle=()=>bar.classList.toggle("show",window.scrollY>520);window.addEventListener("scroll",toggle,{passive:true});toggle();
   }
