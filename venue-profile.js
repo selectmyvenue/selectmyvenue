@@ -339,22 +339,475 @@
     }
   }
 
-  function renderBookingDetails(venue){
-    const anchor=byId("venueProfileFeatures");if(!anchor||byId("smvBookingDetails"))return;
-    const events=window.SMVPublicDetails.events(venue);
-    const facts=[
-      ["Supported events",events.length?events.join(" · "):"Confirm event suitability with the venue"],
-      ["Rooms",venue.rooms_available ? (Number(venue.room_count)>0?venue.room_count+" rooms listed":"Available; confirm room count and charges") : "Confirm room availability with the venue"],
-      ["Parking capacity","Confirm vehicle capacity and valet charges"],
-      ["Indoor / outdoor spaces","Confirm the hall or lawn included in your package"],
-      ["Menu & pricing","Request separate veg / non-veg quotes, taxes and minimum guest commitment"],
-      ["Catering & décor policies","Confirm in-house / outside vendor rules and charges"],
-      ["Booking & cancellation","Request written advance, refund, cancellation and timing terms"]
-    ];
-    const panel=document.createElement("section");panel.id="smvBookingDetails";panel.className="smv-booking-details";
-    panel.innerHTML='<h2>Details to confirm for your celebration</h2><p>Listed information is a starting point. Your date, package and policies need venue confirmation.</p><dl>'+facts.map(([k,v])=>'<div><dt>'+escapeHtml(k)+'</dt><dd>'+escapeHtml(v)+'</dd></div>').join('')+'</dl>';
-    anchor.insertAdjacentElement("afterend",panel);
+  const spaceFields={
+  "fields": [
+    [
+      "Food & packages",
+      [
+        [
+          "lunchVeg",
+          "Veg lunch / person",
+          "inr"
+        ],
+        [
+          "lunchNonVeg",
+          "Non-veg lunch / person",
+          "inr"
+        ],
+        [
+          "dinnerVeg",
+          "Veg dinner / person",
+          "inr"
+        ],
+        [
+          "dinnerNonVeg",
+          "Non-veg dinner / person",
+          "inr"
+        ],
+        [
+          "minGuests",
+          "Minimum guarantee",
+          "count"
+        ],
+        [
+          "minSpend",
+          "Minimum spend",
+          "inr"
+        ],
+        [
+          "tax",
+          "Taxes",
+          [
+            "Included",
+            "Extra",
+            "Exempt"
+          ]
+        ],
+        [
+          "meals",
+          "Menu options",
+          "Jain, vegan, kids’ menu"
+        ],
+        [
+          "package",
+          "Package inclusions",
+          "Menu, soft drinks, setup and service"
+        ]
+      ]
+    ],
+    [
+      "Timings & entertainment",
+      [
+        [
+          "day",
+          "Day slot",
+          "10 am – 4 pm"
+        ],
+        [
+          "night",
+          "Evening slot",
+          "6 pm – midnight"
+        ],
+        [
+          "musicEnd",
+          "Music ends",
+          "time"
+        ],
+        [
+          "close",
+          "Venue closes",
+          "time"
+        ],
+        [
+          "dj",
+          "DJ policy",
+          [
+            "In-house only",
+            "Outside vendors allowed",
+            "In-house or outside",
+            "Not available"
+          ]
+        ],
+        [
+          "live",
+          "Live music",
+          [
+            "Allowed",
+            "Not allowed",
+            "With approval"
+          ]
+        ],
+        [
+          "late",
+          "Overtime / hour",
+          "inr"
+        ],
+        [
+          "music",
+          "Sound restrictions",
+          "Outdoor music, volume and end times"
+        ]
+      ]
+    ],
+    [
+      "Décor, catering & house rules",
+      [
+        [
+          "decor",
+          "Décor policy",
+          [
+            "In-house only",
+            "Outside vendors allowed",
+            "In-house or outside",
+            "Not available"
+          ]
+        ],
+        [
+          "decorFrom",
+          "Starting décor fee",
+          "inr"
+        ],
+        [
+          "catering",
+          "Catering policy",
+          [
+            "In-house only",
+            "Outside vendors allowed",
+            "In-house or outside",
+            "Not available"
+          ]
+        ],
+        [
+          "alcohol",
+          "Alcohol policy",
+          [
+            "Not allowed",
+            "Venue service only",
+            "BYOB allowed",
+            "Venue service or BYOB",
+            "Subject to approval"
+          ]
+        ],
+        [
+          "corkage",
+          "Corkage / bottle",
+          "inr"
+        ],
+        [
+          "ritual",
+          "Havan / ceremonial fire",
+          [
+            "Allowed",
+            "Not allowed",
+            "With approval"
+          ]
+        ],
+        [
+          "baraat",
+          "Baraat entry",
+          [
+            "Allowed",
+            "Not allowed",
+            "With approval"
+          ]
+        ],
+        [
+          "pets",
+          "Pets",
+          [
+            "Allowed",
+            "Not allowed",
+            "With approval"
+          ]
+        ],
+        [
+          "rules",
+          "Additional rules",
+          "Setup access, vendors and venue restrictions"
+        ]
+      ]
+    ],
+    [
+      "Rooms, access & transport",
+      [
+        [
+          "roomPrice",
+          "Room / night",
+          "inr"
+        ],
+        [
+          "freeRooms",
+          "Complimentary rooms",
+          "count"
+        ],
+        [
+          "change",
+          "Changing rooms",
+          "count"
+        ],
+        [
+          "valet",
+          "Valet parking",
+          [
+            "Yes",
+            "No",
+            "On request",
+            "Extra charge"
+          ]
+        ],
+        [
+          "parkingFee",
+          "Parking terms",
+          "Self-parking, fee or nearby parking"
+        ],
+        [
+          "metro",
+          "Nearest metro",
+          "Station and route"
+        ],
+        [
+          "landmark",
+          "Landmark / entry",
+          "Gate or arrival directions"
+        ],
+        [
+          "access",
+          "Accessibility",
+          "Step-free route and accessible facilities"
+        ],
+        [
+          "stay",
+          "Stay details",
+          "Room types, check-in and check-out"
+        ]
+      ]
+    ],
+    [
+      "Booking & cancellation",
+      [
+        [
+          "advance",
+          "Advance payment",
+          "percent"
+        ],
+        [
+          "balance",
+          "Balance due",
+          "Before the event or on arrival"
+        ],
+        [
+          "deposit",
+          "Security deposit",
+          "inr"
+        ],
+        [
+          "methods",
+          "Payment methods",
+          "UPI, card, bank transfer"
+        ],
+        [
+          "refund",
+          "Cancellation & refund",
+          "Refund terms and notice period"
+        ],
+        [
+          "reschedule",
+          "Date changes",
+          "Rescheduling rules and charges"
+        ],
+        [
+          "extras",
+          "Other charges",
+          "Electricity, cleaning, service or permits"
+        ]
+      ]
+    ]
+  ],
+  "space": [
+    [
+      "kind",
+      "Space type",
+      [
+        "Indoor hall",
+        "Outdoor space",
+        "Terrace / rooftop",
+        "Lawn / garden",
+        "Indoor + outdoor",
+        "Covered outdoor",
+        "Poolside",
+        "Courtyard",
+        "Open area",
+        "Restaurant / lounge",
+        "Conference room",
+        "Boardroom",
+        "Ballroom",
+        "Other"
+      ]
+    ],
+    [
+      "name",
+      "Space name",
+      "e.g. Pearl Ballroom"
+    ],
+    [
+      "seated",
+      "Seated guests",
+      "count"
+    ],
+    [
+      "floating",
+      "Floating guests",
+      "count"
+    ],
+    [
+      "area",
+      "Size (sq ft)",
+      "count"
+    ],
+    [
+      "rent",
+      "Rental / event",
+      "inr"
+    ],
+    [
+      "floor",
+      "Level / floor",
+      "Ground floor"
+    ],
+    [
+      "ac",
+      "Air conditioning",
+      [
+        "Yes",
+        "No",
+        "On request",
+        "Extra charge"
+      ]
+    ],
+    [
+      "cover",
+      "Weather backup",
+      [
+        "Indoor backup",
+        "Covered space",
+        "Tent on request",
+        "No backup"
+      ]
+    ],
+    [
+      "layout",
+      "Layouts / best suited for",
+      "Classroom, cocktail or theatre"
+    ],
+    [
+      "features",
+      "Space highlights",
+      "Stage, private entry or garden view"
+    ]
+  ]
+};
+  function displayVenueProfile(venue,extra,schema,media){
+  const target=document.getElementById('smvVenueSpaces');
+  if(!target)return;
+  const el=(tag,css,text)=>{
+    const node=document.createElement(tag);
+    if(css)node.className=css;
+    if(text!==undefined)node.textContent=text;
+    return node;
+  };
+  const data=extra?.details||{};
+  const text=x=>typeof x==='string'?x.trim():'';
+  const number=x=>Number(x).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const facts=(fields,values)=>{
+    const items=[];
+    for(const [key,label,kind] of fields){
+      const value=values[key];
+      if(value==null||value==='')continue;
+      let shown=text(value);
+      if(['count','percent','inr'].includes(kind)){
+        if(!Number.isFinite(value)||value<0)continue;
+        shown=(kind==='inr'?'₹':'')+number(value)+(kind==='percent'?'%':'');
+      } else if(kind==='time'&&/^\d\d:\d\d$/.test(shown)){
+        const h=Number(shown.slice(0,2));
+        shown=(h%12||12)+shown.slice(2)+(h>=12?' pm':' am');
+      }
+      if(shown)items.push([label,shown]);
+    }
+    return items;
+  };
+  const dl=entries=>{
+    const table=el('dl','svd-table');
+    entries.forEach(([label,value])=>{
+      const item=el('div');
+      item.append(el('dt','',label),el('dd','',value));
+      table.append(item);
+    });
+    return table;
+  };
+  const spaces=Array.isArray(data.spaces)?data.spaces.filter(s=>s&&text(s.kind)):[];
+  const cards=el('div','svd-cards');
+  function add(s,legacy){
+    const card=el('article','svd-card');
+    if(s.photo&&media?.images?.includes(s.photo)){
+      const img=el('img','svd-photo');
+      img.alt=text(s.name)||s.kind;
+      img.loading='lazy';
+      img.decoding='async';
+      img.src=s.photo;
+      img.onerror=()=>img.remove();
+      card.append(img);
+    }
+    if(s.name)card.append(el('div','svd-tag',s.kind));
+    card.append(el('h3','',text(s.name)||s.kind));
+    const info=facts(schema.space.slice(2),s);
+    if(legacy>0)info.unshift(['Guest capacity',number(legacy)]);
+    if(info.length)card.append(dl(info));
+    cards.append(card);
   }
+  spaces.forEach(s=>add(s));
+  for(const [key,kind] of [['lawn','Lawn / garden'],['open_area','Open area'],['outdoor_space','Outdoor space']]){
+    const item=extra?.areas?.[key];
+    if(item?.available&&!spaces.some(s=>s.kind===kind))add({kind},item.capacity);
+  }
+  const other=[];
+  if(extra?.indoor)other.push('Indoor');
+  if(extra?.outdoor)other.push('Outdoor');
+  const box=el('div','svd-inner');
+  if(cards.childElementCount){
+    box.append(el('p','svd-tag','PLAN YOUR SETUP'),el('h2','', 'Event spaces'),cards);
+  }
+  const basics=[];
+  const tags=window.SMVPublicDetails.events(venue);
+  if(tags.length)basics.push(['Suitable for',tags.join(' · ')]);
+  if(other.length)basics.push(['Setting',other.join(' & ')]);
+  if(venue.room_count>0)basics.push(['Guest rooms',number(venue.room_count)]);
+  if(extra?.parking>0)basics.push(['Parking',number(extra.parking)+' vehicles']);
+  if(!data.catering&&extra?.outsideCatering)basics.push(['Outside catering','Allowed']);
+  if(!data.alcohol&&extra?.alcohol)basics.push(['Alcohol','Allowed']);
+  if(basics.length){
+    box.append(el('h2','', 'At a glance'),dl(basics));
+  }
+  if(Array.isArray(extra?.amenities)&&extra.amenities.length){
+    const list=el('ul','svd-tags');
+    extra.amenities.forEach(label=>list.append(el('li','',label)));
+    box.append(el('h3','', 'Amenities'),list);
+  }
+  for(const [name,fields] of schema.fields){
+    const entries=facts(fields,data);
+    if(!entries.length)continue;
+    const group=el('details','svd-group');
+    group.open=name==='Food & packages';
+    group.append(el('summary','',name),dl(entries));
+    box.append(group);
+  }
+  if(!box.childElementCount)return;
+  box.append(el('p','svd-note','Confirm the space, layout, date and final quote with the venue before booking.'));
+  target.textContent='';
+  target.append(box);
+  target.hidden=false;
+  const link=document.getElementById('smvVenueSpacesLink');
+  if(link){link.hidden=false;link.textContent=cards.childElementCount?'Event spaces':'Venue details';}
+}
 
   function renderProfile(venue,media){
     currentVenue=venue;currentMedia=media;
@@ -392,7 +845,7 @@
     if(mapUrl){byId("venueProfileMap").href=mapUrl;byId("venueProfileMap").hidden=false;}
     const featureList=venueFeatures(venue);
     byId("venueProfileFeatures").innerHTML=featureList.length?featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join(""):`<div class="venue-profile-feature"><span>✦</span><strong>Venue details available on request</strong></div>`;
-    renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);renderBookingDetails(venue);
+    renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);
     const metaDescription=`${name} in ${location}. View photos, capacity, pricing and facilities, then request a personalised quote from Select My Venue.`;
     const structuredImages=[media.cover,...media.images].filter(Boolean);
     setMeta([name,venue.area||venue.city].filter(Boolean).join(", "),metaDescription,media.cover);setStructuredData(venue,structuredImages,description);
@@ -545,8 +998,11 @@
     if(error){console.error("Venue profile error:",error);return showError();}
     const venue=(Array.isArray(data)?data:[]).map(item=>item?.venue||item).find(item=>String(item?.id)===venueId);
     if(!venue)return showError();
+    const detailsPromise=Promise.resolve(client.rpc('smv_venue_profile_details',{p_venue_id:venue.id}))
+      .then(result=>result.error?null:result.data).catch(()=>null);
     const media=await loadStorageMedia(venue);
     renderProfile(venue,media);
+    detailsPromise.then(extra=>displayVenueProfile(venue,extra,spaceFields,media)).catch(()=>console.warn('Venue detail panel unavailable'));
     setupEstimate(venue);
     window.SMVCurrentVenue = venue;
     window.SMVCurrentVenueMedia = media;
