@@ -288,18 +288,18 @@
     const vegPrice = venue.price_min_per_person ? `${money(venue.price_min_per_person)} / pax` : pricing(venue);
     const details = [
       ["✓", "Verified", "Select My Venue partner"],
-      ["👥", "Capacity", capacity(venue)],
-      ["₹", "Package price", pricing(venue)],
-      ["📍", "Location", location],
-      ["🏠", "Address", fullAddress(venue)],
-      ["📷", "Photos", photoCount ? `${photoCount} photo${photoCount === 1 ? "" : "s"}` : "Photos on request"],
-      ["✦", "Event types", window.SMVPublicDetails.events(venue).length ? window.SMVPublicDetails.events(venue).slice(0,3).join(" · ") : "Confirm with venue"],
-      ["◇", "Facilities", venueFeatures(venue).length ? venueFeatures(venue).slice(0,3).map(item=>item[1]).join(" · ") : "Details on request"]
+      (Number(venue.capacity_min)>0||Number(venue.capacity_max)>0)?["👥", "Capacity", capacity(venue)]:null,
+      (money(venue.price_min_per_person)||money(venue.price_max_per_person))?["₹", "Package price", pricing(venue)]:null,
+      (venue.area||venue.city)?["📍", "Location", location]:null,
+      (venue.address||venue.full_address)?["🏠", "Address", fullAddress(venue)]:null,
+      photoCount?["📷", "Photos", `${photoCount} photo${photoCount === 1 ? "" : "s"}`]:null,
+      window.SMVPublicDetails.events(venue).length?["✦", "Event types", window.SMVPublicDetails.events(venue).join(" · ")]:null,
+      venueFeatures(venue).length?["◇", "Facilities", venueFeatures(venue).map(item=>item[1]).join(" · ")]:null
     ];
     const section = document.createElement("section");
     section.id = "venueProfileDetailsStrip";
     section.className = "venue-profile-details-strip venue-white-card";
-    section.innerHTML = details.map(([icon, label, value]) => `<div class="venue-profile-detail-item"><b>${icon}</b><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+    section.innerHTML = details.filter(Boolean).map(([icon, label, value]) => `<div class="venue-profile-detail-item"><b>${icon}</b><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
     hero.insertAdjacentElement("afterend", section);
     const legacyFacts=document.querySelector(".venue-profile-facts");
     if(legacyFacts)legacyFacts.hidden=true;
@@ -313,7 +313,7 @@
     if(venue.rooms_available)highlights.push(["Stay option","Rooms are listed as available for event guests."]);
     if(venue.catering_available)highlights.push(["Food planning","Catering support is listed as available."]);
     if(venue.decoration_available)highlights.push(["Event setup","Decoration support is listed as available."]);
-    if(!highlights.length)highlights.push(["Verified listing","This venue is part of the Select My Venue verified partner network."]);
+    byId("venueProfileHighlights").closest("section").hidden=!highlights.length;
     byId("venueProfileHighlights").innerHTML=highlights.slice(0,6).map(([title,text])=>`<div class="venue-highlight"><b>${escapeHtml(title)}</b><span>${escapeHtml(text)}</span></div>`).join("");
   }
 
@@ -732,16 +732,16 @@
     const items=[];
     for(const [key,label,kind] of fields){
       const value=values[key];
-      if(value==null||value==='')continue;
+      if(value==null||(typeof value==='string'&&!value.trim()))continue;
       let shown=text(value);
       if(['count','percent','inr'].includes(kind)){
-        if(!Number.isFinite(value)||value<0)continue;
+        if(!Number.isFinite(Number(value))||Number(value)<0||(kind!=='percent'&&Number(value)===0))continue;
         shown=(kind==='inr'?'₹':'')+number(value)+(kind==='percent'?'%':'');
       } else if(kind==='time'&&/^\d\d:\d\d$/.test(shown)){
         const h=Number(shown.slice(0,2));
         shown=(h%12||12)+shown.slice(2)+(h>=12?' pm':' am');
       }
-      if(shown)items.push([label,shown]);
+      if(shown&&!/^(?:on request|unknown|not specified|not confirmed|n\/a|-)$/i.test(shown))items.push([label,shown]);
     }
     return items;
   };
@@ -826,6 +826,7 @@
     const type=String(venue.venue_type||"Venue");
     const location=window.SMVPublicDetails.location(venue);
     const description=readableDescription(venue.description);
+    const hasDescription=Boolean(String(venue.description||"").trim())&&!["Venue details on request.","Ask our team for availability, packages and detailed venue information."].includes(description);
     const whatsappUrl=`https://wa.me/918368322256?text=${encodeURIComponent(`Hi Select My Venue, I am interested in ${name}. Please share details and availability.`)}`;
     const mapUrl=safeHttpUrl(venue.google_maps_url)||(fullAddress(venue)!=="Address on request"?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+fullAddress(venue)):"");
     const save = byId("profile-save");
@@ -843,10 +844,16 @@
     byId("venueProfileType").textContent=type;
     byId("venueProfileFactType").textContent=type;
     byId("venueProfileLocation").textContent=`⌖ ${location}`;
+    byId("venueProfileLocation").hidden=!(venue.area||venue.city);
     byId("venueProfileCapacity").textContent=capacity(venue);
     byId("venueProfilePrice").textContent=pricing(venue);
     byId("venueProfileDescription").textContent=description;
     byId("venueProfileDescription").style.whiteSpace="pre-line";
+    byId("venueProfileDescription").closest("section").hidden=!hasDescription;
+    const aboutLink=document.querySelector('a[href="#venueAboutHeading"]');if(aboutLink)aboutLink.hidden=!hasDescription;
+    const hasPrice=Boolean(money(venue.price_min_per_person)||money(venue.price_max_per_person));
+    byId("venue-estimate").hidden=!hasPrice;
+    const estimateLink=document.querySelector('a[href="#venue-estimate"]');if(estimateLink)estimateLink.hidden=!hasPrice;
     byId("venueAboutHeading").textContent=`Discover ${name}.`;
     byId("venueQuoteVenueName").textContent=name;
     byId("venueProfileWhatsapp").href=whatsappUrl;
@@ -856,7 +863,9 @@
     }
     if(mapUrl){byId("venueProfileMap").href=mapUrl;byId("venueProfileMap").hidden=false;}
     const featureList=venueFeatures(venue);
-    byId("venueProfileFeatures").innerHTML=featureList.length?featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join(""):`<div class="venue-profile-feature"><span>✦</span><strong>Venue details available on request</strong></div>`;
+    byId("venueProfileFeatures").innerHTML=featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join("");
+    byId("venue-facilities").hidden=!featureList.length;
+    const facilityLink=document.querySelector('a[href="#venue-facilities"]');if(facilityLink)facilityLink.hidden=!featureList.length;
     renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);
     const metaDescription=`${name} in ${location}. View photos, capacity, pricing and facilities, then request a personalised quote from Select My Venue.`;
     const structuredImages=[media.cover,...media.images].filter(Boolean);
