@@ -1,0 +1,19 @@
+#smvVenueSpaces[hidden],#smvVenueSpacesLink[hidden]{display:none!important}
+#smvVenueSpaces{min-width:0;scroll-margin-top:105px;margin:0 0 20px;overflow:hidden;border:1px solid #e1dcd2;background:#fffdf9;border-radius:18px}
+#smvVenueSpaces .svd-inner{padding:clamp(16px,2.6vw,30px);color:#1b403a;font:400 15px/1.55 system-ui;overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#smvVenueSpaces h2,#smvVenueSpaces h3{margin:0!important;color:#163b34!important;line-height:1.25!important;text-transform:none!important;letter-spacing:-.015em!important}
+#smvVenueSpaces h2{font:600 clamp(23px,2.3vw,30px)/1.25 Georgia,serif!important}
+#smvVenueSpaces h3{font:650 17px/1.35 system-ui!important}
+#smvVenueSpaces .svd-tag{font:700 11px/1.5 system-ui!important;text-transform:uppercase;letter-spacing:.1em!important;color:#885628!important;margin:0 0 2px!important}
+#smvVenueSpaces .svd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+#smvVenueSpaces .svd-card{min-width:0;background:#fff;border:1px solid #e1dcd2;border-top:3px solid #ba925c;padding:16px;border-radius:13px}
+#smvVenueSpaces .svd-table{margin:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#smvVenueSpaces .svd-table>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px;border-bottom:1px solid #eae8e1;padding:9px 0}
+#smvVenueSpaces .svd-table dt{color:#526561!important;font:500 13px/1.5 system-ui!important}
+#smvVenueSpaces .svd-table dd{color:#193b35!important;font:620 14px/1.5 system-ui!important;min-width:0;max-width:100%;margin:0;overflow-wrap:anywhere}
+#smvVenueSpaces .svd-tags{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+#smvVenueSpaces .svd-tags li{color:#17584d!important;background:#e8f4ef;border-radius:20px;list-style:none;padding:6px 11px;font:550 13px/1.4 system-ui!important}
+#smvVenueSpaces .svd-group{border-top:1px solid #e0ded6;padding-top:12px;margin:0}
+#smvVenueSpaces summary{cursor:pointer;font:650 16px/1.45 system-ui;color:#173d36}
+#smvVenueSpaces .svd-note{font:400 13px/1.55 system-ui!important;color:#586b66!important;margin:0!important}
+#smvVenueSpaces .svd-photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;margin-bottom:14px}
