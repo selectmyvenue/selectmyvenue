@@ -170,37 +170,47 @@
       .filter(Boolean);
   }
 
+  const isPhoto=item=>item?.name&&item.name!==".emptyFolderPlaceholder"&&(/^image\//i.test(item.metadata?.mimetype||"")||/\.(jpe?g|png|webp|avif|gif)$/i.test(item.name));
+  async function listAllMedia(folder){
+    const rows=[];
+    for(let offset=0;offset<10000;offset+=100){
+      const result=await client.storage.from(MEDIA_BUCKET).list(folder,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+      if(result.error){if(!rows.length)throw result.error;break;}
+      const page=result.data||[];rows.push(...page);if(page.length<100)break;
+    }
+    return rows;
+  }
   async function loadStorageMedia(venue) {
     if (!client?.storage || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
-    const folders = await Promise.allSettled([
-      client.storage.from(MEDIA_BUCKET).list(venueId,{limit:100,sortBy:{column:"name",order:"asc"}}),
-      client.storage.from(MEDIA_BUCKET).list(`${venueId}/gallery`,{limit:40,sortBy:{column:"name",order:"asc"}}),
-      client.storage.from(MEDIA_BUCKET).list(`${venueId}/videos`,{limit:10,sortBy:{column:"name",order:"asc"}})
-    ]);
-    const [rootResult, galleryResult, videoResult] = folders.map(folder => folder.status === "fulfilled" ? folder.value : {data:[], error:true});
-    let cover = safeHttpUrl(venue.cover_image_url);
-    if (!cover && !rootResult.error) {
-      const coverFile=(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||""));
-      if(coverFile) cover=publicMediaUrl(`${venueId}/${coverFile.name}`);
-    }
-    const galleryItems=galleryResult.error?[]:(galleryResult.data||[])
-      .filter(item=>item?.name&&item.name!==".emptyFolderPlaceholder")
-      .sort((a,b)=>Number(b?.metadata?.size||0)-Number(a?.metadata?.size||0));
-    const images=galleryItems.map(item=>publicMediaUrl(`${venueId}/gallery/${item.name}`)).filter(Boolean).slice(0,30);
-    const videos=videoResult.error?[]:mediaRows(videoResult.data,"videos").slice(0,2);
+    const folders=await Promise.allSettled([listAllMedia(venueId),listAllMedia(venueId+"/gallery"),listAllMedia(venueId+"/videos")]);
+    const [root,gallery,videos]=folders.map(x=>x.status==="fulfilled"?x.value:[]);
+    const rootPhotos=root.filter(isPhoto).sort((a,b)=>b.name.localeCompare(a.name));
+    const galleryPhotos=gallery.filter(isPhoto);
+    const images=[...new Set([...galleryPhotos.map(x=>publicMediaUrl(venueId+"/gallery/"+x.name)),...rootPhotos.map(x=>publicMediaUrl(venueId+"/"+x.name))].filter(Boolean))];
+    const savedRoot=rootPhotos.find(x=>/^cover-/i.test(x.name));
+    const cover=safeHttpUrl(venue.cover_image_url)||(savedRoot?publicMediaUrl(venueId+"/"+savedRoot.name):"")||images[0]||"";
+    return {cover,images:images.filter(x=>x!==cover),videos:mediaRows(videos.filter(x=>/^video\//i.test(x.metadata?.mimetype||"")||/\.(mp4|webm|mov)$/i.test(x.name)),"videos")};
+  }
 
-    // Prefer a substantially larger gallery image for the hero when the uploaded
-    // cover is heavily compressed. This improves sharpness without fake upscaling.
-    const coverFile=!rootResult.error?(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||"")):null;
-    const coverBytes=Number(coverFile?.metadata?.size||0);
-    const bestGallery=galleryItems[0];
-    const bestGalleryBytes=Number(bestGallery?.metadata?.size||0);
-    if(bestGallery&&bestGalleryBytes>0&&(!cover||coverBytes<120000||bestGalleryBytes>coverBytes*1.8)){
-      const sharper=publicMediaUrl(`${venueId}/gallery/${bestGallery.name}`);
-      if(sharper)cover=sharper;
+  function readableDescription(value){
+    let raw=String(value||"").replace(/\\n/g,"\n").replace(/\\r/g,"").replace(/\\"/g,'"').trim();
+    if(!raw)return "Ask our team for availability, packages and detailed venue information.";
+    if(/<[a-z][^>]*>/i.test(raw)){
+      const doc=new DOMParser().parseFromString(raw,"text/html");
+      doc.querySelectorAll("script,style,iframe,object,embed,template,noscript").forEach(n=>n.remove());
+      const walk=node=>{
+        if(node.nodeType===3)return node.nodeValue||"";
+        if(node.nodeType!==1)return "";
+        const tag=node.tagName;
+        if(tag==="BR")return "\n";
+        const inner=Array.from(node.childNodes).map(walk).join("");
+        if(tag==="LI")return "\n• "+inner.trim()+"\n";
+        if(/^(P|DIV|H[1-6]|UL|OL|SECTION|ARTICLE|BLOCKQUOTE)$/.test(tag))return "\n\n"+inner.trim()+"\n\n";
+        return inner;
+      };
+      raw=Array.from(doc.body.childNodes).map(walk).join("");
     }
-    if(!cover&&images.length)cover=images[0];
-    return {cover,images,videos};
+    return raw.replace(/d├⌐cor/g,"décor").replace(/\r/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()||"Venue details on request.";
   }
 
   function setMeta(name, description, imageUrl) {
@@ -279,7 +289,7 @@
     const details = [
       ["✓", "Verified", "Select My Venue partner"],
       ["👥", "Capacity", capacity(venue)],
-      ["₹", "Veg Price", vegPrice],
+      ["₹", "Package price", pricing(venue)],
       ["📍", "Location", location],
       ["🏠", "Address", fullAddress(venue)],
       ["📷", "Photos", photoCount ? `${photoCount} photo${photoCount === 1 ? "" : "s"}` : "Photos on request"],
@@ -748,7 +758,7 @@
   const cards=el('div','svd-cards');
   function add(s,legacy){
     const card=el('article','svd-card');
-    if(s.photo&&media?.images?.includes(s.photo)){
+    if(s.photo&&(media?.cover===s.photo||media?.images?.includes(s.photo))){
       const img=el('img','svd-photo');
       img.alt=text(s.name)||s.kind;
       img.loading='lazy';
@@ -770,8 +780,9 @@
     if(item?.available&&!spaces.some(s=>s.kind===kind))add({kind},item.capacity);
   }
   const other=[];
-  if(extra?.indoor)other.push('Indoor');
-  if(extra?.outdoor)other.push('Outdoor');
+  if(extra?.indoor??venue.indoor_available)other.push('Indoor');
+  if(extra?.outdoor??venue.outdoor_available)other.push('Outdoor');
+  if(!cards.childElementCount){if(other.includes('Indoor'))add({kind:'Indoor event space'});if(other.includes('Outdoor'))add({kind:'Outdoor event space'});}
   const box=el('div','svd-inner');
   if(cards.childElementCount){
     box.append(el('p','svd-tag','PLAN YOUR SETUP'),el('h2','', 'Event spaces'),cards);
@@ -814,9 +825,9 @@
     const name=String(venue.venue_name||"Verified Venue");
     const type=String(venue.venue_type||"Venue");
     const location=window.SMVPublicDetails.location(venue);
-    const description=String(venue.description||"Ask our team for availability, packages and detailed venue information.");
+    const description=readableDescription(venue.description);
     const whatsappUrl=`https://wa.me/918368322256?text=${encodeURIComponent(`Hi Select My Venue, I am interested in ${name}. Please share details and availability.`)}`;
-    const mapUrl=safeHttpUrl(venue.google_maps_url);
+    const mapUrl=safeHttpUrl(venue.google_maps_url)||(fullAddress(venue)!=="Address on request"?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+fullAddress(venue)):"");
     const save = byId("profile-save");
     save.dataset.saveVenue = String(venue.id);
     save.setAttribute("aria-label", "Shortlist " + name);
@@ -835,6 +846,7 @@
     byId("venueProfileCapacity").textContent=capacity(venue);
     byId("venueProfilePrice").textContent=pricing(venue);
     byId("venueProfileDescription").textContent=description;
+    byId("venueProfileDescription").style.whiteSpace="pre-line";
     byId("venueAboutHeading").textContent=`Discover ${name}.`;
     byId("venueQuoteVenueName").textContent=name;
     byId("venueProfileWhatsapp").href=whatsappUrl;
