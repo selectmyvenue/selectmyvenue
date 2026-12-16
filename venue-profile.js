@@ -170,37 +170,47 @@
       .filter(Boolean);
   }
 
+  const isPhoto=item=>item?.name&&item.name!==".emptyFolderPlaceholder"&&(/^image\//i.test(item.metadata?.mimetype||"")||/\.(jpe?g|png|webp|avif|gif)$/i.test(item.name));
+  async function listAllMedia(folder){
+    const rows=[];
+    for(let offset=0;offset<10000;offset+=100){
+      const result=await client.storage.from(MEDIA_BUCKET).list(folder,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+      if(result.error){if(!rows.length)throw result.error;break;}
+      const page=result.data||[];rows.push(...page);if(page.length<100)break;
+    }
+    return rows;
+  }
   async function loadStorageMedia(venue) {
     if (!client?.storage || !validVenueId) return {cover:safeHttpUrl(venue.cover_image_url), images:[], videos:[]};
-    const folders = await Promise.allSettled([
-      client.storage.from(MEDIA_BUCKET).list(venueId,{limit:100,sortBy:{column:"name",order:"asc"}}),
-      client.storage.from(MEDIA_BUCKET).list(`${venueId}/gallery`,{limit:40,sortBy:{column:"name",order:"asc"}}),
-      client.storage.from(MEDIA_BUCKET).list(`${venueId}/videos`,{limit:10,sortBy:{column:"name",order:"asc"}})
-    ]);
-    const [rootResult, galleryResult, videoResult] = folders.map(folder => folder.status === "fulfilled" ? folder.value : {data:[], error:true});
-    let cover = safeHttpUrl(venue.cover_image_url);
-    if (!cover && !rootResult.error) {
-      const coverFile=(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||""));
-      if(coverFile) cover=publicMediaUrl(`${venueId}/${coverFile.name}`);
-    }
-    const galleryItems=galleryResult.error?[]:(galleryResult.data||[])
-      .filter(item=>item?.name&&item.name!==".emptyFolderPlaceholder")
-      .sort((a,b)=>Number(b?.metadata?.size||0)-Number(a?.metadata?.size||0));
-    const images=galleryItems.map(item=>publicMediaUrl(`${venueId}/gallery/${item.name}`)).filter(Boolean).slice(0,30);
-    const videos=videoResult.error?[]:mediaRows(videoResult.data,"videos").slice(0,2);
+    const folders=await Promise.allSettled([listAllMedia(venueId),listAllMedia(venueId+"/gallery"),listAllMedia(venueId+"/videos")]);
+    const [root,gallery,videos]=folders.map(x=>x.status==="fulfilled"?x.value:[]);
+    const rootPhotos=root.filter(isPhoto).sort((a,b)=>b.name.localeCompare(a.name));
+    const galleryPhotos=gallery.filter(isPhoto);
+    const images=[...new Set([...galleryPhotos.map(x=>publicMediaUrl(venueId+"/gallery/"+x.name)),...rootPhotos.map(x=>publicMediaUrl(venueId+"/"+x.name))].filter(Boolean))];
+    const savedRoot=rootPhotos.find(x=>/^cover-/i.test(x.name));
+    const cover=safeHttpUrl(venue.cover_image_url)||(savedRoot?publicMediaUrl(venueId+"/"+savedRoot.name):"")||images[0]||"";
+    return {cover,images:images.filter(x=>x!==cover),videos:mediaRows(videos.filter(x=>/^video\//i.test(x.metadata?.mimetype||"")||/\.(mp4|webm|mov)$/i.test(x.name)),"videos")};
+  }
 
-    // Prefer a substantially larger gallery image for the hero when the uploaded
-    // cover is heavily compressed. This improves sharpness without fake upscaling.
-    const coverFile=!rootResult.error?(rootResult.data||[]).find(item=>/^cover-/i.test(item?.name||"")):null;
-    const coverBytes=Number(coverFile?.metadata?.size||0);
-    const bestGallery=galleryItems[0];
-    const bestGalleryBytes=Number(bestGallery?.metadata?.size||0);
-    if(bestGallery&&bestGalleryBytes>0&&(!cover||coverBytes<120000||bestGalleryBytes>coverBytes*1.8)){
-      const sharper=publicMediaUrl(`${venueId}/gallery/${bestGallery.name}`);
-      if(sharper)cover=sharper;
+  function readableDescription(value){
+    let raw=String(value||"").replace(/\\n/g,"\n").replace(/\\r/g,"").replace(/\\"/g,'"').trim();
+    if(!raw)return "Ask our team for availability, packages and detailed venue information.";
+    if(/<[a-z][^>]*>/i.test(raw)){
+      const doc=new DOMParser().parseFromString(raw,"text/html");
+      doc.querySelectorAll("script,style,iframe,object,embed,template,noscript").forEach(n=>n.remove());
+      const walk=node=>{
+        if(node.nodeType===3)return node.nodeValue||"";
+        if(node.nodeType!==1)return "";
+        const tag=node.tagName;
+        if(tag==="BR")return "\n";
+        const inner=Array.from(node.childNodes).map(walk).join("");
+        if(tag==="LI")return "\n• "+inner.trim()+"\n";
+        if(/^(P|DIV|H[1-6]|UL|OL|SECTION|ARTICLE|BLOCKQUOTE)$/.test(tag))return "\n\n"+inner.trim()+"\n\n";
+        return inner;
+      };
+      raw=Array.from(doc.body.childNodes).map(walk).join("");
     }
-    if(!cover&&images.length)cover=images[0];
-    return {cover,images,videos};
+    return raw.replace(/d├⌐cor/g,"décor").replace(/\r/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()||"Venue details on request.";
   }
 
   function setMeta(name, description, imageUrl) {
@@ -278,18 +288,18 @@
     const vegPrice = venue.price_min_per_person ? `${money(venue.price_min_per_person)} / pax` : pricing(venue);
     const details = [
       ["✓", "Verified", "Select My Venue partner"],
-      ["👥", "Capacity", capacity(venue)],
-      ["₹", "Veg Price", vegPrice],
-      ["📍", "Location", location],
-      ["🏠", "Address", fullAddress(venue)],
-      ["📷", "Photos", photoCount ? `${photoCount} photo${photoCount === 1 ? "" : "s"}` : "Photos on request"],
-      ["✦", "Event types", window.SMVPublicDetails.events(venue).length ? window.SMVPublicDetails.events(venue).slice(0,3).join(" · ") : "Confirm with venue"],
-      ["◇", "Facilities", venueFeatures(venue).length ? venueFeatures(venue).slice(0,3).map(item=>item[1]).join(" · ") : "Details on request"]
+      (Number(venue.capacity_min)>0||Number(venue.capacity_max)>0)?["👥", "Capacity", capacity(venue)]:null,
+      (money(venue.price_min_per_person)||money(venue.price_max_per_person))?["₹", "Package price", pricing(venue)]:null,
+      (venue.area||venue.city)?["📍", "Location", location]:null,
+      (venue.address||venue.full_address)?["🏠", "Address", fullAddress(venue)]:null,
+      photoCount?["📷", "Photos", `${photoCount} photo${photoCount === 1 ? "" : "s"}`]:null,
+      window.SMVPublicDetails.events(venue).length?["✦", "Event types", window.SMVPublicDetails.events(venue).join(" · ")]:null,
+      venueFeatures(venue).length?["◇", "Facilities", venueFeatures(venue).map(item=>item[1]).join(" · ")]:null
     ];
     const section = document.createElement("section");
     section.id = "venueProfileDetailsStrip";
     section.className = "venue-profile-details-strip venue-white-card";
-    section.innerHTML = details.map(([icon, label, value]) => `<div class="venue-profile-detail-item"><b>${icon}</b><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+    section.innerHTML = details.filter(Boolean).map(([icon, label, value]) => `<div class="venue-profile-detail-item"><b>${icon}</b><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
     hero.insertAdjacentElement("afterend", section);
     const legacyFacts=document.querySelector(".venue-profile-facts");
     if(legacyFacts)legacyFacts.hidden=true;
@@ -303,7 +313,7 @@
     if(venue.rooms_available)highlights.push(["Stay option","Rooms are listed as available for event guests."]);
     if(venue.catering_available)highlights.push(["Food planning","Catering support is listed as available."]);
     if(venue.decoration_available)highlights.push(["Event setup","Decoration support is listed as available."]);
-    if(!highlights.length)highlights.push(["Verified listing","This venue is part of the Select My Venue verified partner network."]);
+    byId("venueProfileHighlights").closest("section").hidden=!highlights.length;
     byId("venueProfileHighlights").innerHTML=highlights.slice(0,6).map(([title,text])=>`<div class="venue-highlight"><b>${escapeHtml(title)}</b><span>${escapeHtml(text)}</span></div>`).join("");
   }
 
@@ -722,16 +732,16 @@
     const items=[];
     for(const [key,label,kind] of fields){
       const value=values[key];
-      if(value==null||value==='')continue;
+      if(value==null||(typeof value==='string'&&!value.trim()))continue;
       let shown=text(value);
       if(['count','percent','inr'].includes(kind)){
-        if(!Number.isFinite(value)||value<0)continue;
+        if(!Number.isFinite(Number(value))||Number(value)<0||(kind!=='percent'&&Number(value)===0))continue;
         shown=(kind==='inr'?'₹':'')+number(value)+(kind==='percent'?'%':'');
       } else if(kind==='time'&&/^\d\d:\d\d$/.test(shown)){
         const h=Number(shown.slice(0,2));
         shown=(h%12||12)+shown.slice(2)+(h>=12?' pm':' am');
       }
-      if(shown)items.push([label,shown]);
+      if(shown&&!/^(?:on request|unknown|not specified|not confirmed|n\/a|-)$/i.test(shown))items.push([label,shown]);
     }
     return items;
   };
@@ -748,7 +758,7 @@
   const cards=el('div','svd-cards');
   function add(s,legacy){
     const card=el('article','svd-card');
-    if(s.photo&&media?.images?.includes(s.photo)){
+    if(s.photo&&(media?.cover===s.photo||media?.images?.includes(s.photo))){
       const img=el('img','svd-photo');
       img.alt=text(s.name)||s.kind;
       img.loading='lazy';
@@ -770,8 +780,9 @@
     if(item?.available&&!spaces.some(s=>s.kind===kind))add({kind},item.capacity);
   }
   const other=[];
-  if(extra?.indoor)other.push('Indoor');
-  if(extra?.outdoor)other.push('Outdoor');
+  if(extra?.indoor??venue.indoor_available)other.push('Indoor');
+  if(extra?.outdoor??venue.outdoor_available)other.push('Outdoor');
+  if(!cards.childElementCount){if(other.includes('Indoor'))add({kind:'Indoor event space'});if(other.includes('Outdoor'))add({kind:'Outdoor event space'});}
   const box=el('div','svd-inner');
   if(cards.childElementCount){
     box.append(el('p','svd-tag','PLAN YOUR SETUP'),el('h2','', 'Event spaces'),cards);
@@ -814,9 +825,10 @@
     const name=String(venue.venue_name||"Verified Venue");
     const type=String(venue.venue_type||"Venue");
     const location=window.SMVPublicDetails.location(venue);
-    const description=String(venue.description||"Ask our team for availability, packages and detailed venue information.");
+    const description=readableDescription(venue.description);
+    const hasDescription=Boolean(String(venue.description||"").trim())&&!["Venue details on request.","Ask our team for availability, packages and detailed venue information."].includes(description);
     const whatsappUrl=`https://wa.me/918368322256?text=${encodeURIComponent(`Hi Select My Venue, I am interested in ${name}. Please share details and availability.`)}`;
-    const mapUrl=safeHttpUrl(venue.google_maps_url);
+    const mapUrl=safeHttpUrl(venue.google_maps_url)||(fullAddress(venue)!=="Address on request"?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+fullAddress(venue)):"");
     const save = byId("profile-save");
     save.dataset.saveVenue = String(venue.id);
     save.setAttribute("aria-label", "Shortlist " + name);
@@ -832,9 +844,16 @@
     byId("venueProfileType").textContent=type;
     byId("venueProfileFactType").textContent=type;
     byId("venueProfileLocation").textContent=`⌖ ${location}`;
+    byId("venueProfileLocation").hidden=!(venue.area||venue.city);
     byId("venueProfileCapacity").textContent=capacity(venue);
     byId("venueProfilePrice").textContent=pricing(venue);
     byId("venueProfileDescription").textContent=description;
+    byId("venueProfileDescription").style.whiteSpace="pre-line";
+    byId("venueProfileDescription").closest("section").hidden=!hasDescription;
+    const aboutLink=document.querySelector('a[href="#venueAboutHeading"]');if(aboutLink)aboutLink.hidden=!hasDescription;
+    const hasPrice=Boolean(money(venue.price_min_per_person)||money(venue.price_max_per_person));
+    byId("venue-estimate").hidden=!hasPrice;
+    const estimateLink=document.querySelector('a[href="#venue-estimate"]');if(estimateLink)estimateLink.hidden=!hasPrice;
     byId("venueAboutHeading").textContent=`Discover ${name}.`;
     byId("venueQuoteVenueName").textContent=name;
     byId("venueProfileWhatsapp").href=whatsappUrl;
@@ -844,7 +863,9 @@
     }
     if(mapUrl){byId("venueProfileMap").href=mapUrl;byId("venueProfileMap").hidden=false;}
     const featureList=venueFeatures(venue);
-    byId("venueProfileFeatures").innerHTML=featureList.length?featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join(""):`<div class="venue-profile-feature"><span>✦</span><strong>Venue details available on request</strong></div>`;
+    byId("venueProfileFeatures").innerHTML=featureList.map(([icon,label])=>`<div class="venue-profile-feature"><span>${icon}</span><strong>${escapeHtml(label)}</strong></div>`).join("");
+    byId("venue-facilities").hidden=!featureList.length;
+    const facilityLink=document.querySelector('a[href="#venue-facilities"]');if(facilityLink)facilityLink.hidden=!featureList.length;
     renderHighlights(venue);renderGallery(name,media);renderProfileDetails(venue,media);
     const metaDescription=`${name} in ${location}. View photos, capacity, pricing and facilities, then request a personalised quote from Select My Venue.`;
     const structuredImages=[media.cover,...media.images].filter(Boolean);

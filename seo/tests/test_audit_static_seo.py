@@ -98,7 +98,7 @@ class DynamicProfileCanonicalTests(unittest.TestCase):
         self.assertNotIn('rel="canonical"', template)
         self.assertIn('canonical.rel="canonical"', script)
         self.assertIn('canonical.href=pageUrl', script)
-        self.assertIn('setMeta(name,metaDescription,media.cover)', script)
+        self.assertIn('setMeta([name,venue.area||venue.city].filter(Boolean).join(", "),metaDescription,media.cover)', script)
 
 
 if __name__ == "__main__":
