@@ -44,7 +44,7 @@
     state.food?`food: ${state.food}`:"",
     state.more?`facility: ${state.more}`:""
   ].filter(Boolean);
-  const fitReasons=v=>{const reasons=[];if(state.city)reasons.push(`Located in ${focusCityOf(v)||state.city}`);if(state.location)reasons.push(`Area: ${clean(v.area)||clean(v.city)}`);if(state.type)reasons.push(`Type: ${clean(v.venue_type)}`);if(state.occasion)reasons.push(eventTypes(v).length?`Listed for ${state.occasion}`:`Confirm ${state.occasion.toLowerCase()} suitability`);if(state.capacity)reasons.push(Number(v.capacity_max||v.capacity_min)>0?`Capacity: ${capacityText(v)}`:"Confirm guest capacity");if(state.budget)reasons.push(Number(v.price_min_per_person)>0?`Listed price: ${priceText(v)}`:"Price on request");if(state.food)reasons.push(`${state.food} food listed`);if(state.more)reasons.push(v[state.more.toLowerCase()+"_available"]===true?`${state.more} listed`:`Confirm ${state.more.toLowerCase()}`);return reasons.length?reasons.slice(0,3).join(" · "):"Verified partner listing · Check profile for venue details"};
+  const fitReasons=v=>{const reasons=[];if(state.city)reasons.push(`Located in ${listedCity(v)||state.city}`);if(state.location)reasons.push(`Area: ${clean(v.area)||clean(v.city)}`);if(state.type)reasons.push(`Type: ${clean(v.venue_type)}`);if(state.occasion)reasons.push(eventTypes(v).length?`Listed for ${state.occasion}`:`Confirm ${state.occasion.toLowerCase()} suitability`);if(state.capacity)reasons.push(Number(v.capacity_max||v.capacity_min)>0?`Capacity: ${capacityText(v)}`:"Confirm guest capacity");if(state.budget)reasons.push(Number(v.price_min_per_person)>0?`Listed price: ${priceText(v)}`:"Price on request");if(state.food)reasons.push(`${state.food} food listed`);if(state.more)reasons.push(v[state.more.toLowerCase()+"_available"]===true?`${state.more} listed`:`Confirm ${state.more.toLowerCase()}`);return reasons.length?reasons.slice(0,3).join(" · "):"Verified partner listing · Check profile for venue details"};
   function readIds(k){try{const x=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(x)?x.map(String):[]}catch(_){return[]}}
   function saveIds(key, ids) {
     try {
@@ -138,7 +138,7 @@
       document.querySelector(".venue-enquiry-trigger")||
       document.querySelector(".venue-directory-hero");
     if(!anchor)return;
-    const bar=document.createElement("div");bar.id="smvBrowseTop";bar.className="smv-browse-top";bar.innerHTML='<div class="smv-browse-top-inner"><select id="smvBrowseCity" aria-label="City"><option value="">All Delhi NCR</option></select><input id="smvBrowseSearch" aria-label="Venue, area or occasion" type="search" placeholder="Search venue, category, locality or occasion"><select id="smvBrowseSort" aria-label="Sort venues"><option value="recommended">Best-documented matches</option><option value="price-low">Price: Low to High</option><option value="capacity-high">Capacity: High to Low</option><option value="name">Name: A–Z</option></select><button id="smvBrowseFind" type="button">Search Venues →</button></div><div class="smv-browse-marquee"><div class="smv-browse-marquee-track"><span>✦ <b>No commission from venues</b> · Verified venue partners · Smart matching · Free venue discovery</span><span>✦ <b>No commission from venues</b> · Verified venue partners · Smart matching · Free venue discovery</span></div></div>';anchor.insertAdjacentElement("afterend",bar)
+    const bar=document.createElement("div");bar.id="smvBrowseTop";bar.className="smv-browse-top";bar.innerHTML='<div class="smv-browse-top-inner"><select id="smvBrowseCity" aria-label="City"><option value="">All locations</option></select><input id="smvBrowseSearch" aria-label="Venue, area or occasion" type="search" placeholder="Search venue, category, locality or occasion"><select id="smvBrowseSort" aria-label="Sort venues"><option value="recommended">Best-documented matches</option><option value="price-low">Price: Low to High</option><option value="capacity-high">Capacity: High to Low</option><option value="name">Name: A–Z</option></select><button id="smvBrowseFind" type="button">Search Venues →</button></div><div class="smv-browse-marquee"><div class="smv-browse-marquee-track"><span>✦ <b>No commission from venues</b> · Verified venue partners · Smart matching · Free venue discovery</span><span>✦ <b>No commission from venues</b> · Verified venue partners · Smart matching · Free venue discovery</span></div></div>';anchor.insertAdjacentElement("afterend",bar)
   }
 
   function choice(label,value,count,cat){return `<button type="button" class="smv-filter-choice" data-category="${cat}" data-value="${escapeHtml(value)}"><span>${escapeHtml(label)}</span><b>${count}</b></button>`}
@@ -151,7 +151,7 @@
     if (/\bfaridabad\b/.test(city)) return "Faridabad";
     return normalizeFocusCity(city);
   }
-  const listedCity = v => directoryCity(v.city) || directoryCity(v.area);
+  const listedCity = v => directoryCity(v.city) || clean(v.city) || directoryCity(v.area);
   let lastFacetScope;
   function renderFilterChoices(scoped){
     const maps={type:new Map(),location:new Map(),food:new Map(),occasion:new Map(),capacity:new Map(),budget:new Map(),more:new Map()},inc=(m,k)=>{if(k)m.set(k,(m.get(k)||0)+1)};
@@ -167,8 +167,9 @@
   function buildFilters(){
     shell.addEventListener("click",e=>{if(e.target.closest("[data-clear-filters]")){clearAll();return}const b=e.target.closest(".smv-filter-choice");if(!b)return;state[b.dataset.category]=b.dataset.value||"";render()});
     shell.addEventListener("input",e=>{const i=e.target.closest("[data-filter-search]");if(!i)return;const t=normal(i.value),cat=i.dataset.filterSearch;shell.querySelectorAll(`[data-list="${cat}"] .smv-filter-choice`).forEach(b=>b.style.display=!t||normal(b.textContent).includes(t)?"":"none")});
-    const city=document.getElementById("smvBrowseCity");city.innerHTML='<option value="">Delhi &amp; Gurgaon</option><option value="Delhi">Delhi</option><option value="Gurgaon">Gurgaon</option><option value="Noida">Noida</option><option value="Faridabad">Faridabad</option>';if (savedOnly) city.options[0].textContent = "All saved locations";
-    if(state.city){const normalized=directoryCity(state.city);if(normalized)city.value=normalized}
+    const city=document.getElementById("smvBrowseCity");city.innerHTML='<option value="">All locations</option><option value="Delhi">Delhi</option><option value="Gurgaon">Gurgaon</option><option value="Noida">Noida</option><option value="Faridabad">Faridabad</option>';if (savedOnly) city.options[0].textContent = "All saved locations";
+    for (const label of new Set(venues.map(listedCity).filter(Boolean))) if (![...city.options].some(o => o.value === label)) city.add(new Option(label,label));
+    if(state.city){const normalized=directoryCity(state.city)||state.city;if(normalized)city.value=normalized}
     document.getElementById("smvBrowseSearch").value=state.q;
     document.getElementById("smvBrowseSort").value=state.sort;
     document.getElementById("smvBrowseFind")?.addEventListener("click",()=>{state.q=normal(document.getElementById("smvBrowseSearch")?.value);state.city=clean(document.getElementById("smvBrowseCity")?.value);state.sort=clean(document.getElementById("smvBrowseSort")?.value)||"recommended";render()});
@@ -183,13 +184,13 @@
   function render(){
     syncSearchUrl();
     const collection = savedOnly ? venues.filter(v => shortlist.includes(String(v.id))) : venues;
-    const scoped = collection.filter(v => state.city ? listedCity(v) === directoryCity(state.city) : savedOnly || Boolean(focusCityOf(v)));
+    const scoped = state.city ? collection.filter(v => normal(listedCity(v)) === normal(directoryCity(state.city) || state.city)) : collection;
     const facetScope = savedOnly ? JSON.stringify([state.city, shortlist]) : state.city;
     if (lastFacetScope !== facetScope) {
       renderFilterChoices(scoped);
       lastFacetScope = facetScope;
       const label = document.querySelector("#directory-intro .occasion-location");
-      if (label) label.textContent = state.city || (savedOnly ? "Saved on this device" : "Delhi & Gurugram");
+      if (label) label.textContent = state.city || (savedOnly ? "Saved on this device" : "All locations");
     }
     let rows=scoped.filter(matches);if(state.sort==="price-low")rows.sort((a,b)=>(Number(a.price_min_per_person)||999999)-(Number(b.price_min_per_person)||999999));else if(state.sort==="capacity-high")rows.sort((a,b)=>Number(b.capacity_max||b.capacity_min||0)-Number(a.capacity_max||a.capacity_min||0));else if(state.sort==="name")rows.sort((a,b)=>clean(a.venue_name).localeCompare(clean(b.venue_name)));else rows.sort((a,b)=>{const completeness=v=>(v.cover_image_url?2:0)+(v.capacity_max?2:0)+(v.price_min_per_person?2:0)+(eventTypes(v).length?1:0)+(v.description?1:0)+(v.area?1:0);return completeness(b)-completeness(a)||(Number(Boolean(b.featured))-Number(Boolean(a.featured)))||clean(a.venue_name).localeCompare(clean(b.venue_name))});
     let bar=document.querySelector(".smv-result-bar");if(!bar){bar=document.createElement("div");bar.className="smv-result-bar";grid.parentNode.insertBefore(bar,grid)}const active=[["q","Search",state.q],["city","City",state.city],["type","Venue",state.type],["location","Area",state.location],["occasion","Occasion",state.occasion],["capacity","Guests",state.capacity],["budget","Budget",state.budget],["food","Food",state.food],["more","Facility",state.more]].filter(x=>Boolean(x[2]));bar.innerHTML=`<div><span><strong>${rows.length}</strong> of ${scoped.length} verified venues shown</span>${active.length?`<div class="smv-active-chips" aria-label="Active filters">${active.map(([key,label,value])=>`<button type="button" class="smv-active-chip" data-remove-filter="${key}" aria-label="Remove ${label} filter">${label}: ${escapeHtml(value)} ×</button>`).join("")}</div>`:""}</div><button class="smv-clear" type="button">Clear All Filters</button>`;bar.querySelector(".smv-clear")?.addEventListener("click",clearAll);bar.querySelectorAll("[data-remove-filter]").forEach(b=>b.addEventListener("click",()=>{state[b.dataset.removeFilter]="";if(b.dataset.removeFilter==="city"){const c=document.getElementById("smvBrowseCity");if(c)c.value=""}if(b.dataset.removeFilter==="q"){const q=document.getElementById("smvBrowseSearch");if(q)q.value=""}render()}));
@@ -279,7 +280,7 @@
     if(r.error){
       console.warn("Public venue RPC returned an error; trying approved public listings fallback:",r.error);
       r=await fallbackQuery();
-    }if(r.error){console.error("Venue directory load failed:",r.error);grid.innerHTML='<div class="state-card"><h2>Venue listings are temporarily unavailable</h2><p>Please refresh the page. You can still send an enquiry and our team will help you find a venue.</p><button type="button" class="button button-primary" onclick="location.reload()">Try Again</button></div>';return}venues=(Array.isArray(r.data)?r.data:[]).map(x=>x?.venue||x).filter(Boolean).filter(isEligiblePublicVenue).filter(v=>Boolean(listedCity(v)));try{includeProfileComparison();buildFilters();render()}catch(error){console.error("Venue render error:",error);state.q="";state.city="";state.type="";state.location="";state.food="";state.occasion="";state.capacity="";state.budget="";state.more="";state.sort="recommended";try{render()}catch(secondError){console.error("Venue fallback render error:",secondError);grid.innerHTML='<div class="state-card"><h2>We could not apply those filters</h2><p><a href="venues.html">Show all venues</a> or change the search filters.</p></div>'}}}
+    }if(r.error){console.error("Venue directory load failed:",r.error);grid.innerHTML='<div class="state-card"><h2>Venue listings are temporarily unavailable</h2><p>Please refresh the page. You can still send an enquiry and our team will help you find a venue.</p><button type="button" class="button button-primary" onclick="location.reload()">Try Again</button></div>';return}venues=(Array.isArray(r.data)?r.data:[]).map(x=>x?.venue||x).filter(Boolean).filter(isEligiblePublicVenue);try{includeProfileComparison();buildFilters();render()}catch(error){console.error("Venue render error:",error);state.q="";state.city="";state.type="";state.location="";state.food="";state.occasion="";state.capacity="";state.budget="";state.more="";state.sort="recommended";try{render()}catch(secondError){console.error("Venue fallback render error:",secondError);grid.innerHTML='<div class="state-card"><h2>We could not apply those filters</h2><p><a href="venues.html">Show all venues</a> or change the search filters.</p></div>'}}}
   if (savedOnly) {
     document.title = "Your venue shortlist | Select My Venue";
     const intro = document.querySelector("#directory-intro");
