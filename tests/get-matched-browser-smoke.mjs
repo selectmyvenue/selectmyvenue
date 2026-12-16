@@ -209,6 +209,31 @@ async function checkPage(browser, target, device) {
       console.log(`PASS desktop banner drag ${target.label}: moved by ${Math.round(Math.abs(after.y - before.y))}px without opening the drawer`);
     }
 
+    if (target.label === 'venue directory') {
+      const cards = page.locator('#venueGrid article.venue-card');
+      await cards.first().waitFor({ state: 'attached', timeout: 20000 });
+      const total = await cards.count();
+      async function verifyCount(expected) {
+        assert.equal(await cards.count(), expected, 'directory rendered cards');
+        assert.equal(Number(await page.locator('.smv-result-bar strong').innerText()), expected, 'directory visible count');
+      }
+      await verifyCount(total);
+      const search = page.locator('#smvBrowseSearch');
+      const names = await cards.locator('h2').allInnerTexts();
+      const name = names.find(n => names.filter(other => other.toLowerCase().includes(n.toLowerCase())).length === 1);
+      assert(name, 'expected a unique venue name');
+      await search.fill(name);
+      await search.press('Enter');
+      await verifyCount(1);
+      assert.equal(await cards.first().locator('h2').innerText(), name);
+      await search.fill('zznosuchvenuesmv987654');
+      await page.locator('#smvBrowseFind').click();
+      await verifyCount(0);
+      await page.locator('.smv-result-bar .smv-clear').click();
+      await verifyCount(total);
+      console.log('PASS directory search and reset', device.name, total);
+    }
+
     assert.equal(runtimeErrors.length, initialErrors,
       `${target.label}: runtime JavaScript errors were raised during interactions: ${runtimeErrors.slice(initialErrors).join('; ')}`);
     assert.equal(consoleErrors.length, initialConsoleErrors,
