@@ -22,11 +22,12 @@ jobs:
           base=re.search(r'SUPABASE_URL\s*=\s*"([^"]+)"',html)[1]
           key=re.search(r'SUPABASE_ANON_KEY\s*=\s*"([^"]+)"',html)[1]
           def post(path,payload):
-              res=requests.post(base+path,json=payload,headers={'apikey':key,'Authorization':'Bearer '+key},timeout=30)
+              res=requests.post(base+path,json=payload,headers={'apikey':key},timeout=30)
               res.raise_for_status()
               return res.json()
           def files(v):
               found=[]
+              v=v.get('venue',v)
               for prefix in (v['id'],v['id']+'/gallery'):
                   offset=0
                   while True:
