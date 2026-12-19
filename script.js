@@ -3927,7 +3927,7 @@ function setupPlannerLiveMatching() {
   panel.className = "smv-planner-live-results";
   panel.hidden = true;
   panel.setAttribute("aria-live", "polite");
-  panel.innerHTML = '<h3>Venues matched to your event plan</h3><p class="smv-planner-live-intro">Based on approved, verified public listings and the details you shared. Select a venue to view its published profile.</p><div class="smv-planner-live-grid" id="plannerLiveMatchGrid"></div><p class="smv-planner-live-status" id="plannerLiveMatchStatus" role="status"></p><p class="smv-planner-live-footer">Prices and capacity are shown only when published. Missing details and event-date availability must be confirmed with the venue. Previewing venues does not submit an enquiry or create a CRM lead.</p>';
+  panel.innerHTML = '<h3>Venues matched to your event plan</h3><p class="smv-planner-live-intro">Based on approved, verified public listings and the details you shared. Select a venue to view its published profile.</p><div class="smv-planner-live-grid" id="plannerLiveMatchGrid"></div><p class="smv-planner-live-status" id="plannerLiveMatchStatus" role="status"></p><p class="smv-planner-live-footer">Prices and capacity are shown only when published. Missing details and event-date availability must be confirmed with the venue. You can preview venues before sending an enquiry.</p>';
   plannerResults.insertAdjacentElement("afterend", panel);
 
   const grid = byId("plannerLiveMatchGrid");

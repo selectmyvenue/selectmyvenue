@@ -42,3 +42,13 @@ html.smv-installed body #smvSiteHeader #mainNav a[data-smv-install] { display: n
   #home #smvTopVenueFinder { padding-inline: 8px; column-gap: 7px; }
   #home #smvTopVenueFinder :is(select,input,button) { font-size: clamp(.75rem,3.72vw,.89rem); padding-inline: 2px; }
 }
+/* Avoid a flash of web-only offers before the shared components finish building. */
+html.smv-customer body :is(.smv-search-owner,.smv-owner-cta,.smv-owner-showcase,.smv-enquiry-offer,.smv-launch-offer),
+html.smv-customer body #smvSiteHeader a[href*="list-your-venue.html"],
+html.smv-customer body a:is([href*="//partner.selectmyvenue.com"],[href*="//crm.selectmyvenue.com"],[href*="list-your-venue.html"]) { display: none !important }
+html.smv-customer body #enquiry .smv-enquiry-offer-grid { grid-template-columns: minmax(0,1fr) !important; max-width: 920px; }
+html.smv-customer body .smv-home-launch-inner { justify-content: center !important; grid-template-columns: 1fr !important }
+@media (display-mode: standalone) {
+  html body :is(.smv-search-owner,.smv-owner-cta,.smv-owner-showcase,.smv-enquiry-offer,.smv-launch-offer),
+  html body a:is([href*="//partner.selectmyvenue.com"],[href*="//crm.selectmyvenue.com"],[href*="list-your-venue.html"]) { display: none !important }
+}

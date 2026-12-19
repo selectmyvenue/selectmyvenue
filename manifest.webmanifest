@@ -4,7 +4,7 @@
   "short_name": "Select My Venue",
   "description": "Discover venues, plan with the AI Assistant and compare your shortlist in Delhi NCR.",
   "lang": "en-IN",
-  "start_url": "/",
+  "start_url": "/?smv_app=customer",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fffaf1",

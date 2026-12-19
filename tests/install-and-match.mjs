@@ -18,7 +18,7 @@ export async function testApp(browser, base) {
     await page.goto(base+'/app/');
     assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'),'/manifest.webmanifest');
     const manifest = await (await page.request.get(base+'/manifest.webmanifest')).json();
-    assert.equal(manifest.start_url,'/');
+    assert.equal(manifest.start_url,'/?smv_app=customer');
     assert.equal(manifest.display,'standalone');
     for (const icon of manifest.icons) assert.ok((await page.request.get(base+icon.src)).ok());
     assert.ok(await page.locator('#android-steps').evaluate(node=>node.open));
@@ -33,6 +33,8 @@ export async function testApp(browser, base) {
     assert.ok(await page.evaluate(()=>window.wasPrompted));
     assert.match(await page.getByRole('status').innerText(),/cancelled/);
     await page.getByText('Try Smart Match').click();
+    await page.locator('#match-form').waitFor();
+    assert.equal(await page.locator('#mainNav a[href*="list-your-venue"]').count(),0);
     await page.locator('#match-query').fill('GGN mein shaadi 150 log 1.5k per plate 9876543210');
     await page.locator('#match-form [type=submit]').click();
     assert.equal(await page.locator('.pick').count(),3);
@@ -52,6 +54,19 @@ export async function testApp(browser, base) {
     await page.locator('#match-form [type=submit]').click();
     assert.equal(await page.locator('.pick').count(),0);
     assert.ok(await page.locator('#ai-compare').isHidden());
+    await page.goto(base+manifest.start_url);
+    const checkCustomerOnly = async () => {
+      await page.waitForSelector('html.smv-customer');
+      assert.equal(await page.locator('a[href*="partner.selectmyvenue"], a[href*="crm.selectmyvenue"], a[href*="list-your-venue"], .smv-owner-showcase, .smv-search-owner, .smv-enquiry-offer').count(),0);
+      assert.doesNotMatch(await page.locator('body').innerText(),/Partner Login|Master CRM|Partner CRM|List Your Venue/i);
+    };
+    await checkCustomerOnly();
+    assert.equal(await page.locator('#customerEnquiryForm').count(),1);
+    await page.locator('#menuToggle').click();
+    await page.locator('#mainNav a[href="venues.html"]').click();
+    await page.waitForLoadState('load');
+    await checkCustomerOnly();
+    console.log('PASS customer-only navigation and preserved enquiry form');
     console.log('PASS app install entry, guest and price matching, public listing gates, saved venues and opt-in AI comparison');
   } finally { await page.close(); }
 }

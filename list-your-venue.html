@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/app/entry.css">
-  <script src="/app/install.js" defer></script>
-  <meta name="theme-color" content="#092d26">
-  <meta name="apple-mobile-web-app-title" content="Select My Venue">
+  <script>
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true ||
+        new URLSearchParams(location.search).get('smv_app') === 'customer') {
+      location.replace('/?smv_app=customer');
+    }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>List Your Venue | Select My Venue</title>

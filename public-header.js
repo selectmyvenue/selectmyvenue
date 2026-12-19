@@ -35,6 +35,13 @@ function rebuildHeader(){
   if(!existing)return;
   var wrap=document.createElement("div");
   wrap.innerHTML=HEADER_HTML;
+  if (document.documentElement.classList.contains("smv-customer")) {
+    wrap.querySelector('a[href="list-your-venue.html"]')?.remove();
+    wrap.querySelector('a[href="/smart-match.html"]')?.removeAttribute("data-smv-extra");
+  }
+  if (location.pathname === "/list-your-venue.html") {
+    wrap.querySelectorAll("[data-smv-extra]").forEach(link => link.remove());
+  }
   existing.replaceWith(wrap.firstElementChild);
 }
 
@@ -49,6 +56,8 @@ function markActive() {
     href = new URLSearchParams(location.search).get("view") === "shortlist" ? "venues.html?view=shortlist" : "venues.html";
   } else if (path === "delhi-ncr-venues.html" || path.startsWith("venues-in-")) {
     href = "delhi-ncr-venues.html";
+  } else if (path === "smart-match.html") {
+    href = "/smart-match.html";
   } else if (path === "list-your-venue.html") {
     href = path;
   }
@@ -142,6 +151,7 @@ function loadAIAssistant(){
   document.body.appendChild(script);
 }
 function installEntry(){
+  if (location.pathname === "/list-your-venue.html") return;
   if (document.querySelector('script[src="/app/install.js"]')) return;
   const manifest = document.createElement("link");
   manifest.rel = "manifest";
