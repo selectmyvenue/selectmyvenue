@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app/entry.css">
+  <script src="/app/install.js" defer></script>
+  <meta name="theme-color" content="#092d26">
+  <meta name="apple-mobile-web-app-title" content="Select My Venue">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18435642634"></script>
   <script>
@@ -197,7 +202,7 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
       else loadRoomCount();
     })();
   </script>
-  <script src="public-header.js?v=20261211-logo-fit"></script>
+  <script src="public-header.js?v=20261220-app"></script>
   <script src="venue-decision-panel.js?v=20260922-stable-3"></script>
   <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>

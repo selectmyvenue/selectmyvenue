@@ -1,0 +1,58 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #103e31; background: #fffbf3; font: 16px/1.55 system-ui,sans-serif; --side: max(6vw, (100% - 1160px) / 2); }
+a { color: inherit; text-underline-offset: 4px }
+a:focus-visible,button:focus-visible,summary:focus-visible { outline: 3px solid #d29e42; outline-offset: 4px; }
+header,footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px var(--side); background: #092d26; color: #fff6dd; font-size: .88rem; font-weight: 600; }
+header a,footer a,.actions a { text-decoration: none }
+header img { mix-blend-mode: screen; display: block; width: min(48vw,285px); height: auto }
+footer { padding-block: 24px; flex-wrap: wrap; }
+.launch { color: #fffaf0; padding: clamp(52px,5.5vw,92px) var(--side);
+  background: linear-gradient(90deg,#051f1bee 5%,#081f1ace 36%,#102b1c0d 85%), url(/assets/hero/garden-celebration-dusk.webp) 60% 62%/cover; }
+.copy { max-width: 620px }
+.eyebrow { color: #ffdc95; font-size: .74rem; font-weight: 700; letter-spacing: .16em }
+h1,h2,h3,p { margin: 0 }
+h1,h2,h3 { font: 500 clamp(2.9rem,5.5vw,5.2rem)/1 Georgia,'Times New Roman',serif; letter-spacing: -.045em; }
+h1 { margin: 18px 0 20px; text-wrap: balance }
+h1 em { color: #ffe2a4 }
+.copy p { max-width: 48ch; font-size: clamp(1rem,1.35vw,1.13rem); text-wrap: pretty; }
+.actions { display: flex; gap: 14px 24px; flex-wrap: wrap; align-items: center; margin-top: 28px; font-size: .94rem; font-weight: 650 }
+.actions a { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.actions .primary { padding: 14px 22px; min-height: 52px; justify-content: center; border-radius: 10px; color: #0b392d; background: linear-gradient(110deg,#ffecbf,#edc478); box-shadow: 0 8px 26px #0002 }
+.actions .primary:hover { background: #fff1ca }
+.primary svg { width: 20px; height: 20px }
+.copy .note { margin-top: 12px; color: #f7f3e6; font-size: .85rem; max-width: none }
+.guide { display: grid; grid-template-columns: 1.65fr 1fr; gap: 7vw; align-items: start; padding: clamp(35px,4vw,70px) var(--side) }
+.guide .eyebrow { color: #876122 }
+h2 { font-size: clamp(2rem,3.3vw,3rem); margin: 10px 0 22px }
+details { border-bottom: 1px solid #dedfd2 }
+details:first-of-type { border-top: 1px solid #dedfd2 }
+summary { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; cursor: pointer; font-weight: 650; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: '+'; font: 1.5rem/1 system-ui }
+details[open] summary::after { content: '−' }
+details p, ol { margin: 0 0 20px; color: #3a554a; font-size: .96rem; }
+ol { padding-left: 1.35rem }
+li + li { margin-top: 10px }
+.small { font-size: .87rem; color: #53645e; margin-top: 22px }
+aside { border: 1px solid #dedccc; background: #f4efdf; border-radius: 18px; padding: 26px 15px; text-align: center }
+aside img { width: min(100%,164px); height: auto; border-radius: 8px }
+h3 { font-size: 1.75rem; margin: 12px 0 7px; letter-spacing: -.03em }
+aside p { font-size: .89rem }
+aside button { color: #fff9ea; font: inherit; font-size: .9rem; font-weight: 650; border: none; padding: 12px 20px; background: #124635; border-radius: 9px; cursor: pointer; margin-top: 16px }
+input { width: 100%; padding: .7rem; margin-top: .8rem; font-size: 1rem; }
+@media (max-width: 760px) {
+  body { --side: 5vw }
+  header { min-height: 60px }
+  header,footer { font-size: .77rem }
+  .launch { padding-top: clamp(95px,35vw,170px); padding-bottom: 26px;
+    background: linear-gradient(0deg,#082c24 25%,#07251dd9 50%,#07251d00 92%),url(/assets/hero/garden-celebration-mobile.webp) 50% top / 100% auto no-repeat,#092d26 }
+  .eyebrow { font-size: .68rem }
+  h1 { font-size: clamp(2.32rem,10.2vw,3.7rem); margin: 12px 0 14px }
+  .actions { margin-top: 20px; gap: 3px; justify-content: center }
+  .actions .primary { width: 100% }
+  .copy .note { margin-top: 1px; text-align: center; font-size: .8rem }
+  .guide { grid-template-columns: minmax(0,1fr); gap: 25px }
+  aside img,aside h3 { display: none }
+  aside { padding: 18px }
+  .guide:has(#desktop-steps[open]) aside img { display: inline }
+}

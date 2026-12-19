@@ -1,0 +1,44 @@
+#home .smv-app-line, #home .smv-match-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap;
+}
+#home .smv-app-line { margin: -6px 0 12px; }
+html body #home .smv-app-line .occasion-location { margin: 0 !important; }
+#home .smv-app-line a, #home .smv-match-line a[href="/smart-match.html"] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 16px; min-height: 42px; border-radius: 30px; text-decoration: none;
+  font: 680 .85rem/1.25 system-ui, sans-serif; color: #102e25 !important;
+  background: linear-gradient(115deg,#ffecbc,#ebc77f); box-shadow: 0 4px 18px #06201730;
+}
+#home .smv-app-line a:hover { background: #fff3cc; }
+#home .smv-match-line { justify-content: flex-start; margin-top: 16px; column-gap: 20px; }
+#home .smv-match-line .occasion-assistance { margin: 0; }
+#home .smv-match-line a[href="/smart-match.html"] {
+  border: 1px solid #f3da9a9e; color: #ffebbb !important; background: #07291fb3;
+}
+#home .smv-match-line a[href="/smart-match.html"]:hover { background: #0c4939; }
+#home .smv-match-line svg, #home .smv-app-line svg { width: 17px; height: 17px; flex-shrink: 0; }
+@media (max-width: 550px) {
+  #home .smv-match-line .smv-shortlist-detail { display: none }
+  #home .smv-app-line { margin: -12px 0 9px; }
+  #home .smv-app-line a, #home .smv-match-line a[href="/smart-match.html"] { padding: 0 12px; font-size: .81rem; }
+  #home .smv-match-line { column-gap: 14px; margin-top: 13px; }
+  #home .smv-match-line .occasion-assistance { font-size: .81rem; }
+  #home .smv-app-line .occasion-location { font-size: .65rem !important; }
+}
+@media (max-width: 380px) {
+  #home .smv-app-line .occasion-location { letter-spacing: .05em; }
+  #home .smv-app-line a { font-size: .76rem; padding-inline: 9px; }
+}
+html.smv-installed body #home .smv-app-line [data-smv-install],
+html.smv-installed body #smvSiteHeader #mainNav a[data-smv-install] { display: none !important; }
+@media (display-mode: standalone) {
+  html body #home .smv-app-line [data-smv-install], html body #smvSiteHeader #mainNav a[data-smv-install] { display: none !important; }
+}
+@media (min-width: 1200px) {
+  html body #smvSiteHeader #mainNav a[data-smv-extra] { display: none !important; }
+}
+@media (max-width: 380px) {
+  html body #home .occasion-intro h1 { font-size: 12.1vw !important; }
+  #home #smvTopVenueFinder { padding-inline: 8px; column-gap: 7px; }
+  #home #smvTopVenueFinder :is(select,input,button) { font-size: clamp(.75rem,3.72vw,.89rem); padding-inline: 2px; }
+}

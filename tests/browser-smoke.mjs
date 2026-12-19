@@ -1,3 +1,4 @@
+import { testApp } from "./install-and-match.mjs";
 import { chromium, devices } from 'playwright';
 import assert from 'node:assert/strict';
 const base = (process.env.SMV_SITE_BASE_URL || 'https://selectmyvenue.com').replace(/\/$/, '');
@@ -235,6 +236,8 @@ async function testShareableDirectorySearch() {
     { id: "afa8411a-426d-43a3-b15b-1953bc612543", venue_name: "City fixture", city: "Delhi", area: "Lajpat Nagar", event_types: ["Birthday"] },
   ];
   try {
+    // The directory also preloads this RPC before the SDK runs. Keep both paths on the same fixture.
+    await page.route('**/rest/v1/rpc/smv_public_venues*', route => route.fulfill({json: venues}));
     await page.route("**/npm/@supabase/supabase-js@2*", route => route.fulfill({
       contentType: "text/javascript",
       body: `window.supabase = { createClient: () => ({ rpc: async () => ({ data: ${JSON.stringify(venues)}, error: null }) }) };`,
@@ -274,6 +277,8 @@ async function testVenueDecisions() {
     const page = await browser.newPage({viewport:{width,height:860}});
     const calls = [];
     try {
+      await page.route('**/rest/v1/rpc/smv_public_venues*', route =>
+        route.fulfill({json: new URL(page.url()).pathname === '/' ? homeListings : listings}));
       await page.route('**/npm/@supabase/supabase-js@2*', route => route.fulfill({
         contentType:'text/javascript',body:`window.supabase = {createClient: () => ({
           rpc: async () => ({data:location.pathname === '/' ? ${JSON.stringify(homeListings)} : ${JSON.stringify(listings)},error:null}),
@@ -347,7 +352,15 @@ async function testVenueDecisions() {
       await page.locator('.venue-card').first().waitFor();
       assert.equal(await page.locator('.venue-card').count(),1);
       await page.locator('.smv-result-bar .smv-clear').click();
-      assert.equal(await page.locator('.venue-card').count(),2);
+      // Clearing returns to All locations, including Noida. The homepage keeps its focus cities.
+      const expectAllLocations = async () => {
+        assert.equal(await page.locator('#smvBrowseCity').inputValue(), '');
+        assert.equal(await page.locator('#venueGrid .venue-card').count(), listings.length);
+        for (const v of listings) {
+          assert.equal(await page.locator('#venueGrid .venue-card').filter({hasText:v.venue_name}).count(),1);
+        }
+      };
+      await expectAllLocations();
       await page.locator('#smvBrowseCity').selectOption('Noida');
       assert.match(await page.locator('#venueGrid').innerText(),/Noida fixture/);
       await page.locator('[data-shortlist]').click();
@@ -375,8 +388,10 @@ async function testVenueDecisions() {
       await page.waitForFunction(()=>document.querySelector('#smvFinalAIConversation')?.innerText.includes('final pricing'));
       assert.equal(calls.at(-1).context.currentVenue.name,'Garden fixture');
       await page.goto(base + '/venue.html?id=' + listings[1].id);
-      await page.locator('#estimate-guests').fill('80');
-      assert.match(await page.locator('#estimate-total').innerText(), /quote/);
+      await page.locator('#venueProfile').waitFor();
+      assert.equal(await page.locator('#venueProfileName').innerText(), 'Hotel fixture');
+      assert(await page.locator('#venue-estimate').isHidden(), 'A profile without published prices must hide the estimator');
+      assert(await page.locator('a[href="#venue-estimate"]').isHidden(), 'Hide the empty estimate tab too');
       const callLink = page.locator('#smvSiteHeader .header-contact');
       assert(await callLink.isVisible());
       assert.equal(await callLink.getAttribute('href'), 'tel:+918368322256');
@@ -396,7 +411,7 @@ async function testVenueDecisions() {
       assert(await page.getByRole('heading', {name:'Your shortlist is empty'}).isVisible());
       await page.locator('.smv-empty a').click();
       await page.waitForSelector('#venueGrid .venue-card');
-      assert.equal(await page.locator('#venueGrid .venue-card').count(), 2);
+      await expectAllLocations();
       console.log('PASS venue decisions at '+width+'px: regional inventory, shortlist, keyboard comparison, AI context and estimates');
     } finally { await page.close(); }
   }
@@ -430,6 +445,7 @@ async function testMobileMenuOptionNavigation() {
 }
 
 try {
+  await testApp(browser,base);
   await testQuickEnquiryMock();
   await testShareableDirectorySearch();
   await testVenueDecisions();
@@ -474,6 +490,9 @@ try {
         await page.locator('body').waitFor({ state: 'visible' });
         assert((await page.title()).trim().length > 0, `missing document title at ${path}`);
         if (path === '/') {
+          const installLink = page.locator('#home [data-smv-install]');
+          assert.ok(await installLink.isVisible());
+          assert.equal(await installLink.getAttribute('href'), '/app/');
           assert.equal(await page.locator('#customerEnquiryForm').count(), 1, 'homepage should keep one main enquiry form');
           assert.equal(await page.locator('#smvHomepageSearchForm').count(), 1, 'homepage should show the restored short venue search form');
           assert.equal(await page.locator('#smvHeroFinder').count(), 0, 'homepage should not render a competing legacy hero search form');

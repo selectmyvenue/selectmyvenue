@@ -8,6 +8,8 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
       <a href="venues.html">Browse Venues</a>
       <a href="delhi-ncr-venues.html">Delhi NCR</a>
       <a href="/#aiPlanner">AI Planner</a>
+      <a href="/smart-match.html" data-smv-extra>Smart Match</a>
+      <a href="/app/" data-smv-extra data-smv-install>Download App</a>
       <a href="/#how">How It Works</a>
       <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
       <a href="list-your-venue.html"><small class="listing-note">FREE</small> List Your Venue</a>
@@ -129,17 +131,31 @@ function initMenu(){
 
 function loadAIAssistant(){
   var path=(location.pathname.split("/").pop()||"index.html").toLowerCase();
-  var isDiscoveryPage=path==="index.html"||path==="venues.html"||path==="venue.html"||path==="delhi-ncr-venues.html"||/(^|-)venues?-/i.test(path);
+  var isDiscoveryPage=path==="index.html"||path==="venues.html"||path==="venue.html"||path==="smart-match.html"||path==="delhi-ncr-venues.html"||/(^|-)venues?-/i.test(path);
   if(!isDiscoveryPage||window.__SMV_FINAL_REAL_AI_INITIALIZED||document.querySelector("script[data-smv-ai-assistant]"))return;
   var css=document.getElementById("smvAIAssistantCss");
   if(!css){css=document.createElement("link");css.id="smvAIAssistantCss";css.rel="stylesheet";css.href="smv-ai-assistant.css?v=20261115-context-discovery-1";document.head.appendChild(css);}
   var script=document.createElement("script");
-  script.src="smv-ai-assistant.js?v=20261210-venue-advisor-2";
+  script.src="smv-ai-assistant.js?v=20261220-match";
   script.async=false;
   script.setAttribute("data-smv-ai-assistant","1");
   document.body.appendChild(script);
 }
+function installEntry(){
+  if (document.querySelector('script[src="/app/install.js"]')) return;
+  const manifest = document.createElement("link");
+  manifest.rel = "manifest";
+  manifest.href = "/manifest.webmanifest";
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "/app/entry.css";
+  const loader = document.createElement("script");
+  loader.src = "/app/install.js";
+  document.head.append(manifest, style, loader);
+}
+
 function init(){
+  installEntry();
   ensureStyle(); rebuildHeader(); markActive(); initMenu(); loadAIAssistant(); syncSavedCount();
   document.addEventListener("click", toggleSavedVenue);
   window.addEventListener("hashchange", markActive);
