@@ -489,10 +489,18 @@ try {
         assert(response && response.status() < 400, `HTTP status for ${path}: ${response?.status()}`);
         await page.locator('body').waitFor({ state: 'visible' });
         assert((await page.title()).trim().length > 0, `missing document title at ${path}`);
-        if (path === '/') {
-          const installLink = page.locator('#home [data-smv-install]');
-          assert.ok(await installLink.isVisible());
+        if (path !== '/list-your-venue.html') {
+          const installLink = page.locator('main [data-smv-install]').first();
+          await installLink.waitFor({state:'visible', timeout:10000});
           assert.equal(await installLink.getAttribute('href'), '/app/');
+          assert.equal(await page.locator('footer [data-smv-install]').getAttribute('href'), '/app/');
+          assert.ok(await installLink.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return box.y >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth &&
+              el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          }), 'Download App should be in view and tappable on ' + path);
+        }
+        if (path === '/') {
           assert.equal(await page.locator('#customerEnquiryForm').count(), 1, 'homepage should keep one main enquiry form');
           assert.equal(await page.locator('#smvHomepageSearchForm').count(), 1, 'homepage should show the restored short venue search form');
           assert.equal(await page.locator('#smvHeroFinder').count(), 0, 'homepage should not render a competing legacy hero search form');

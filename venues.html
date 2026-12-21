@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/app/entry.css">
+  <link rel="stylesheet" href="/app/entry.css?v=20261221-links">
   <script src="/app/install.js" defer></script>
   <meta name="theme-color" content="#092d26">
   <meta name="apple-mobile-web-app-title" content="Select My Venue">
@@ -273,7 +273,10 @@ html body main.venue-directory-main #venueGrid .venue-card .venue-card-body h2 a
 </header>
   <main class="page-main venue-directory-main">
     <section class="page-hero venue-directory-hero" id="directory-intro">
-      <p class="occasion-location">All locations</p>
+      <div class="smv-install-row">
+        <p class="occasion-location">All locations</p>
+        <a href="/app/" data-smv-install>Download App</a>
+      </div>
       <h1>Browse venues</h1>
       <p>Explore our AI Venue Discovery Platform and filter by area, guest capacity and price per person.</p>
     </section>
@@ -329,7 +332,7 @@ html body main.venue-directory-main #venueGrid .venue-card .venue-card-body h2 a
   </script>
 
   <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
-  <script src="public-header.js?v=20261220-app"></script>
+  <script src="public-header.js?v=20261221-links"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
 </body>
 </html>

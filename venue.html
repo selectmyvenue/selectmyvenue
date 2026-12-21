@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/app/entry.css">
+  <link rel="stylesheet" href="/app/entry.css?v=20261221-links">
   <script src="/app/install.js" defer></script>
   <meta name="theme-color" content="#092d26">
   <meta name="apple-mobile-web-app-title" content="Select My Venue">
@@ -96,7 +96,10 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
   </div>
 </header>
   <main class="page-main venue-profile-main">
-    <div class="breadcrumbs venue-breadcrumbs"><a href="/">Home</a><span>›</span><a href="venues.html">Verified Venues</a><span>›</span><span id="venueBreadcrumb">Venue Profile</span></div>
+    <div class="smv-install-row">
+      <div class="breadcrumbs venue-breadcrumbs"><a href="/">Home</a><span>›</span><a href="venues.html">Verified Venues</a><span>›</span><span id="venueBreadcrumb">Venue Profile</span></div>
+      <a href="/app/" data-smv-install>Download App</a>
+    </div>
     <div id="venueProfileLoading" class="state-card venue-white-state"><h2>Preparing this venue…</h2><p>Loading photos, venue highlights and pricing information.</p></div>
     <div id="venueProfileError" class="state-card venue-white-state" hidden><h2>Venue profile unavailable</h2><p>This venue may be private, inactive or no longer publicly listed.</p><p style="margin-top:18px"><a class="button button-primary" href="venues.html">Browse Verified Venues</a></p></div>
     <article id="venueProfile" hidden>
@@ -202,7 +205,7 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
       else loadRoomCount();
     })();
   </script>
-  <script src="public-header.js?v=20261220-app"></script>
+  <script src="public-header.js?v=20261221-links"></script>
   <script src="venue-decision-panel.js?v=20260922-stable-3"></script>
   <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
