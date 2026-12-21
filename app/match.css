@@ -1,0 +1,81 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #163c32; background: #fffbf3; font: 16px/1.5 system-ui,sans-serif; }
+#match { --edge: max(5vw, (100% - 1150px) / 2); padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+#match [hidden], html.smv-installed #match a[data-smv-install] {display:none!important}
+#match a { color: inherit; text-underline-offset: 4px }
+#match :is(button,input,textarea,select) { font-family: inherit; font-size: 1rem; color: inherit; }
+#match :is(button,summary) { cursor: pointer; font-weight: 650 }
+#match button { padding: 6px 12px; min-height: 42px; border-radius: 9px; border: 1px solid #d7dccd; background: #fff; font-size: .9rem; }
+#match button:hover { border-color: #155542; background-color: #edf7f1 }
+#match :is(a,button,input,textarea,select,summary):focus-visible { outline: 3px solid #b2823f; outline-offset: 3px }
+#match :is(h1,h2,h3,p) { margin: 0 }
+#match :is(h1,h2,h3) { font: 500 2.7rem/1.04 Georgia,serif; letter-spacing: -.04em }
+#match .match-hero { padding: clamp(34px,5vw,80px) var(--edge); display: grid; grid-template-columns: minmax(0,1fr) minmax(400px,1fr); align-items: center; gap: 6vw;
+  background: linear-gradient(90deg,#03281fe8,#0e3021ab 48%,#18372d18),url(/assets/hero/garden-celebration-dusk.webp) 68% 62%/cover; }
+.match-intro { color: #fffaf3; max-width: 510px }
+.match-kicker { font-size: .73rem; letter-spacing: .18em; font-weight: 740; color: #826232 }
+.match-intro .match-kicker { color: #ffdf9b }
+#match h1 { font-size: clamp(3rem,5.7vw,5.3rem); margin: 18px 0 22px; text-wrap: balance }
+#match h1 em { color: #ffdfa2; display: block }
+.match-intro p { max-width: 40ch; font-size: 1.06rem }
+#match-form { padding: clamp(18px,2.1vw,34px); background: #fffdf6; border: 1px solid #fff9e5; border-radius: 20px; box-shadow: 0 18px 55px #011b133b; }
+#match label { font-size: .89rem; font-weight: 650; display: block }
+#match :is(textarea,select,input:not([type=checkbox])) { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 10px; margin-top: 6px; border-radius: 9px; border: 1px solid #c4cfc3; background: #fff; line-height: 1.5; }
+#match textarea { resize: vertical; min-height: 84px; padding: 13px; }
+.examples, .form-actions, .match-links, .pick-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.examples { margin-block: 12px; gap: 6px }
+#match .examples button { padding: 6px 9px; min-height: 35px; background: #eef3e9; border-radius: 28px; font-size: .76rem; font-weight: 600 }
+#match summary { font-size: .87rem; padding: 10px 0; border-top: 1px solid #d8dfd4 }
+#match .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 6px 0 16px }
+#match .fields label { font-size: .8rem }
+#match .checks { display: flex; flex-wrap: wrap; align-items: center; align-content: end; gap: 4px }
+#match .checks label { display: flex; align-items: center; min-height: 32px; gap: 4px }
+#match input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #184c3d }
+#match #match-help,#match #directory-status,#match #explanation, #match #advice-message { font-size: .85rem; color: #475e53; line-height: 1.55 }
+.form-actions { margin-top: 14px }
+#match button.match-button, #match #more-venues { padding: 12px 17px; color: #fffbee; background: #124b3c; border-color: #124b3c; min-height: 48px; }
+#match button.match-button:hover, #match #more-venues:hover { background: #0a3429 }
+#match .form-actions .match-button { flex: 1; font-size: 1rem }
+#match .form-actions .match-button:disabled { opacity: .6; cursor: progress }
+#match .form-actions [type=reset] { min-height: 48px }
+#match #directory-status:not(:empty),#match #retry { margin-top: 12px }
+#matches { padding: 42px var(--edge) 0; scroll-margin-top: 86px; outline: none }
+.result-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px }
+#match h2 { margin: 10px 0; font-size: clamp(2.2rem,4vw,3rem) }
+#used-filters { font-size: .91rem; font-weight: 600; color: #205846 }
+#picks { margin: 24px 0; display: grid; gap: 22px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.pick { display: flex; flex-direction: column; background: white; overflow: hidden; border-radius: 16px; border: 1px solid #e1e2d6; box-shadow: 0 8px 18px #18392f09 }
+.visual { position: relative; background: #e4e8dd; }
+.photo { display: grid; min-height: 70px; place-items: center; font-size: .8rem }
+.photo img { width: 100%; height: auto; aspect-ratio: 1.82; object-fit: cover }
+.kind { position: absolute; left: 12px; top: 12px; color: white; background: #093c32e8; padding: 6px 12px; font-size: .77rem; border-radius: 25px; pointer-events: none }
+.kind:empty, #match .pick p:empty { display: none }
+#match button.save { position: absolute; right: 12px; top: 10px; border-radius: 100%; width: 44px; height: 44px; background: #fff; padding: 0; font-size: 1.55rem; line-height: 1; border: 0; }
+#match button.save[aria-pressed=true] { color: #b64132 }
+.info { display: flex; flex-direction: column; height: 100%; padding: 18px; font-size: .87rem; gap: 9px; overflow-wrap: anywhere }
+.locality { color: #526559; font-size: .82rem }
+#match h3 { font-size: 1.7rem; line-height: 1.15; letter-spacing: -.025em }
+#match h3 a { text-decoration: none }
+#match h3 a:hover { text-decoration: underline }
+.capacity { font-weight: 650 }
+.estimate { color: #164b39; background: #f1f5e9; padding: 9px; border-radius: 7px }
+.why { color: #386752 }
+.confirm { color: #81531a }
+.pick-links { justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 8px; font-size: .84rem; font-weight: 620 }
+#match .pick-links a:last-child { text-decoration: none; background:#f7e3b6; padding: 11px 13px; border-radius: 7px }
+.match-links { margin: 0 var(--edge); padding: 28px 0; gap: 18px 26px; font-size: .9rem; font-weight: 600 }
+#match #match-assistant:empty { display: none }
+#match #smvFinalAIButton { position: static; color: #fff; background: #0c493c; border-radius: 28px; font-size: .86rem; padding: 5px 14px 5px 6px; min-height: 46px; box-shadow: 0 4px 10px #092c221a }
+body:has(#match) .smv-final-ai-panel { bottom: calc(16px + env(safe-area-inset-bottom)) !important; max-height: calc(100dvh - 100px); }
+@media(max-width: 1000px) { #picks { grid-template-columns: repeat(2,minmax(0,1fr)) } }
+@media(max-width: 780px) {
+  #match { --edge: max(4.5vw, (100% - 520px) / 2); }
+  #match .match-hero { display: block; padding: 34px var(--edge) 0; background: linear-gradient(0deg,#fffbf3 0 3%,transparent 3%),linear-gradient(90deg,#04281ff5 0%,#082319a6 78%),url(/assets/hero/garden-celebration-mobile.webp) center top / cover }
+  #match h1 { font-size: clamp(2.2rem,9.3vw,3.2rem); margin: 10px 0 12px }
+  #match h1 em { display: inline }
+  #match .match-intro p { font-size: .94rem; margin-bottom: 22px }
+  #match-form { padding: 17px; border-radius: 15px; box-shadow: 0 7px 22px #041f1421 }
+  #picks { grid-template-columns: minmax(0,1fr) }
+  #matches { scroll-margin-top: 60px; padding-top: 32px }
+  .match-links { font-size: .83rem; gap: 16px }
+}

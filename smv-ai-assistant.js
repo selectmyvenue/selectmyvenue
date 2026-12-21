@@ -1206,11 +1206,19 @@
      ======================================================= */
 
   function attachEvents() {
+    const slot = document.getElementById("match-assistant");
+    if (slot && button) slot.appendChild(button);
     document.documentElement.dataset.venueAdvisorReady = "true";
+    document.addEventListener("smv:match-reset", () => { comparisonVenues = []; });
     document.addEventListener("smv:comparison-advice", event => {
       openAssistant(true);
       if (input.disabled) return;
       comparisonVenues = event.detail.slice(0, 3);
+      if (slot) {
+        const venues = comparisonVenues.map(v => v.name.slice(0, 76)).join(", ");
+        sendMessage("Compare " + venues + " for my event. Use only the supplied venue facts and filters. In under 120 words give one short bullet per venue, recommend a fit and say what I should confirm. No tables.");
+        return;
+      }
       const labels = comparisonVenues.map(v => v.name.slice(0, 75) + " (" + v.capacity + ", " + v.price + ")");
       sendMessage("Compare " + labels.join(" and ") + ". Use the published details, explain trade-offs and tell me what I should confirm directly.");
     });

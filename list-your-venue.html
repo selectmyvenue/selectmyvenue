@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true ||
+        new URLSearchParams(location.search).get('smv_app') === 'customer') {
+      location.replace('/?smv_app=customer');
+    }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>List Your Venue | Select My Venue</title>
@@ -372,7 +378,7 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
   });
 })();
 </script>
-<script src="public-header.js?v=20261211-logo-fit"></script>
+<script src="public-header.js?v=20261220-app"></script>
 <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
 <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
 </body>

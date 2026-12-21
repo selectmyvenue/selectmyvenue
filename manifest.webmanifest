@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Select My Venue",
+  "short_name": "Select My Venue",
+  "description": "Discover venues, plan with the AI Assistant and compare your shortlist in Delhi NCR.",
+  "lang": "en-IN",
+  "start_url": "/?smv_app=customer",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffaf1",
+  "theme_color": "#092d26",
+  "categories": ["lifestyle", "business"],
+  "icons": [
+    { "src": "/app/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/favicon.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/app/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Smart Match", "url": "/smart-match.html" },
+    { "name": "My shortlist", "url": "/venues.html?view=shortlist" },
+    { "name": "Browse venues", "url": "/venues.html" },
+    { "name": "AI Planner", "url": "/#aiPlanner" }
+  ]
+}

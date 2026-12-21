@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092d26">
+  <meta name="apple-mobile-web-app-title" content="Select My Venue">
+  <title>Smart Match · Find venues by guest count and price | Select My Venue</title>
+  <meta name="description" content="Describe your wedding, birthday or corporate event in Delhi NCR. Match by area, guest count and per-person budget, then compare venues with the AI Assistant.">
+  <link rel="canonical" href="https://selectmyvenue.com/smart-match.html">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app/entry.css">
+  <link rel="stylesheet" href="/app/match.css">
+  <script defer src="/app/install.js"></script>
+  <script defer src="/public-header.js?v=20261220-app"></script>
+  <script type="module" src="/app/match.js"></script>
+</head>
+<body>
+  <header class="site-header"><a href="/">Select My Venue</a></header>
+  <main id="match">
+    <section class="match-hero">
+      <div class="match-intro">
+        <div class="match-kicker"><span aria-hidden="true">✦</span> SMART MATCH</div>
+        <h1>Tell us about <em>your event.</em></h1>
+        <p>Start with an area, guest count or price per plate. Compare your top picks with the AI Assistant.</p>
+      </div>
+      <form id="match-form" autocomplete="off">
+        <label for="match-query">Describe it in English or Hinglish</label>
+        <textarea rows="2" id="match-query" maxlength="240" placeholder="Gurgaon mein wedding, 150 guests, ₹1,500 per plate" aria-describedby="match-help"></textarea>
+        <div class="examples" aria-label="Try an example">
+          <button type="button" data-try="Gurgaon mein wedding, 150 guests, ₹1,500 per plate">Gurgaon wedding</button>
+          <button type="button" data-try="Delhi birthday for 70 guests under ₹1,200">Delhi birthday</button>
+          <button type="button" data-try="Gurugram corporate event for 80 people with parking">Office party</button>
+        </div>
+        <details id="adjust">
+          <summary>Review &amp; edit filters</summary>
+          <div class="fields">
+            <label>City<select id="city"></select></label>
+            <label>Locality<select id="area"></select></label>
+            <label>Occasion<select id="event"></select></label>
+            <label>Venue type<select id="type"></select></label>
+            <label>Guests<input type="number" id="group-size" min="1" max="99999" inputmode="numeric" placeholder="Any"></label>
+            <label>Max ₹ per person<input type="number" id="per-head" min="1" max="99999" inputmode="numeric" placeholder="Any"></label>
+            <label>Menu<select id="food"></select></label>
+            <div class="checks">
+              <label><input type="checkbox" id="rooms"> Rooms</label>
+              <label><input type="checkbox" id="parking"> Parking</label>
+            </div>
+          </div>
+        </details>
+        <p id="match-help">We use the filters shown here. No phone number required.</p>
+        <div class="form-actions">
+          <button type="submit" class="match-button" disabled>Find matches <span aria-hidden="true">→</span></button>
+          <button type="reset">Clear</button>
+        </div>
+        <p role="status" id="directory-status">Loading published venues…</p>
+        <button type="button" id="retry" hidden>Try again</button>
+        <noscript>Enable JavaScript for matching or <a href="tel:+918368322256">call our team</a>.</noscript>
+      </form>
+    </section>
+    <section id="matches" aria-labelledby="result-title" tabindex="-1" hidden>
+      <div class="result-head">
+        <div>
+          <div class="match-kicker">YOUR MATCHES</div>
+          <h2 id="result-title"></h2>
+          <p id="used-filters"></p>
+        </div>
+        <button type="button" class="match-button" id="ai-compare" hidden></button>
+      </div>
+      <p id="explanation"></p>
+      <p id="advice-message" role="status"></p>
+      <div id="picks"></div>
+      <button type="button" id="more-venues" hidden>Show more venues</button>
+    </section>
+    <div class="match-links">
+      <div id="match-assistant"></div>
+      <a href="/venues.html?view=shortlist">My shortlist</a>
+      <a href="/venues.html">Browse all venues</a>
+      <a href="/#enquiry">Request a callback</a>
+      <a href="/app/" data-smv-install>Download App</a>
+    </div>
+    <div id="advice-filters" hidden></div>
+  </main>
+  <template id="match-card">
+    <article class="pick">
+      <div class="visual">
+        <a class="photo" tabindex="-1" aria-hidden="true"><img alt="Venue photo" loading="lazy" width="600" height="330"></a>
+        <span class="kind"></span>
+        <button type="button" class="save" data-save-venue aria-pressed="false"><span data-heart aria-hidden="true">♡</span></button>
+      </div>
+      <div class="info">
+        <div class="locality"></div>
+        <h3><a></a></h3>
+        <p class="capacity"></p>
+        <p class="estimate"></p>
+        <p class="why"></p>
+        <p class="confirm"></p>
+        <div class="pick-links"><a>View profile</a><a>Check availability</a></div>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
