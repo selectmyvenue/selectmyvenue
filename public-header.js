@@ -41,6 +41,23 @@ function rebuildHeader(){
   }
   if (location.pathname === "/list-your-venue.html") {
     wrap.querySelectorAll("[data-smv-extra]").forEach(link => link.remove());
+  } else {
+    // Include generated city, event and guide pages without editing generated files.
+    const install = wrap.querySelector("[data-smv-install]");
+    function copyInstallLink() {
+      const link = install.cloneNode(true);
+      link.removeAttribute("data-smv-extra");
+      return link;
+    }
+    const crumbs = document.querySelector("main.search-landing-main > .breadcrumbs, main.organic-page > .crumb");
+    if (crumbs) {
+      const row = document.createElement("div");
+      row.className = "smv-install-row";
+      crumbs.before(row);
+      row.append(crumbs, copyInstallLink());
+    }
+    const footer = document.querySelector("footer.page-footer");
+    if (footer && !footer.querySelector("[data-smv-install]")) footer.appendChild(copyInstallLink());
   }
   existing.replaceWith(wrap.firstElementChild);
 }
@@ -158,7 +175,7 @@ function installEntry(){
   manifest.href = "/manifest.webmanifest";
   const style = document.createElement("link");
   style.rel = "stylesheet";
-  style.href = "/app/entry.css";
+  style.href = "/app/entry.css?v=20261221-links";
   const loader = document.createElement("script");
   loader.src = "/app/install.js";
   document.head.append(manifest, style, loader);

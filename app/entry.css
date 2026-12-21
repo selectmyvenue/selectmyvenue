@@ -29,9 +29,12 @@ html body #home .smv-app-line .occasion-location { margin: 0 !important; }
   #home .smv-app-line .occasion-location { letter-spacing: .05em; }
   #home .smv-app-line a { font-size: .76rem; padding-inline: 9px; }
 }
+html.smv-installed body main .smv-install-row [data-smv-install],
+html.smv-installed body footer a[data-smv-install],
 html.smv-installed body #home .smv-app-line [data-smv-install],
 html.smv-installed body #smvSiteHeader #mainNav a[data-smv-install] { display: none !important; }
 @media (display-mode: standalone) {
+  html body main .smv-install-row [data-smv-install], html body footer a[data-smv-install],
   html body #home .smv-app-line [data-smv-install], html body #smvSiteHeader #mainNav a[data-smv-install] { display: none !important; }
 }
 @media (min-width: 1200px) {
@@ -51,4 +54,44 @@ html.smv-customer body .smv-home-launch-inner { justify-content: center !importa
 @media (display-mode: standalone) {
   html body :is(.smv-search-owner,.smv-owner-cta,.smv-owner-showcase,.smv-enquiry-offer,.smv-launch-offer),
   html body a:is([href*="//partner.selectmyvenue.com"],[href*="//crm.selectmyvenue.com"],[href*="list-your-venue.html"]) { display: none !important }
+}
+
+/* Keep install within reach without covering the gallery, filters or enquiry controls. */
+.smv-install-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+html body main .smv-install-row > :is(.breadcrumbs, .crumb),
+html body.venue-profile-page .smv-install-row .venue-breadcrumbs,
+html body #directory-intro .smv-install-row .occasion-location { margin: 0 !important; min-width: 0; }
+html body main .smv-install-row > a[data-smv-install] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  min-height: 40px; padding: 0 15px; border-radius: 24px; white-space: nowrap;
+  font: 680 13px/1.2 system-ui, sans-serif !important; text-decoration: none !important;
+  color: #102e25 !important; background: linear-gradient(115deg,#ffecbc,#ebc77f);
+  box-shadow: inset 0 0 0 1px #be924854, 0 2px 8px #06201716;
+}
+html body main .smv-install-row > a[data-smv-install]:is(:hover,:focus-visible) {
+  background: #fff3cc; box-shadow: inset 0 0 0 1px #b0843a;
+}
+html body main .smv-install-row > a[data-smv-install]::before {
+  content: ""; width: 16px; height: 16px; background: url("download.svg") center/contain no-repeat;
+}
+html body main .smv-install-row > nav { overflow-wrap: anywhere; color: #cce1d9 !important; }
+html body main .smv-install-row > nav a { color: #ffe2a8 !important; }
+html body #smvSiteHeader #mainNav a[data-smv-install] { color: #ffe2a8 !important; }
+@media (max-width: 600px) {
+  .smv-install-row > nav.breadcrumbs { flex-wrap: wrap; gap: 4px; }
+  html body main .smv-install-row > a[data-smv-install] { font-size: 12px !important; padding-inline: 11px; gap: 4px; }
+  .smv-install-row .venue-breadcrumbs > span:nth-last-child(-n+2) { display: none; }
+  html body #directory-intro .smv-install-row .occasion-location { font-size: 10px !important; letter-spacing: .08em; }
+}
+@media (max-width: 359px) {
+  .smv-install-row .venue-breadcrumbs > :is(:first-child,:nth-child(2)) { display: none !important; }
+}
+@media (max-width: 767px) {
+  /* Match the landing pages' mobile enquiry position, clear of the new directory row and title. */
+  body:has(#directory-intro .smv-install-row) .smv-home-enquiry-edge:not(.smv-get-matched-open) {
+    top: calc(100% - 135px) !important; transform: translateY(-50%) !important;
+  }
 }

@@ -66,6 +66,13 @@ export async function testApp(browser, base) {
     await page.locator('#mainNav a[href="venues.html"]').click();
     await page.waitForLoadState('load');
     await checkCustomerOnly();
+    const install = page.locator('#directory-intro a[data-smv-install]');
+    await install.click();
+    await page.waitForURL(base+'/app/');
+    await page.goto(base+'/venue.html?id='+listings[0].venue.id);
+    await page.locator('.venue-profile-main a[data-smv-install]').waitFor();
+    await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+    assert.equal(await page.locator('[data-smv-install]:visible').count(),0);
     console.log('PASS customer-only navigation and preserved enquiry form');
     console.log('PASS app install entry, guest and price matching, public listing gates, saved venues and opt-in AI comparison');
   } finally { await page.close(); }
