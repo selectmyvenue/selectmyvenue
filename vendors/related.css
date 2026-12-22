@@ -1,0 +1,13 @@
+html body #eventServices:not(:empty){border:1px solid #d7e5dc!important;background:#f5faf6!important;color:#113c32!important;padding:clamp(16px,2.5vw,28px)!important;margin:22px auto!important;border-radius:18px!important;width:min(100%,1180px)!important;box-sizing:border-box;font:15px/1.5 system-ui,sans-serif!important;order:14!important}
+#eventServices:empty{display:block;height:1px}
+#eventServices>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+#eventServices>div:first-child{justify-content:space-between}
+#eventServices strong{font:600 clamp(20px,2vw,26px)/1.25 Georgia,serif!important}
+#eventServices a{font:650 14px/1.4 system-ui!important;text-decoration:none;color:#08634f!important}
+#eventServices a:hover{text-decoration:underline}
+#eventServices .ev-links a{padding:8px 14px;background:white;border:1px solid #c8ded2;border-radius:20px}
+#eventServices .ev-mini{background:white;border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px;flex:1 1 230px;overflow-wrap:anywhere}
+#eventServices .ev-mini img{object-fit:cover;flex-shrink:0;border-radius:9px;width:68px;height:60px}
+#eventServices small{font:500 12px/1.45 system-ui;color:#516b60}
+#eventServices .ev-mini b{display:block;font-size:16px}
+@media(max-width:670px){#eventServices .ev-links a{font-size:12px!important;padding:8px 10px}}

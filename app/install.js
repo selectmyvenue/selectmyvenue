@@ -28,6 +28,7 @@
   } catch { /* Standalone app mode works without web storage. */ }
 
   const ownerContent = [
+    '[data-owner]', 'a[href*="vendor-plans.html"]', 'a[href*="vendor-register.html"]',
     '.smv-search-owner', '.smv-enquiry-offer', '.smv-owner-cta', '.smv-owner-showcase', '.smv-launch-offer',
     'a[href*="list-your-venue.html"]', 'a[href*="//partner.selectmyvenue.com"]',
     'a[href*="//crm.selectmyvenue.com"]', 'a[href*="//admin.selectmyvenue.com"]',
@@ -36,7 +37,7 @@
   function customerView() {
     if (!(standalone() || tour || installed)) return;
     root.classList.add('smv-customer');
-    if (location.pathname === '/list-your-venue.html') {
+    if (['/list-your-venue.html','/vendor-register.html','/vendor-plans.html'].includes(location.pathname)) {
       location.replace('/?smv_app=customer');
       return;
     }

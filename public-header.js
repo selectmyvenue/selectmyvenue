@@ -6,7 +6,8 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
     <nav id="mainNav" aria-label="Main navigation">
       <a href="/#home" data-nav-home>Home</a>
       <a href="venues.html">Browse Venues</a>
-      <a href="delhi-ncr-venues.html">Delhi NCR</a>
+      <a href="vendors.html">Vendors</a>
+      <a href="delhi-ncr-venues.html" data-smv-extra>Delhi NCR</a>
       <a href="/#aiPlanner">AI Planner</a>
       <a href="/smart-match.html" data-smv-extra>Smart Match</a>
       <a href="/app/" data-smv-extra data-smv-install>Download App</a>
@@ -69,6 +70,8 @@ function markActive() {
   let href;
   if (path === "index.html") {
     href = ["/#how", "/#aiPlanner", "/#enquiry"].includes("/" + location.hash) ? "/" + location.hash : "/#home";
+  } else if (["vendor.html","vendor-plans.html","vendor-register.html","vendors.html"].includes(path)) {
+    href = "vendors.html";
   } else if (path === "venues.html" || path === "venue.html") {
     href = new URLSearchParams(location.search).get("view") === "shortlist" ? "venues.html?view=shortlist" : "venues.html";
   } else if (path === "delhi-ncr-venues.html" || path.startsWith("venues-in-")) {

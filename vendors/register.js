@@ -1,0 +1,125 @@
+import {cities,events,planFor,money} from './catalog.js';
+import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js';
+const plan=planFor(args.get('plan'))||planFor('free');
+const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
+const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');
+const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+const block='<div class="package stack"><div class="row"><b>Service package</b><button type="button" class="link remove">Remove</button></div><div class="pair"><label>Package name<input required minlength="2" maxlength="70" name="package" placeholder="Classic setup"></label><label>Price (₹)<input name="price" type="number" required min="1" max="100000000"></label></div><label>Inclusions & pricing unit<textarea maxlength="400" minlength="3" name="info" required rows="2" placeholder="What is included? Specify per event, day or guest."></textarea></label></div>';
+const readPackages=()=>[...app.querySelectorAll('.package')].map(p=>{
+ const [a,b,c]=p.querySelectorAll('input,textarea');return {name:a.value,price:+b.value,info:c.value};
+});
+async function jpeg(file){
+ if(file.size>24000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPG, PNG or WebP files up to 24 MB each.');
+ const src=await createImageBitmap(file);
+ try{
+  const canvas=document.createElement('canvas');
+  for(let max=1600;max>=640;max-=240){
+    const ratio=Math.min(1,max/Math.max(src.width,src.height));
+    canvas.width=Math.max(1,src.width*ratio);canvas.height=Math.max(1,src.height*ratio);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(src,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
+    if(blob&&blob.size<Math.min(1190000,10200000/plan.photos))return blob;
+  }
+  throw Error('Please use a smaller photo.');
+ }finally{src.close()}
+}
+function register(){
+ const access=key(),photos=[];
+ app.innerHTML='<div class="narrow"><div class="row over"><a href="/vendor-plans.html">← Change plan</a>'+call+'</div>'+
+ '<div class="box wizard"><small>'+label+'</small><h1>List your business</h1><div class="steps"><b>1 &nbsp; Business</b><b>2 &nbsp; Portfolio</b><b>3 &nbsp; Review</b></div>'+
+ '<form id="signup" novalidate>'+trap+'<section class="stack">'+
+ '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
+ '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div>'+
+ '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
+ '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Locality<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67"></label></div>'+
+ '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Describe your experience and what you offer in at least 30 characters."></textarea></label>'+
+ '<b>Events you cover</b><div class="actions">'+events.map(x=>'<label class="chip"><input type="checkbox" name="events" value="'+x+'"> '+x+'</label>').join('')+'</div></section>'+
+ '<section class="stack" hidden><div id="packs">'+block+'</div><button type="button" id="add" class="alt">+ Add package</button>'+
+ '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div>'+
+ (fee?'<label>Instagram link (optional)<input type="url" name="instagram" placeholder="https://www.instagram.com/…"></label>':'')+
+ (plan.photos>=25?'<label>YouTube portfolio (optional)<input type="url" name="video" placeholder="https://youtu.be/…"></label>':'')+'</section>'+
+ '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'Request a call for manual payment. Our team will verify your details and arrange payment. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
+ consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
+ '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
+ const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
+ function go(n){
+   step=n;err.textContent='';panels.forEach((p,i)=>p.hidden=i!==step);
+   app.querySelectorAll('.steps b').forEach((b,i)=>b.classList.toggle('on',i<=step));
+   $('back').hidden=!step;next.textContent=step!==2?'Continue →':fee?'Submit & request a call':'Submit for verification';
+   if(step===2){
+     const v=data();
+     $('preview').innerHTML='<img class="cover" alt="Cover preview" src="'+photos[0].url+'"><h2>'+e(v.business)+'</h2><strong>'+e(v.category)+' · '+e(v.area)+', '+e(v.city)+'</strong><p>'+e(v.about)+'</p><p>'+e(v.events.join(' · '))+'</p>'+
+     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+' photos · Contact '+e(v.phone)+(fee?' (public)':' (private)')+'</p>';
+   }
+   scrollTo(0,0);
+ }
+ function data(){
+   const d=new FormData(form);
+   return {...Object.fromEntries(d),packages:readPackages(),events:d.getAll('events'),plan:plan.id,term,access,consent:d.has('consent')};
+ }
+ const packages=()=>{
+   const all=app.querySelectorAll('.package');
+   $('add').hidden=all.length>=plan.packages;
+   all.forEach(p=>p.querySelector('button').hidden=all.length===1);
+ };
+ $('add').onclick=()=>{if(readPackages().length<plan.packages)$('packs').insertAdjacentHTML('beforeend',block);packages()};
+ $('packs').onclick=ev=>{if(ev.target.classList.contains('remove')){ev.target.closest('.package').remove();packages()}};
+ function thumbs(){
+  $('photos').innerHTML=photos.map((p,i)=>'<div><img src="'+p.url+'" alt="Portfolio '+(i+1)+'"><button type="button" data-cover="'+i+'">'+(i?'Set cover':'✓ Cover')+'</button><button class="link" type="button" data-drop="'+i+'">Remove</button></div>').join('');
+ }
+ $('photos').onclick=ev=>{
+   const {cover,drop}=ev.target.dataset;
+   if(drop!==undefined)URL.revokeObjectURL(photos.splice(+drop,1)[0].url);
+   if(cover!==undefined)photos.unshift(...photos.splice(+cover,1));thumbs();
+ };
+ $('images').onchange=async ev=>{
+   const input=ev.target,files=Array.from(input.files);input.value='';
+   if(files.length+photos.length>plan.photos){err.textContent='Choose up to '+plan.photos+' photos in total.';return}
+   next.disabled=input.disabled=$('back').disabled=true;
+   try{
+     for(const file of files){err.textContent='Preparing photo '+(photos.length+1)+'…';const blob=await jpeg(file);photos.push({blob,url:URL.createObjectURL(blob)});thumbs()}
+     err.textContent='';
+   }catch(ex){err.textContent=ex.message}
+   finally{next.disabled=input.disabled=$('back').disabled=false}
+ };
+ $('back').onclick=()=>go(step-1);
+ form.onsubmit=async ev=>{
+   ev.preventDefault();if(next.disabled)return;
+   for(const x of panels[step].querySelectorAll('input,textarea,select'))if(!x.reportValidity())return;
+   const b=data();
+   if(!step&&!b.events.length){err.textContent='Select an event you cover.';return}
+   if(step===1&&!photos.length){err.textContent='Choose at least one photo.';return}
+   if(step<2){go(step+1);return}
+   const payload=new FormData();payload.append('data',JSON.stringify(b));photos.forEach(p=>payload.append('photo',p.blob,'portfolio.jpg'));
+   next.disabled=$('back').disabled=true;err.textContent='Uploading your application…';
+   try{
+     const {id}=await api('apply',payload);
+     photos.forEach(p=>URL.revokeObjectURL(p.url));
+     history.replaceState(null,'','/vendor-register.html#'+access);
+     await status(access,id);
+   }catch(err2){err.textContent=err2.message;next.disabled=$('back').disabled=false}
+ };
+ packages();go(0);
+}
+async function status(access,id){
+ app.innerHTML='<div class="narrow"><section class="box stack" id="status"><small>PRIVATE APPLICATION</small><h2>'+(id?'Application received':'Checking status…')+'</h2><p>'+e(id)+'</p></section></div>';
+ try{
+  const v=await api('status',{access}),pending=v.review==='pending',m=v.metrics;
+  const state=v.live?'Published':pending?'Awaiting review':v.review==='approved'?'Plan expired':v.review;
+  $('status').innerHTML='<small>PRIVATE APPLICATION &nbsp; / &nbsp; '+e(state)+'</small><h2>'+e(v.business)+'</h2><span>Application ID &nbsp; '+e(v.id)+'</span><strong>'+e(planFor(v.plan).title)+' · '+money(v.price)+(v.price?' / '+e(v.term):'')+'</strong>'+
+   (pending?'<p>We will call you to verify your listing.'+(v.price?' Confirm payment instructions directly with SMV. Your profile goes live after our team checks payment and approves the listing.':'')+'</p>':'')+
+   (v.live?'<a class="btn" href="'+profileURL(v.id)+'">Open published profile ↗</a>':'')+
+   (v.expires?'<p>Plan end date · '+new Date(v.expires).toLocaleDateString('en-IN')+'. Call us to renew.</p>':'')+
+   (m.view!=null?'<p>'+m.view+' views · '+m.call+' call clicks · '+m.whatsapp+' WhatsApp clicks</p>':'')+
+   (pending&&v.price?(v.payment==='reported'?'<b>Reference submitted for payment verification</b>':'<form class="stack"><label>Already paid? Enter your bank reference<input name="ref" required minlength="6" maxlength="64" autocomplete="off"></label><button>Submit reference</button><span role="alert"></span></form>'):'')+
+   '<div class="notice">Bookmark this private page to check your status. Do not share its link.</div><div class="actions"><button id="reload">Refresh status</button>'+call+'</div>';
+  $('reload').onclick=()=>status(access);
+  const f=$('status').querySelector('form');
+  if(f)f.onsubmit=async ev=>{
+   ev.preventDefault();f.querySelector('button').disabled=true;
+   try{await api('report',{access,reference:f.elements.ref.value});await status(access)}
+   catch(ex){f.querySelector('span').textContent=ex.message;f.querySelector('button').disabled=false}
+  };
+ }catch(err){$('status').insertAdjacentHTML('beforeend','<p>'+e(err.message)+'</p><a href="">Retry</a>'+call)}
+}
+if(/^#[a-f0-9]{64}$/.test(location.hash))status(location.hash.slice(1));else register();
