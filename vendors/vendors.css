@@ -2,7 +2,7 @@
 body{margin:0;background:#f9f9f4;color:#123e34;font:16px/1.55 system-ui,-apple-system,sans-serif}
 .vd{--green:#075b4c;--ink:#0d382f;--line:#dbe5dd;--soft:#eff4ef;--gold:#ffdc96;font-family:system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
 .vd [hidden],html.smv-customer [data-owner]{display:none!important}
-#vendorApp{width:min(1190px,92%);margin:0 auto 56px;min-height:65vh}
+html body #vendorApp{width:min(1190px,93%)!important;margin:0 auto 56px!important;min-height:65vh}
 .vd :is(h1,h2,h3,p,ul){margin:0}
 .vd :is(h1,h2,h3){font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.035em;line-height:1.12}
 .vd h1{font-size:clamp(36px,4.6vw,62px);margin:7px 0 10px}
@@ -29,11 +29,11 @@ body{margin:0;background:#f9f9f4;color:#123e34;font:16px/1.55 system-ui,-apple-s
 .vd .stack{display:grid;gap:16px}
 .vd .actions{justify-content:flex-start;gap:8px;margin-top:14px}
 .vd .over{min-height:66px;font-size:14px}
-.vd .hero{position:relative;isolation:isolate;background:#0c362e;border-radius:25px;overflow:hidden;color:white;padding:clamp(28px,4vw,60px)}
-.vd .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#042c26fc 0%,#052c26d9 33%,#06252118 95%),url('/assets/hero/garden-celebration-dusk.webp') center 60%/cover}
+.vd .vendor-hero{position:relative;isolation:isolate;background:#0c362e;border-radius:25px;overflow:hidden;color:white;padding:clamp(28px,4vw,60px)}
+.vd .vendor-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#042c26fc 0%,#052c26d9 33%,#06252118 95%),url('/assets/hero/garden-celebration-dusk.webp') center 60%/cover}
 .vd .compact:before{background-image:linear-gradient(95deg,#042d27fa 0%,#052c26cb 38%,#06252108 95%),url('/assets/hero/hero-bright-engagement-v2.webp')}
-.vd .hero :is(small,em),.vd .premium small{color:var(--gold)}
-.vd .hero p{color:#f5f6f0;font-size:17px;max-width:520px}
+.vd .vendor-hero :is(small,em),.vd .premium small{color:var(--gold)}
+.vd .vendor-hero p{color:#f5f6f0;font-size:17px;max-width:520px}
 .vd .hint{font-size:12px;color:#edeee3;margin-top:9px}
 .vd #ask{padding:6px;display:flex;align-items:stretch;background:white;border-radius:16px;max-width:575px;margin-top:25px}
 .vd #ask input{border:none;flex:1 1 120px}
@@ -114,10 +114,11 @@ footer.vd{border-top:1px solid var(--line);font-size:14px;padding:28px 5% 76px;j
  .vd .tiles{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 24px}
  .vd .tiles button{padding:11px 2px;gap:5px}
  .vd .tiles svg{width:23px;height:23px}
- .vd .hero{padding:27px 17px 20px;border-radius:17px}
- .vd .hero:before{background-image:linear-gradient(105deg,#032e28ed,#031e1a65),url('/assets/hero/garden-celebration-mobile.webp')}
- .vd .hero small{font-size:10px}
- .vd .hero p{font-size:15px}
+ .vd .vendor-hero{padding:27px 17px 20px;border-radius:17px}
+ .vd .vendor-hero:before{background-image:linear-gradient(105deg,#032e28ed,#031e1a65),url('/assets/hero/garden-celebration-mobile.webp')}
+ .vd .vendor-hero small{font-size:10px}
+ .vd .vendor-hero p{font-size:15px}
+ .vd .vendor-hero h1{font-size:clamp(29px,8.5vw,39px)}
  .vd #ask{margin-top:18px}
  .vd #ask input{padding:8px;font-size:14px}
  .vd #ask button{padding:9px 13px;min-height:40px}
@@ -151,5 +152,7 @@ footer.vd{border-top:1px solid var(--line);font-size:14px;padding:28px 5% 76px;j
  .vd #tiers .box{padding:12px}
  .vd .tiles button{font-size:11px}
  .vd .steps b{font-size:11px}
- .vd .over{font-size:12px}
+ .vd .over{font-size:12px;gap:4px}
+ .vd .term{gap:6px}
+ .vd .term h2{font-size:22px}
 }

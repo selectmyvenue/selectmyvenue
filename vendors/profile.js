@@ -5,13 +5,13 @@ async function start(){
  if(!v)throw Error();
  const track=metric=>api('event',{id:v.id,metric}).catch(()=>{});
  document.title=v.name+' · '+v.category+' in '+v.city+' | Select My Venue';
- const links=[['Instagram',v.instagram],['Watch portfolio',v.video]].filter(x=>x[1]).map(([s,url])=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+s+' ↗</a>').join('');
- app.innerHTML='<div class="row over"><a href="'+e(listURL(v.city,v.category))+'">← '+e(v.category)+'</a><button class="link" id="share">Share ↗</button></div>'+
+ const links=[['Instagram',v.instagram],['Watch portfolio',v.video]].filter(x=>x[1]).map(([s,url])=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+s+' →</a>').join('');
+ app.innerHTML='<div class="row over"><a href="'+e(listURL(v.city,v.category))+'">← '+e(v.category)+'</a><button class="link" id="share">Share →</button></div>'+
  '<section class="gallery" data-count="'+Math.min(3,v.photos.length)+'">'+v.photos.slice(0,3).map((s,i)=>'<button data-i="'+i+'"><img src="'+e(s)+'" alt="'+e(v.name)+' portfolio photo '+(i+1)+'">'+(!i?'<span>View photos · '+v.photos.length+'</span>':'')+'</button>').join('')+'</section>'+
  '<section class="columns"><div><small>✓ &nbsp; SMV REVIEWED &nbsp; '+tag(v)+'</small><h1>'+e(v.name)+'</h1><p>'+e(v.category)+' &nbsp; · &nbsp; '+e(v.area)+', '+e(v.city)+'</p>'+
  '<div class="actions">'+v.events.map(s=>'<span class="chip">'+e(s)+'</span>').join('')+'</div><h2>About</h2><p>'+e(v.about)+'</p><div class="actions">'+links+'</div></div>'+
  '<aside class="box stack"><small>PACKAGES FROM</small><h2>'+minPrice(v)+'</h2><button id="quote">Request a quote →</button>'+
- (v.phone?'<a id="tel" href="tel:+91'+e(v.phone)+'" class="btn alt">Call +91 '+e(v.phone)+'</a><a class="btn alt" id="wa" target="_blank" rel="noopener" href="https://wa.me/91'+e(v.phone)+'?text='+encodeURIComponent('Hi, I found '+v.name+' on Select My Venue. Can you share availability and package details?')+'">WhatsApp vendor ↗</a>':'')+'<span>Confirm availability and final pricing with the vendor.</span></aside></section>'+
+ (v.phone?'<a id="tel" href="tel:+91'+e(v.phone)+'" class="btn alt">Call +91 '+e(v.phone)+'</a><a class="btn alt" id="wa" target="_blank" rel="noopener" href="https://wa.me/91'+e(v.phone)+'?text='+encodeURIComponent('Hi, I found '+v.name+' on Select My Venue. Can you share availability and package details?')+'">WhatsApp vendor →</a>':'')+'<span>Confirm availability and final pricing with the vendor.</span></aside></section>'+
  '<h2>Service packages</h2><div class="cards">'+v.packages.map(p=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+'</strong><p>'+e(p.info)+'</p></article>').join('')+'</div>';
  $('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:v.name,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied ✓'}}catch{}};
  $('quote').onclick=()=>request('quote',v.name,v.id);

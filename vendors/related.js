@@ -5,6 +5,8 @@ function link(v){
  return '<a class="ev-mini" href="'+profileURL(v.id)+'"><img loading="lazy" width="68" height="60" src="'+esc(v.photos[0])+'" alt=""><span><small>'+(v.sponsored?'Sponsored • ':'')+esc(v.category)+'</small><b>'+esc(v.name)+'</b>'+esc(v.city)+' · From '+minPrice(v)+'</span></a>';
 }
 function lazy(fn){
+ // Only public deployments have the live directory. Local previews retain category links.
+ if(!['https://selectmyvenue.com','https://www.selectmyvenue.com'].includes(location.origin))return;
  if(!window.IntersectionObserver){fn();return}
  const obs=new IntersectionObserver(rows=>{if(rows.some(r=>r.isIntersecting)){obs.disconnect();fn()}},{rootMargin:'450px'});
  obs.observe(root);

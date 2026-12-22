@@ -10,8 +10,10 @@ export const trap='<input hidden name="website" tabindex="-1" autocomplete="off"
 export const consent=s=>'<label class="agree"><input type="checkbox" required name="consent"><span>'+s+' I agree to the <a href="/terms.html" target="_blank">terms</a> and <a href="/privacy.html" target="_blank">privacy policy</a>.</span></label>';
 export const minPrice=v=>money(Math.min(...v.packages.map(x=>x.price)));
 export async function api(action,body={}){
+ // Development and test checkouts use a same-origin fixture. Never submit preview leads to the production service.
+ const endpoint=['https://selectmyvenue.com','https://www.selectmyvenue.com'].includes(location.origin)?apiURL:'/functions/v1/smv-vendors';
  const multi=body instanceof FormData;
- const r=await fetch(apiURL+'?action='+action,{method:'POST',headers:{apikey:publicKey,...multi?{}:{'Content-Type':'application/json'}},
+ const r=await fetch(endpoint+'?action='+action,{method:'POST',headers:{apikey:publicKey,...multi?{}:{'Content-Type':'application/json'}},
    body:multi?body:JSON.stringify(body),signal:AbortSignal.timeout(multi?115000:16000),referrerPolicy:'origin',keepalive:action==='event'});
  const x=await r.json().catch(()=>({}));
  if(!r.ok)throw Error(x.error||'Please try again or call SMV.');
@@ -41,4 +43,4 @@ export function request(kind,context,id){
 export const profileURL=id=>'/vendor.html?id='+encodeURIComponent(id);
 export const listURL=(city='',category='')=>'/vendors.html?'+new URLSearchParams({city,category});
 export const tag=v=>v.sponsored?'<span class="sponsor">Sponsored</span>':'';
-export const card=v=>'<a href="'+esc(profileURL(v.id))+'" class="vcard"><div><img loading="lazy" src="'+esc(v.photos[0])+'" alt="'+esc(v.name)+'">'+tag(v)+'</div><div><small>'+esc(v.category)+'</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.area)+', '+esc(v.city)+'</p><div class="row"><b>From '+minPrice(v)+'</b><strong>View profile ↗</strong></div></div></a>';
+export const card=v=>'<a href="'+esc(profileURL(v.id))+'" class="vcard"><div><img loading="lazy" src="'+esc(v.photos[0])+'" alt="'+esc(v.name)+'">'+tag(v)+'</div><div><small>'+esc(v.category)+'</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.area)+', '+esc(v.city)+'</p><div class="row"><b>From '+minPrice(v)+'</b><strong>View profile →</strong></div></div></a>';

@@ -2,9 +2,9 @@ import {cities,events,matchLocal,groups} from './catalog.js';
 import {app,$,args,esc,api,services,options,card,call} from './ui.js';
 const art=['M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M12 15C0 12 4 2 12 2s12 10 0 13Zm0 0-2 3h4zM12 18q-4 3 1 4','M5 19h14l2-13-5 6-4-9-4 9-5-6zM6 22h12','M3 17a9 9 0 1 1 18 0H3Zm-1 3h20M12 8V4m-2 0h4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 15l3 3 5-5'];
 const labels=['Photography','Decor','Beauty & wear','Food & gifts','Entertainment','Planning'];
-app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a data-owner href="/vendor-plans.html">List your business ↗</a></div>'+
- '<section class="hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find your <em>event team.</em></h1>'+
- '<p>From the first balloon to the last dance.</p><form id="ask"><input aria-label="Describe the service in English or Hinglish" maxlength="220" required minlength="2" placeholder="Gurgaon mein birthday decor under ₹10k"><button>Search</button></form>'+
+app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a data-owner href="/vendor-plans.html">List your business →</a></div>'+
+ '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find your <em>event team.</em></h1>'+
+ '<p>From the first balloon to the last dance.</p><form id="ask"><input aria-label="Describe the service in English or Hinglish" maxlength="220" required minlength="2" placeholder="Birthday decor in Gurgaon, ₹10k"><button>Search</button></form>'+
  '<div class="hint">English or Hinglish · Leave out personal details</div></section>'+
  '<div class="tiles">'+labels.map((s,i)=>'<button data-tile="'+i+'" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+art[i]+'"/></svg>'+s+'</button>').join('')+'</div>'+
  '<div id="sub" class="actions"></div><div class="row"><h2>Explore services</h2><button id="clear" class="link">Reset all</button></div>'+
@@ -27,7 +27,7 @@ function render(){
  const first=featured[Math.floor(Date.now()/3600000)%featured.length];
  if(first)found.unshift(...found.splice(found.indexOf(first),1));
  $('results').innerHTML=found.length?'<div class="cards">'+found.map(card).join('')+'</div>':
- '<div class="box empty"><h3>'+(issue?'Profiles are temporarily unavailable':items.length?'No services match these filters yet':'Vendor directory opening soon')+'</h3><p>'+(issue?'Try refreshing, or contact our team.':items.length?'Try a different budget, city or service.':'Approved profiles will appear here. Call us for help planning your event.')+'</p><div class="actions">'+call+'<a class="btn" href="/venues.html">Explore venues →</a></div></div>';
+ '<div class="box empty"><h3>'+(issue?'Profiles are temporarily unavailable':items.length?'No services match these filters yet':'No published vendors yet')+'</h3><p>'+(issue?'Try refreshing, or contact our team.':items.length?'Try a different budget, city or service.':'Profiles will appear after approval. Planning an event? Call our team for help.')+'</p><div class="actions">'+call+'<a class="btn" href="/venues.html">Explore venues →</a></div></div>';
 }
 function selectGroup(index){
  group=Object.values(groups)[index]||[];
