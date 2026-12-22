@@ -1,2 +1,6 @@
 [functions.smv-venue-listing-application]
 verify_jwt = false
+
+# Public catalogue. Administrative actions verify the staff session in the handler.
+[functions.smv-vendors]
+verify_jwt = false

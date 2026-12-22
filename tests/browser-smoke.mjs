@@ -1,3 +1,4 @@
+import { testVendors } from './vendor-browser.mjs';
 import { testApp } from "./install-and-match.mjs";
 import { chromium, devices } from 'playwright';
 import assert from 'node:assert/strict';
@@ -446,6 +447,7 @@ async function testMobileMenuOptionNavigation() {
 
 try {
   await testApp(browser,base);
+  await testVendors(browser,base);
   await testQuickEnquiryMock();
   await testShareableDirectorySearch();
   await testVenueDecisions();

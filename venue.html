@@ -63,6 +63,7 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
   <link rel="stylesheet" href="celebration-discovery.css?v=20261210-collections">
 <link rel="stylesheet" href="venue-spaces.css?v=20261215-1">
 <style>#venueProfile [hidden],#smvVenueSpaces[hidden],#smvProfileSnapshot[hidden]{display:none!important}</style>
+  <link rel="stylesheet" href="/vendors/related.css">
 </head>
 <body class="venue-profile-page"><script>
 (function(){
@@ -119,6 +120,7 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
           <p>Estimate uses the listed per-person rate. Confirm hall rental, décor, taxes and minimum billing with the venue.</p>
         </section>
         <section id="venue-facilities" class="venue-profile-panel venue-white-card"><p class="eyebrow">FACILITIES &amp; SERVICES</p><h2>What this venue offers</h2><div id="venueProfileFeatures" class="venue-profile-features"></div></section><section class="venue-profile-panel venue-white-card"><p class="eyebrow">SMART SHORTLIST</p><h2>Why this venue may fit your event</h2><div id="venueProfileHighlights" class="venue-highlight-grid"></div></section></div><aside class="venue-profile-enquiry venue-white-card"><span class="venue-profile-assist-badge">PERSONALISED SUPPORT</span><h2>Interested in this venue?</h2><p>Tell us your event details once. Our AI Venue Discovery Platform uses venue, capacity and budget information to help you discover relevant options.</p><button id="venueProfileQuoteAside" class="button button-primary venue-quote-trigger" data-quote-intent="availability" type="button">Check Price & Availability</button><button class="button button-secondary venue-quote-trigger venue-site-visit-trigger" data-quote-intent="site-visit" type="button">Request a Site Visit</button><a id="venueProfileMap" class="button button-secondary" href="#" target="_blank" rel="noopener" hidden>View on Google Maps</a><div class="venue-assist-points"><span>✓ Quick availability check</span><span>✓ Pricing & package guidance</span><span>✓ Site-visit coordination</span></div><small>Your enquiry goes to Select My Venue for personalised assistance. Site visits are confirmed after the venue accepts the requested time.</small></aside></div>
+      <aside id="eventServices"></aside>
       <section id="similarVenuesSection" class="venue-similar-section" hidden><div class="venue-similar-head"><div><p class="eyebrow">YOU MAY ALSO LIKE</p><h2>Explore similar verified venues.</h2></div><a href="venues.html" class="button button-ghost">Browse All Venues</a></div><div id="similarVenuesGrid" class="venue-similar-grid"></div></section>
     </article>
   </main>
@@ -205,7 +207,8 @@ window.smvDirectoryReady=fetch(SUPABASE_URL+"/rest/v1/rpc/smv_public_venues",{me
       else loadRoomCount();
     })();
   </script>
-  <script src="public-header.js?v=20261221-links"></script>
+  <script src="public-header.js?v=20261222"></script>
+  <script type="module" src="/vendors/related.js"></script>
   <script src="venue-decision-panel.js?v=20260922-stable-3"></script>
   <script src="quick-enquiry.js?v=20261203-mobile-edge-scope-1"></script>
   <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
