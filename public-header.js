@@ -6,17 +6,26 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
     <nav id="mainNav" aria-label="Main navigation">
       <a href="/#home" data-nav-home>Home</a>
       <a href="venues.html">Browse Venues</a>
-      <a href="vendors.html">Vendors</a>
-      <a href="vendor-plans.html" data-owner data-smv-extra>List Your Business</a>
+      <a class="smv-vendor-link" href="vendors.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="m9.5 2 2.3 7.2L19 12l-7.2 2.6L9.5 22l-2.6-7.4L0 12l6.9-2.8L9.5 2ZM19 0l1.3 3.6L24 5l-3.7 1.3L19 10l-1.3-3.7L14 5l3.7-1.4L19 0Zm1.5 15 1 2.6 2.5.9-2.5 1-1 2.5-.9-2.5-2.6-1 2.6-.9z"/></svg>Find Vendors</a>
       <a href="delhi-ncr-venues.html" data-smv-extra>Delhi NCR</a>
       <a href="/#aiPlanner">AI Planner</a>
       <a href="/smart-match.html" data-smv-extra>Smart Match</a>
       <a href="/app/" data-smv-extra data-smv-install>Download App</a>
       <a href="/#how">How It Works</a>
       <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
-      <a href="list-your-venue.html"><small class="listing-note">FREE</small> List Your Venue</a>
       <a href="/#enquiry" class="nav-cta">Find My Venue</a>
     </nav>
+    <div class="smv-access">
+      <a class="smv-direct" href="venues.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 21h20M4 21V7l8-5 8 5v14M8 21v-6a4 4 0 1 1 8 0v6M11 7h2"/></svg>Venues</a>
+      <a class="smv-direct smv-vendor-link" href="vendors.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="m9.5 2 2.3 7.2L19 12l-7.2 2.6L9.5 22l-2.6-7.4L0 12l6.9-2.8L9.5 2ZM19 0l1.3 3.6L24 5l-3.7 1.3L19 10l-1.3-3.7L14 5l3.7-1.4L19 0Zm1.5 15 1 2.6 2.5.9-2.5 1-1 2.5-.9-2.5-2.6-1 2.6-.9z"/></svg>Vendors</a>
+      <details class="smv-partners" data-owner>
+        <summary>List Your Business<svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></summary>
+        <div class="smv-partner-options">
+          <a href="list-your-venue.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 21h20M4 21V7l8-5 8 5v14M8 21v-6a4 4 0 1 1 8 0v6M11 7h2"/></svg><span><strong>List your venue</strong><small>Banquets, hotels, farmhouses &amp; more</small></span><span aria-hidden="true">→</span></a>
+          <a href="vendor-plans.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="m9.5 2 2.3 7.2L19 12l-7.2 2.6L9.5 22l-2.6-7.4L0 12l6.9-2.8L9.5 2ZM19 0l1.3 3.6L24 5l-3.7 1.3L19 10l-1.3-3.7L14 5l3.7-1.4L19 0Zm1.5 15 1 2.6 2.5.9-2.5 1-1 2.5-.9-2.5-2.6-1 2.6-.9z"/></svg><span><strong>List your vendor services</strong><small>Photography, decor, catering &amp; more</small></span><span aria-hidden="true">→</span></a>
+        </div>
+      </details>
+    </div>
     <a class="header-contact" href="tel:+918368322256" aria-label="Call Select My Venue at +91 83683 22256"><span class="phone-prefix"><span aria-hidden="true">✆</span> +91</span> 83683 22256</a>
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
   </div>
@@ -28,7 +37,7 @@ function ensureStyle(){
   var link=document.createElement("link");
   link.id="smvCanonicalHeaderCss";
   link.rel="stylesheet";
-  link.href="shared-home-header.css?v=20261211-logo-fit";
+  link.href="shared-home-header.css?v=20261223-partners";
   document.head.appendChild(link);var mobile=document.createElement("link");mobile.id="smvCustomerMobileCss";mobile.rel="stylesheet";mobile.href="customer-mobile-20261001.css?v=20261001-v3";document.head.appendChild(mobile);var finalMobile=document.createElement("link");finalMobile.id="smvFinalMobileUiCss";finalMobile.rel="stylesheet";finalMobile.href="mobile-ui-final-20261001.css?v=20261001-final-3";document.head.appendChild(finalMobile);
 }
 
@@ -38,7 +47,6 @@ function rebuildHeader(){
   var wrap=document.createElement("div");
   wrap.innerHTML=HEADER_HTML;
   if (document.documentElement.classList.contains("smv-customer")) {
-    wrap.querySelector('a[href="list-your-venue.html"]')?.remove();
     wrap.querySelector('[data-owner]')?.remove();
     wrap.querySelector('a[href="/smart-match.html"]')?.removeAttribute("data-smv-extra");
   }
@@ -72,7 +80,9 @@ function markActive() {
   let href;
   if (path === "index.html") {
     href = ["/#how", "/#aiPlanner", "/#enquiry"].includes("/" + location.hash) ? "/" + location.hash : "/#home";
-  } else if (["vendor.html","vendor-plans.html","vendor-register.html","vendors.html"].includes(path)) {
+  } else if (["vendor-register.html","vendor-plans.html"].includes(path)) {
+    href = "vendor-plans.html";
+  } else if (["vendor.html","vendors.html"].includes(path) || document.querySelector("main.vs-guide")) {
     href = "vendors.html";
   } else if (path === "venues.html" || path === "venue.html") {
     href = new URLSearchParams(location.search).get("view") === "shortlist" ? "venues.html?view=shortlist" : "venues.html";
@@ -83,7 +93,7 @@ function markActive() {
   } else if (path === "list-your-venue.html") {
     href = path;
   }
-  for (const link of header.querySelectorAll("#mainNav a")) {
+  for (const link of header.querySelectorAll("#mainNav a, .smv-access a")) {
     const current = link.getAttribute("href") === href;
     link.classList.toggle("active", current);
     if (current) link.setAttribute("aria-current", link.pathname === location.pathname && !link.hash ? "page" : "location");
@@ -127,6 +137,26 @@ function toggleSavedVenue(event) {
   } catch (_) {
     button.title = "Allow browser storage to save venues on this device.";
   }
+}
+
+function initPartnerMenu(){
+  const panel=document.querySelector("#smvSiteHeader .smv-partners");
+  if(!panel)return;
+  const summary=panel.querySelector("summary");
+  const close=()=>{panel.open=false;};
+  // Run before either mobile menu handler, including pages using the app shell.
+  window.addEventListener("click",event=>{
+    if(!panel.contains(event.target)||event.target.closest("a"))close();
+    if(event.target.closest(".smv-access")){
+      document.getElementById("mainNav")?.classList.remove("open");
+      document.getElementById("menuToggle")?.setAttribute("aria-expanded","false");
+    }
+  },true);
+  document.addEventListener("focusin",event=>{if(!panel.contains(event.target))close();});
+  document.addEventListener("keydown",event=>{
+    if(panel.open && event.key==="Escape"){close();summary.focus();}
+  });
+  window.addEventListener("pageshow",close);
 }
 
 function initMenu(){
@@ -194,7 +224,7 @@ function init(){
     document.head.append(style);
     import('/vendors/context.js?v=20261223').catch(()=>{});
   }
-  ensureStyle(); rebuildHeader(); markActive(); initMenu(); loadAIAssistant(); syncSavedCount();
+  ensureStyle(); rebuildHeader(); markActive(); initMenu(); initPartnerMenu(); loadAIAssistant(); syncSavedCount();
   document.addEventListener("click", toggleSavedVenue);
   window.addEventListener("hashchange", markActive);
   window.addEventListener("pageshow", syncSavedCount);

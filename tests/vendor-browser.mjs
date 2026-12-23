@@ -15,6 +15,24 @@ export async function testVendors(browser,base){
  });
  try{
    await p.goto(base+'/vendors.html');
+   // Customers should be able to reach vendors without opening the phone menu.
+   const header=p.locator('#smvSiteHeader');
+   const vendors=header.locator('a.smv-vendor-link:visible');
+   const partner=header.locator('details.smv-partners');
+   for(const width of [320,1200,375]){
+     await p.setViewportSize({width,height:820});
+     await vendors.first().waitFor();
+     assert.equal(await vendors.count(),1);
+     assert.equal(await vendors.getAttribute('href'),'vendors.html');
+     await partner.locator('summary').click();
+     for(const page of ['list-your-venue.html','vendor-plans.html']){
+       const link=partner.locator('a[href="'+page+'"]');
+       const rect=await link.boundingBox();
+       assert(rect && rect.x>=0 && rect.x+rect.width<=width+1 && rect.height>=40);
+     }
+     await p.keyboard.press('Escape');
+     assert(await partner.locator('a').first().isHidden());
+   }
    await p.fill('#ask input','Delhi wedding decor 40k');
    await p.click('#ask button');
    await p.waitForFunction(()=>document.querySelector('#filters [name=budget]').value==='40000');
@@ -43,6 +61,8 @@ export async function testVendors(browser,base){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.goto(base+'/vendors.html?smv_app=customer');
    await p.waitForSelector('.vcard');
+   assert.equal(await partner.count(),0);
+   assert.equal(await vendors.count(),1);
    assert.equal(await p.locator('[data-owner]:visible').count(),0,'Keep the installed app customer-only');
  }finally{await p.close()}
 }
