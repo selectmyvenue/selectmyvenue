@@ -146,6 +146,8 @@ function find(event) {
   compare.hidden = picks.length < 2;
   compare.textContent = 'Compare top ' + Math.min(3,picks.length) + ' with AI';
   prepareAdvice(q);
+  window.SMVVendorContext={city:q.city,event:q.event};
+  window.dispatchEvent(new CustomEvent('smv:vendor-context'));
   more();
   results.hidden = false;
   results.focus({preventScroll:true});

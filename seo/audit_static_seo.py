@@ -147,9 +147,8 @@ def main(generated_only: bool = False):
             else:
                 seen_descriptions[key] = rel
 
-        # venue.html is a dynamic profile template: its venue-specific canonical
-        # is created by venue-profile.js only after a public listing is resolved.
-        if not parser.canonical and rel != "venue.html":
+        # Both dynamic profile templates set a canonical after resolving a public listing.
+        if not parser.canonical and rel not in ("venue.html", "vendor.html"):
             print(f"WARN  {rel}: missing canonical")
             warnings += 1
         if parser.h1_count == 0:

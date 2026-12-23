@@ -11,3 +11,16 @@ html body #eventServices:not(:empty){border:1px solid #d7e5dc!important;backgrou
 #eventServices small{font:500 12px/1.45 system-ui;color:#516b60}
 #eventServices .ev-mini b{display:block;font-size:16px}
 @media(max-width:670px){#eventServices .ev-links a{font-size:12px!important;padding:8px 10px}}
+#eventServices{scroll-margin-top:120px}
+html body .profile-section-links a[href="#eventServices"],html body #findLocalVendors{display:inline-flex!important;background:#f7dfaa!important;color:#123d32!important;border-radius:24px!important;font:700 14px/1.4 system-ui!important;padding:8px 15px!important;text-decoration:none!important}
+html body main #vendorSuggestions{display:grid;box-sizing:border-box;grid-column:1/-1;gap:14px;width:min(100%,1160px);margin:20px auto;padding:clamp(16px,3vw,30px);border:1px solid #bfdbcd;border-radius:22px;background:linear-gradient(115deg,#f8f2de,#f5fbf6 63%);color:#113c32;text-align:left}
+#vendorSuggestions .vs-caption,#vendorSuggestions .vs-options{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+#vendorSuggestions .vs-caption:first-child{justify-content:space-between}
+#vendorSuggestions .vs-caption strong{font:500 clamp(23px,2.4vw,32px)/1.12 Georgia,serif;letter-spacing:-.02em;color:#113c32}
+html body #vendorSuggestions a{font:650 14px/1.45 system-ui,sans-serif;text-decoration:none;color:#0a604b}
+html body #vendorSuggestions a:hover{text-decoration:underline}
+#vendorSuggestions .vs-options{gap:8px}
+html body #vendorSuggestions .vs-options a{padding:9px 14px;border-radius:22px;border:1px solid #c2dbcd;background:#fff;color:#0b4538}
+html body #vendorSuggestions .vs-caption:first-child a{color:white;background:#07594b;border-radius:22px;padding:10px 16px}
+html.smv-customer body #vendorSuggestions [data-owner]{display:none!important}
+@media(max-width:650px){html body #vendorSuggestions a{font-size:13px}html body #vendorSuggestions .vs-options a{padding:8px 11px}}

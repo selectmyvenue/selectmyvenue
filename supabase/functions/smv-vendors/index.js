@@ -133,12 +133,28 @@ async function serve(req,action,b){
  }
  if(action==='apply') {await limit(req,action,10);return apply(b)}
  if(action==='discover') {await limit(req,action,20);return interpret(b.query)}
+ if(action==='sitemap'){
+   // Page through the public set without signing or transmitting any media.
+   const ids=[];
+   for(let page=0;;page++){
+     const batch=result(await vendors().select('id,review,payment,expires_at').eq('review','approved')
+      .order('id').range(page*500,page*500+499));
+     ids.push(...batch.filter(live).map(v=>v.id));
+     if(batch.length<500)break;
+   }
+   return {ids};
+ }
  if(action==='request'){
    check(!b.website&&b.consent===true&&phone(b.phone)&&clean(b.name).length>=2);
-   check(['callback','quote'].includes(b.kind)&&clean(b.brief,800).length>=3);
+   check(['callback','quote','match'].includes(b.kind)&&clean(b.brief,800).length>=3);
    await limit(req,action,18);
+   let details={};
+   if(b.kind==='match'){
+     check(categories.includes(b.category)&&cities.includes(b.city)&&(!b.event||events.includes(b.event)),'Choose your service and city.');
+     details={category:b.category,city:b.city,occasion:b.event||null};
+   }
    if(b.kind==='quote')check(live(await find(b.id)),'This listing is unavailable.');
-   result(await db.from('smv_vendor_requests').insert({vendor_id:b.kind==='quote'?b.id:null,kind:b.kind,name:clean(b.name,75),phone:b.phone,brief:clean(b.brief,800)}));
+   result(await db.from('smv_vendor_requests').insert({...details,vendor_id:b.kind==='quote'?b.id:null,kind:b.kind,name:clean(b.name,75),phone:b.phone,brief:clean(b.brief,800)}));
    return {ok:true};
  }
  if(action==='event'){
