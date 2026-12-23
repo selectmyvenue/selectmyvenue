@@ -188,9 +188,8 @@
               </strong>
 
               <p>
-                I can help you plan your event,
-                understand your venue requirements
-                and guide you to the right next step.
+                Tell me your city, event and budget. I can help you
+                compare venues or find services like photography and catering.
               </p>
 
             </div>
@@ -209,6 +208,7 @@
               🏛️ Venue type
             </button>
 
+            <button type="button" data-ai-action="vendors">Find vendors</button>
             <button
               type="button"
               data-ai-action="budget"
@@ -959,6 +959,51 @@
      SEND REAL AI MESSAGE
      ======================================================= */
 
+  // Only explicit service searches go to directory discovery. Keep venue
+  // comparisons, venue policy questions and general advice with the planner.
+  async function vendorReply(message) {
+    const service = /\b(vendors?|photograph\w*|videograph\w*|cater\w*|decor\w*|meh[ea]?ndi|make[ -]?up|mua|dj|dhol|cakes?|balloons?|florist\w*|magicians?|event planners?|wedding planners?|party planners?|anchors?|singers?)\b/i;
+    if (!service.test(message) || /\b(venues?|banquet|hotels?|farmhouse|hall|compare|outside|allowed|polic\w*|checklist|included)\b/i.test(message)) return false;
+    const owner = /\b(regist\w*|signup|sign up|advertise|list my|listing|join as|vendor plans?|list kar\w*)\b/i.test(message);
+    const customer = document.documentElement.classList.contains('smv-customer');
+    if (!owner && !/\b(find|need|chahi\w*|chahiy\w*|dhund\w*|looking for|recommend|suggest|show|hire|book|search|near|under|within|budget)\b/i.test(message) &&
+        (message.length>70 || /\?|^(what|how|why|can|should|kya|kaise)\b/i.test(message))) return false;
+    if (owner && customer) {
+      addAIMessage('To list your event business, open Select My Venue in a web browser and choose List your business.');
+      return true;
+    }
+    let url='/vendors.html', caption='Search 48 event services or send our team your requirements.';
+    if (owner) {
+      caption='Start with a free listing. Add your services, photos and prices for review. Paid upgrades are optional.';
+    } else {
+      const [{api},catalog]=await Promise.all([import('/vendors/ui.js'),import('/vendors/catalog.js')]);
+      const query=message.replace(/[\d+][\d\s-]{8,}\d/g,'').replace(/\S+@\S+/g,'').slice(0,220);
+      const result=await api('discover',{query}).catch(()=>catalog.matchLocal(query));
+      const p=new URLSearchParams();
+      for(const [k,allowed] of [['category',catalog.categories],['city',catalog.cities],['event',catalog.events]]){
+        if(allowed.includes(result[k]))p.set(k,result[k]);
+      }
+      if(Number.isSafeInteger(result.budget)&&result.budget>0)p.set('budget',result.budget);
+      if(p.size){
+        url+='?'+p;
+        const filters=[result.category,result.city,result.event].filter(s=>s&&[...p.values()].includes(s));
+        if(p.has('budget'))filters.push('up to '+catalog.money(result.budget));
+        caption='Search filters · '+filters.join(' · ')+'. Explore services or ask our team for help.';
+      }
+    }
+    const bubble=addAIMessage(caption).querySelector('.smv-final-ai-bubble');
+    const actions=owner?[['List free','/vendor-register.html?plan=free'],['See plans','/vendor-plans.html']]:
+      [['Find vendors',url],['Send requirement',url+'#request']];
+    for(const [label,path] of actions){
+      const link=document.createElement('a');
+      link.href=path;link.textContent=label+' →';
+      link.style.cssText='display:inline-flex;padding:8px 11px;margin:6px 6px 0 0;border-radius:18px;background:#f6dfa9;color:#123c34;font:700 12px system-ui;text-decoration:none';
+      bubble.append(link);
+    }
+    conversation.scrollTop=conversation.scrollHeight;
+    return true;
+  }
+
   async function sendMessage(
     rawMessage
   ) {
@@ -1013,6 +1058,10 @@
 
     try {
 
+      if (await vendorReply(message).catch(()=>false)) {
+        thinking?.remove();
+        return;
+      }
       const reply =
         await askSMVAI(
           message
@@ -1144,6 +1193,10 @@
     action
   ) {
 
+    if (action === 'vendors') {
+      location.assign('/vendors.html');
+      return;
+    }
     const question =
       getQuickQuestion(
         action
