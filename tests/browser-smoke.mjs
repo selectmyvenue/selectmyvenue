@@ -1,3 +1,4 @@
+import { testBudget } from './event-budget.mjs';
 import { testVendors } from './vendor-browser.mjs';
 import { testApp } from "./install-and-match.mjs";
 import { chromium, devices } from 'playwright';
@@ -448,6 +449,7 @@ async function testMobileMenuOptionNavigation() {
 try {
   await testApp(browser,base);
   await testVendors(browser,base);
+  await testBudget(browser,base);
   await testQuickEnquiryMock();
   await testShareableDirectorySearch();
   await testVenueDecisions();

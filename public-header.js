@@ -222,7 +222,7 @@ function init(){
     const style=document.createElement('link');
     style.rel='stylesheet';style.href='/vendors/related.css?v=20261223';
     document.head.append(style);
-    import('/vendors/context.js?v=20261223').catch(()=>{});
+    import('/vendors/context.js?v=20261224').catch(()=>{});
   }
   ensureStyle(); rebuildHeader(); markActive(); initMenu(); initPartnerMenu(); loadAIAssistant(); syncSavedCount();
   document.addEventListener("click", toggleSavedVenue);

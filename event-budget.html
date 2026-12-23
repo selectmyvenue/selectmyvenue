@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#063c34">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Wedding &amp; Event Budget Calculator for Delhi NCR | Select My Venue</title>
+  <meta name="description" content="See how much you can spend per plate after décor, photography and other costs. Compare guest counts, share a budget and find venues in Gurgaon, Delhi and Noida.">
+  <link rel="canonical" href="https://selectmyvenue.com/event-budget.html">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta property="og:url" content="https://selectmyvenue.com/event-budget.html">
+  <meta property="og:title" content="How much can we spend per plate?">
+  <meta property="og:description" content="Plan your event together. Adjust the guest list, set aside vendor costs and explore venues within your budget.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://selectmyvenue.com/assets/hero/hero-bright-wedding-v2.webp">
+  <meta property="og:image:alt" content="Wedding celebration in a decorated event space">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app/entry.css">
+  <link rel="stylesheet" href="/app/budget.css">
+  <script defer src="/app/install.js"></script>
+  <script defer src="/public-header.js?v=20261223"></script>
+  <script type="module" src="/app/budget.js"></script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Select My Venue Event Budget Calculator","url":"https://selectmyvenue.com/event-budget.html","applicationCategory":"LifestyleApplication","operatingSystem":"Web","inLanguage":"en-IN","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"publisher":{"@type":"Organization","name":"Select My Venue","url":"https://selectmyvenue.com/"}}
+  </script>
+</head>
+<body>
+  <header class="site-header"><a href="/">Select My Venue</a></header>
+  <main id="budget">
+    <div class="intro">
+      <div class="wrap">
+        <p class="eyebrow">Free event budget calculator &nbsp; / &nbsp; Delhi NCR</p>
+        <h1>What can you spend <em>per plate?</em></h1>
+        <p>Set aside vendor costs, try a different guest count and find venues that fit. No login needed.</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <noscript>Enable JavaScript for the calculator, or <a href="/venues.html">browse venues</a>.</noscript>
+      <div class="layout">
+        <form id="plan" class="paper" autocomplete="off">
+          <div class="line"><h2>Your event</h2><button class="plain" type="reset">Reset example</button></div>
+          <p id="origin">Example amounts only. Replace them with your own figures.</p>
+          <div class="pair">
+            <label>Occasion<select name="event"><option>Wedding</option><option>Engagement</option><option>Birthday</option><option>Reception</option><option>Anniversary</option><option>Corporate Event</option><option>Roka</option><option>Haldi</option><option>Mehendi</option><option>Sangeet</option><option>Baby Shower</option></select></label>
+            <label>City<select name="city"><option>Gurgaon</option><option>Delhi</option><option>Noida</option></select></label>
+            <label>Total budget (₹)<input required name="total" type="number" inputmode="numeric" min="1" max="999999999" value="300000"></label>
+            <label>Guests<input required name="guests" type="number" inputmode="numeric" min="1" max="99999" value="150"></label>
+          </div>
+          <h3>Costs outside the plate rate</h3>
+          <p>Enter zero for anything already in the venue package.</p>
+          <div class="pair">
+            <label>Décor (₹)<input required name="decor" type="number" inputmode="numeric" min="0" max="999999999" value="30000"></label>
+            <label>Photography (₹)<input required name="photo" type="number" inputmode="numeric" min="0" max="999999999" value="20000"></label>
+            <label>Rent &amp; extras (₹)<input required name="extra" type="number" inputmode="numeric" min="0" max="999999999" value="10000"></label>
+            <label>Reserve (%)<input required name="buffer" type="number" inputmode="numeric" min="0" max="100" value="10"></label>
+          </div>
+          <p class="small">Allow for GST, separate hall rent, music, transport and any additional charges. The reserve is a percentage of your total budget.</p>
+          <button type="submit" class="action mobile">View my budget ↓</button>
+        </form>
+        <section class="receipt" id="breakdown" tabindex="-1" aria-label="Budget breakdown">
+          <div class="line"><span class="eyebrow">Your spending limit</span><span id="occasion"></span></div>
+          <div aria-live="polite" aria-atomic="true">
+            <h2 id="rate">Calculating…</h2>
+            <p id="summary"></p>
+          </div>
+          <div id="receiptBody" hidden>
+            <div id="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <dl>
+              <div><dt>Venue &amp; food</dt><dd id="available"></dd></div>
+              <div><dt>Vendors &amp; extras</dt><dd id="fixed"></dd></div>
+              <div><dt>Reserve</dt><dd id="held"></dd></div>
+            </dl>
+            <div id="choices">
+              <p>Try a different guest count</p>
+              <div id="scenarios"></div>
+            </div>
+            <a class="action" id="matches" href="/smart-match.html">Find matching venues →</a>
+            <p id="explain" class="small">Check final prices and availability with each venue.</p>
+          </div>
+        </section>
+      </div>
+      <section class="together paper">
+        <div><h2>Plan together</h2><p>Anyone with your link can see and adjust a copy of these figures. No name or phone number is included.</p></div>
+        <div><div class="share">
+          <button id="whatsapp" class="action" disabled>WhatsApp</button>
+          <button id="copy" class="outline" disabled>Copy plan link</button>
+          <button id="native" class="outline" hidden>Share</button>
+        </div><p id="feedback" role="status"></p><input id="manual" readonly hidden aria-label="Copy this plan link"></div>
+      </section>
+      <section class="vendors" aria-labelledby="serviceHeading">
+        <small class="eyebrow">Event services</small>
+        <h2 id="serviceHeading">Check your estimates with vendors</h2>
+        <p>Choose a service to review your request. We only receive it when you submit the form.</p>
+        <div class="links">
+          <a id="decorQuote" href="/vendors.html#request">Décor quote →</a>
+          <a id="photoQuote" href="/vendors.html#request">Photography quote →</a>
+          <a id="moreServices" href="/vendors.html">Explore event services →</a>
+        </div>
+        <p data-owner>Offer event services? <a href="/vendor-plans.html">List your business free</a></p>
+      </section>
+      <section class="tips">
+        <h2>Before you pay an advance</h2>
+        <details open><summary>How do I set a price per plate?</summary><p>For example, start with ₹3,00,000. Set aside ₹60,000 for separate costs and ₹30,000 for unexpected expenses. That leaves ₹2,10,000 for 150 guests, or ₹1,400 each. The calculator rounds down to the nearest rupee.</p></details>
+        <details><summary>What if the venue has a minimum guarantee?</summary><p>Use the higher of the guest count and the minimum number of plates you must pay for. If 120 people are coming but the venue bills at least 150, enter 150.</p></details>
+        <details><summary>Which costs should I confirm?</summary><p>Ask for the final bill including taxes, compulsory décor, electricity, service fees and overtime. Check outside vendor rules before paying a deposit. <a href="/wedding-venue-booking-questions-delhi-ncr.html">See more booking questions</a>.</p></details>
+        <details><summary>Does a matching venue guarantee this price?</summary><p>No. Smart Match uses published starting prices. Ask for a written quote for your menu and date. The figures in the calculator are planning examples, not local market rates.</p></details>
+      </section>
+      <footer><a href="/">Select My Venue</a><a href="/venues.html">Venues</a><a href="/vendors.html">Vendors</a><a href="/privacy.html">Privacy</a><a href="tel:+918368322256">Call SMV</a></footer>
+    </div>
+  </main>
+</body>
+</html>

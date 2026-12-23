@@ -15,7 +15,7 @@ function render(venue){
  const raw=(venue.city+' '+venue.area).toLowerCase().replace(/gurugram/,'gurgaon');
  const city=[...cities].sort((a,b)=>b.length-a.length).find(s=>raw.includes(s.toLowerCase()))||'';
  const popular=['Wedding photography','Bridal makeup','Balloon decoration','DJ & sound'];
- root.innerHTML='<div><strong>Find event vendors'+(city?' in '+esc(city):'')+'</strong><a href="'+esc(listURL(city))+'">All vendors →</a></div><div class="ev-links">'+popular.map(s=>'<a href="'+esc(listURL(city,s))+'">'+esc(s)+'</a>').join('')+'</div><div class="ev-list"></div><div><a href="'+esc(listURL(city))+'#request">Get help finding a vendor →</a></div><small>Independent vendors. Check outside service policies with your venue.</small>';
+ root.innerHTML='<div><strong>Find event vendors'+(city?' in '+esc(city):'')+'</strong><a href="'+esc(listURL(city))+'">All vendors →</a></div><div class="ev-links">'+popular.map(s=>'<a href="'+esc(listURL(city,s))+'">'+esc(s)+'</a>').join('')+'</div><div class="ev-list"></div><div><a href="'+esc(listURL(city))+'#request">Get help finding a vendor →</a><a href="/event-budget.html'+(city?'?city='+encodeURIComponent(city):'')+'">Calculate my event budget →</a></div><small>Independent vendors. Check outside service policies with your venue.</small>';
  lazy(async()=>{
   if(!city)return;
   try{

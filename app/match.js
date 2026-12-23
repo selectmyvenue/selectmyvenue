@@ -54,12 +54,32 @@ async function load() {
     if (query.value) readDescription();
     el('directory-status').textContent = '';
     submit.disabled = false;
+    applyBudget();
+
   } catch {
     el('directory-status').textContent = 'We couldn’t load the venue directory. Check your connection or browse all venues below.';
     el('retry').hidden = false;
   } finally {
     clearTimeout(timeout);
   }
+}
+// Accept a budget plan only when every filter is supported. Never silently widen the city.
+function applyBudget() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('guests') || query.value || criteriaLabels(filters()).length) return;
+  const city = params.get('city'), event = params.get('event');
+  const guests = params.get('guests'), budget = params.get('budget');
+  if (!options.event.includes(event) || !/^[1-9]\d{0,4}$/.test(guests) ||
+      !/^[1-9]\d{0,8}$/.test(budget)) return;
+  if (!places.city.includes(city)) {
+    el('match-help').textContent = 'This city is not available yet. Choose another city to see options.';
+    el('adjust').open = true;
+    return;
+  }
+  for (const [key,value] of Object.entries({city,event,guests,budget})) fields[key].value = value;
+  el('adjust').open = true;
+  refresh();
+  form.requestSubmit();
 }
 function facts(v) {
   const min = Number(v.capacity_min), max = Number(v.capacity_max);
