@@ -7,6 +7,7 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
       <a href="/#home" data-nav-home>Home</a>
       <a href="venues.html">Browse Venues</a>
       <a href="vendors.html">Vendors</a>
+      <a href="vendor-plans.html" data-owner data-smv-extra>List Your Business</a>
       <a href="delhi-ncr-venues.html" data-smv-extra>Delhi NCR</a>
       <a href="/#aiPlanner">AI Planner</a>
       <a href="/smart-match.html" data-smv-extra>Smart Match</a>
@@ -38,6 +39,7 @@ function rebuildHeader(){
   wrap.innerHTML=HEADER_HTML;
   if (document.documentElement.classList.contains("smv-customer")) {
     wrap.querySelector('a[href="list-your-venue.html"]')?.remove();
+    wrap.querySelector('[data-owner]')?.remove();
     wrap.querySelector('a[href="/smart-match.html"]')?.removeAttribute("data-smv-extra");
   }
   if (location.pathname === "/list-your-venue.html") {
@@ -165,7 +167,7 @@ function loadAIAssistant(){
   var css=document.getElementById("smvAIAssistantCss");
   if(!css){css=document.createElement("link");css.id="smvAIAssistantCss";css.rel="stylesheet";css.href="smv-ai-assistant.css?v=20261115-context-discovery-1";document.head.appendChild(css);}
   var script=document.createElement("script");
-  script.src="smv-ai-assistant.js?v=20261220-match";
+  script.src="smv-ai-assistant.js?v=20261223";
   script.async=false;
   script.setAttribute("data-smv-ai-assistant","1");
   document.body.appendChild(script);
@@ -186,6 +188,12 @@ function installEntry(){
 
 function init(){
   installEntry();
+  if(document.querySelector('main.organic-page,main.search-landing-main,main.venue-directory-main,main#match')){
+    const style=document.createElement('link');
+    style.rel='stylesheet';style.href='/vendors/related.css?v=20261223';
+    document.head.append(style);
+    import('/vendors/context.js?v=20261223').catch(()=>{});
+  }
   ensureStyle(); rebuildHeader(); markActive(); initMenu(); loadAIAssistant(); syncSavedCount();
   document.addEventListener("click", toggleSavedVenue);
   window.addEventListener("hashchange", markActive);

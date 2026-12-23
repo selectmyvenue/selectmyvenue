@@ -11,6 +11,27 @@ generator = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(generator)
 
 
+class VendorSitemapTests(unittest.TestCase):
+    def test_refresh_only_valid_public_responses(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        ns = generator.SITEMAP_NS
+        root = generator.ET.Element(f"{{{ns}}}urlset")
+        for url in (generator.SITE+"/vendors.html", generator.VENDOR_PREFIX+"old"):
+            item = generator.ET.SubElement(root, f"{{{ns}}}url")
+            generator.ET.SubElement(item, f"{{{ns}}}loc").text = url
+        key = "11111111-1111-4111-8111-111111111111"
+        with patch.object(generator.urllib.request, "urlopen") as opening:
+            opening.side_effect = [TimeoutError(), BytesIO(b'{"ids":["bad"]}'),
+                                   BytesIO(json.dumps({"ids":[key]}).encode())]
+            for _ in range(2):
+                self.assertEqual(generator.sync_vendor_profiles(root), set())
+                self.assertEqual(len(root), 2)
+            self.assertEqual(generator.sync_vendor_profiles(root), {generator.VENDOR_PREFIX+key})
+            self.assertEqual(len(root), 1)
+            self.assertEqual(root[0][0].text, generator.SITE+"/vendors.html")
+
+
 class SitemapDeduplicationTests(unittest.TestCase):
     def test_duplicate_urls_are_removed_without_losing_first_entry_metadata(self):
         ns = generator.SITEMAP_NS

@@ -168,6 +168,36 @@ def public_venue_rows() -> list[dict]:
     return eligible
 
 
+VENDOR_PREFIX = SITE + "/vendor.html?id="
+
+
+def sync_vendor_profiles(root_xml: ET.Element) -> set[str]:
+    """Only an authoritative response from the public directory may retire URLs."""
+    request = urllib.request.Request(
+        "https://uajqwyoqbbswkfiwosyw.supabase.co/functions/v1/smv-vendors?action=sitemap",
+        data=b"{}", headers={"Origin": SITE, "Content-Type": "application/json",
+                             "apikey": "sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7"})
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            result = json.load(response)
+        ids = result.get("ids") if isinstance(result, dict) else None
+        if not isinstance(ids, list) or not all(
+            isinstance(key, str) and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", key)
+            for key in ids
+        ):
+            raise ValueError("invalid public vendor IDs")
+    except (OSError, ValueError) as exc:
+        print(f"::warning::Retaining prior vendor sitemap entries ({type(exc).__name__})")
+        return set()
+    urls = {VENDOR_PREFIX + key for key in ids}
+    for item in list(root_xml):
+        loc = item.findtext(f"{{{SITEMAP_NS}}}loc", "").strip()
+        if loc.startswith(VENDOR_PREFIX) and loc not in urls:
+            root_xml.remove(item)
+    print(f"Public vendor profiles: {len(urls)}")
+    return urls
+
+
 def deduplicate_sitemap_entries(root_xml: ET.Element) -> int:
     """Remove duplicate <url> entries while preserving the first complete entry."""
     loc_tag = f"{{{SITEMAP_NS}}}loc"
@@ -359,6 +389,7 @@ def main() -> int:
         if loc is not None and "/venue-pages/" in (loc.text or ""):
             # Generated venue-pages are noindex redirect helpers, not sitemap destinations.
             root_xml.remove(item)
+    candidate_profile_urls.update(sync_vendor_profiles(root_xml))
     removed_duplicates = deduplicate_sitemap_entries(root_xml)
     existing_urls = {
         (item.find(loc_tag).text or "").strip()

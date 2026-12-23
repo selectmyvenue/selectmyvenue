@@ -21,6 +21,14 @@ export async function testVendors(browser,base){
    await p.click('.vcard');
    await p.waitForSelector('#quote');
    assert.equal(await p.locator('#tel,#wa').count(),0,'Free listings use quote requests only');
+   assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'),'https://selectmyvenue.com/vendor.html?id='+v.id);
+   assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent())['@graph'][0].serviceType,v.category);
+   await p.goto(base+'/vendors.html?category=Bridal+makeup&city=Delhi#request');
+   assert.equal(await p.locator('dialog [name=category]').inputValue(),'Bridal makeup');
+   for(const [f,s] of Object.entries({name:'Test',phone:'6000000000',brief:'Bridal makeup in Saket'}))await p.fill('dialog [name='+f+']',s);
+   await p.check('dialog input[type=checkbox]');await p.click('dialog form button');
+   await p.waitForSelector('dialog h2:text("Requirement received")');
+   assert.equal(callback.kind,'match');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
    await p.goto(base+'/vendor-plans.html');
    assert.equal(await p.locator('#tiers article').count(),4);
    await p.click('#yearly');

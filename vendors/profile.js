@@ -1,10 +1,29 @@
 import {money} from './catalog.js';
 import {app,$,args,api,esc as e,request,tag,modal,minPrice,listURL} from './ui.js';
+function publishMetadata(v){
+ const url='https://selectmyvenue.com/vendor.html?id='+encodeURIComponent(v.id);
+ const description=(v.name+' offers '+v.category+' in '+[v.area,v.city].filter(Boolean).join(', ')+
+   ' from '+minPrice(v)+'. '+v.about).replace(/\s+/g,' ').slice(0,158);
+ document.querySelector('meta[name="description"]').content=description;
+ const link=document.createElement('link');
+ link.rel='canonical';link.href=url;
+ const schema=document.createElement('script');
+ schema.type='application/ld+json';
+ schema.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[
+  {'@type':'Service',name:v.name+' · '+v.category,url,description,serviceType:v.category,
+   provider:{'@type':'Organization',name:v.name},areaServed:v.city,
+   offers:v.packages.map(p=>({'@type':'Offer',priceCurrency:'INR',price:p.price,name:p.name,description:p.info,url}))},
+  {'@type':'BreadcrumbList',itemListElement:[['Home','https://selectmyvenue.com/'],['Event vendors','https://selectmyvenue.com/vendors.html'],[v.name,url]]
+    .map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
+ ]});
+ document.head.append(link,schema);
+}
 async function start(){
  const v=(await api('profile',{id:args.get('id')})).items[0];
  if(!v)throw Error();
  const track=metric=>api('event',{id:v.id,metric}).catch(()=>{});
  document.title=v.name+' · '+v.category+' in '+v.city+' | Select My Venue';
+ publishMetadata(v);
  const links=[['Instagram',v.instagram],['Watch portfolio',v.video]].filter(x=>x[1]).map(([s,url])=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+s+' →</a>').join('');
  app.innerHTML='<div class="row over"><a href="'+e(listURL(v.city,v.category))+'">← '+e(v.category)+'</a><button class="link" id="share">Share →</button></div>'+
  '<section class="gallery" data-count="'+Math.min(3,v.photos.length)+'">'+v.photos.slice(0,3).map((s,i)=>'<button data-i="'+i+'"><img src="'+e(s)+'" alt="'+e(v.name)+' portfolio photo '+(i+1)+'">'+(!i?'<span>View photos · '+v.photos.length+'</span>':'')+'</button>').join('')+'</section>'+
@@ -24,4 +43,6 @@ async function start(){
  });
  track('view');
 }
-start().catch(()=>{app.innerHTML='<h1>Profile unavailable</h1><p>This listing may be paused or expired. Please try again or explore other services.</p><a class="btn" href="/vendors.html">Explore vendors →</a>'});
+start().catch(()=>{
+ document.querySelector('meta[name="robots"]').content='noindex,follow';
+ app.innerHTML='<h1>Profile unavailable</h1><p>This listing may be paused or expired. Please try again or explore other services.</p><a class="btn" href="/vendors.html">Explore vendors →</a>'});

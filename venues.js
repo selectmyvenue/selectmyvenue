@@ -183,6 +183,8 @@
 
   function render(){
     syncSearchUrl();
+    window.SMVVendorContext={city:state.city,event:state.occasion};
+    window.dispatchEvent(new CustomEvent('smv:vendor-context'));
     const collection = savedOnly ? venues.filter(v => shortlist.includes(String(v.id))) : venues;
     const scoped = state.city ? collection.filter(v => normal(listedCity(v)) === normal(directoryCity(state.city) || state.city)) : collection;
     const facetScope = savedOnly ? JSON.stringify([state.city, shortlist]) : state.city;
@@ -286,7 +288,7 @@
     const intro = document.querySelector("#directory-intro");
     intro.querySelector(".occasion-location").textContent = "Saved on this device";
     intro.querySelector("h1").textContent = "Your venue shortlist.";
-    intro.querySelector("p:last-child").innerHTML = 'Revisit your saved venues and compare up to three. <a href="venues.html">Browse all venues →</a>';
+    intro.querySelector(":scope > p:last-of-type").innerHTML = 'Revisit your saved venues and compare up to three. <a href="venues.html">Browse all venues →</a>';
   }
   function restoreSelections() {
     shortlist = readIds(SHORTLIST_KEY);
