@@ -1,0 +1,80 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6ef;color:#123f34;font:16px/1.55 system-ui,sans-serif}
+#budget{--green:#006753;--gold:#f9d38e;--line:#dae1d7;overflow-wrap:anywhere}
+#budget [hidden],html.smv-customer #budget [data-owner]{display:none!important}
+#budget .wrap{width:min(1120px,92%);margin:auto}
+#budget :is(h1,h2,h3,p,dl,dd){margin:0}
+#budget :is(h1,h2){font:500 clamp(27px,3vw,36px)/1.12 Georgia,serif;letter-spacing:-.04em}
+#budget p{font-size:15px;color:#50695d;margin-top:8px}
+#budget .small{font-size:13px}
+#budget a{color:var(--green);text-underline-offset:4px;font-weight:660}
+#budget .intro{background:linear-gradient(90deg,#022e28 0%,#032a23e8 42%,#031d1630),url(/assets/hero/garden-celebration-dusk.webp) center 58%/cover;color:white;padding:46px 0 88px}
+#budget h1{font-size:clamp(40px,5vw,66px);margin:10px 0}
+#budget .eyebrow{font:750 11px/1.5 system-ui;letter-spacing:.15em;text-transform:uppercase}
+#budget .intro p{color:white;max-width:600px}
+#budget .intro .eyebrow,#budget em,#budget .receipt .eyebrow{color:var(--gold)}
+#budget .layout{margin-top:-53px;display:grid;grid-template-columns:1.08fr 1fr;gap:22px;align-items:start}
+#budget .paper,#budget .receipt{border-radius:22px;padding:clamp(20px,3vw,36px);border:1px solid var(--line);box-shadow:0 10px 27px #11281809;background:white;min-width:0}
+#budget .line,#budget .share,#budget .links,#budget footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#budget .line{justify-content:space-between}
+#budget .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:17px 0}
+#budget label{font-size:14px;font-weight:650;display:block}
+#budget :is(input,select){display:block;width:100%;border-radius:11px;border:1px solid #bdcfc4;padding:11px 10px;color:#123b31;background:#fbfcf9;font:500 16px/1.35 system-ui;margin-top:5px}
+#budget :is(button,a,input,select,summary):focus-visible{outline:3px solid #d99a36;outline-offset:3px}
+#budget h3{border-top:1px solid var(--line);padding-top:17px;font-size:17px}
+#budget button,#budget summary{cursor:pointer}
+#budget button{color:inherit;font:650 14px/1.35 system-ui;border:none;background:transparent;min-height:43px}
+#budget .plain{color:var(--green);text-decoration:underline;text-underline-offset:4px;padding:0}
+#budget .action,#budget .outline,#budget .links a{display:inline-flex;align-items:center;justify-content:center;text-align:center;background:var(--green);color:white;padding:12px 18px;border-radius:30px;text-decoration:none;font-size:15px;min-height:46px}
+#budget .outline,#budget .links a{background:white;color:var(--green);border:1px solid #c1d6c8}
+#budget .mobile{display:none}
+#budget .receipt{background:linear-gradient(140deg,#0b5042,#062d2b);color:white;border-color:#154d43;scroll-margin-top:105px}
+#budget .receipt p{color:#d7e9df}
+#budget #occasion{font-size:13px}
+#budget #rate{font-size:clamp(50px,5vw,74px);margin:18px 0 0;font-variant-numeric:lining-nums}
+#budget #rate.long{font-size:clamp(28px,3vw,37px)}
+#budget #bar{display:flex;background:#ffffff22;height:10px;border-radius:8px;overflow:hidden;margin:24px 0 14px}
+#budget #bar i:first-child,#budget dt{--swatch:#79dfbb}
+#budget #bar i:nth-child(2),#budget dl div:nth-child(2) dt{--swatch:var(--gold)}
+#budget #bar i:nth-child(3),#budget dl div:nth-child(3) dt{--swatch:#99b7e4}
+#budget #bar i,#budget dt:before{background:var(--swatch)}
+#budget dt:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
+#budget dl div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:7px 0;font-size:15px}
+#budget dd{font-weight:660;font-variant-numeric:tabular-nums}
+#budget #choices{margin-top:19px;border-top:1px solid #ffffff30;padding-top:7px}
+#budget #scenarios{display:flex;gap:7px;margin:12px 0}
+#budget #scenarios button{flex:1;padding:10px 3px;background:#ffffff09;border-radius:12px;border:1px solid #ffffff47;font-size:13px;min-width:0}
+#budget #scenarios button[aria-pressed=true]{background:#d9fff114;border-color:#7ddabe}
+#budget #scenarios b{display:block;color:#a7f1d6;font-size:16px;margin-top:4px}
+#budget #matches{background:var(--gold);color:#16382f;width:100%;margin-top:10px}
+#budget #explain{text-align:center}
+#budget .together{margin:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+#budget .together>div{max-width:530px}
+#budget .together .share{gap:8px}
+#budget button:disabled{opacity:.5;cursor:default}
+#budget #feedback:empty{display:none}
+#budget .vendors{padding:clamp(20px,3vw,35px);background:#e4eee5;border-radius:22px}
+#budget .vendors h2{margin-top:7px}
+#budget .links{margin:20px 0}
+#budget .tips{margin:44px 0}
+#budget .tips h2{margin-bottom:18px}
+#budget details{border-top:1px solid #d3dbd1;padding:16px 0}
+#budget summary{font-weight:680}
+#budget footer{border-top:1px solid var(--line);padding:22px 0 55px;gap:12px 24px;font-size:14px}
+#budget :is(.action,.outline,.links a,button[aria-pressed]):hover{filter:brightness(.94)}
+@media(max-width:800px){
+ #budget .intro{padding:32px 0 65px;background-image:linear-gradient(100deg,#022e28ee,#022e28bb),url(/assets/hero/garden-celebration-mobile.webp)}
+ #budget .layout{grid-template-columns:1fr;gap:14px;margin-top:-35px}
+ #budget .mobile{display:flex;width:100%;margin-top:14px}
+ #budget .pair{gap:12px 9px}
+ #budget :is(.action,.outline,.links a){padding-inline:13px;font-size:14px}
+ #budget .together{margin:14px 0}
+ #budget :is(.share button,.links a){flex:auto}
+}
+@media(max-width:390px){
+ #budget .paper,#budget .receipt{padding:16px}
+ #budget label,#budget dl div{font-size:13px}
+ #budget .line h2{font-size:25px}
+ #budget #scenarios button{font-size:12px}
+ #budget #scenarios b{font-size:14px}
+}

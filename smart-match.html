@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/app/match.css">
   <script defer src="/app/install.js"></script>
   <script defer src="/public-header.js?v=20261223"></script>
-  <script type="module" src="/app/match.js?v=20261223"></script>
+  <script type="module" src="/app/match.js?v=20261224"></script>
 </head>
 <body>
   <header class="site-header"><a href="/">Select My Venue</a></header>
@@ -45,7 +45,7 @@
             <label>Occasion<select id="event"></select></label>
             <label>Venue type<select id="type"></select></label>
             <label>Guests<input type="number" id="group-size" min="1" max="99999" inputmode="numeric" placeholder="Any"></label>
-            <label>Max ₹ per person<input type="number" id="per-head" min="1" max="99999" inputmode="numeric" placeholder="Any"></label>
+            <label>Max ₹ per person<input type="number" id="per-head" min="1" max="999999999" inputmode="numeric" placeholder="Any"></label>
             <label>Menu<select id="food"></select></label>
             <div class="checks">
               <label><input type="checkbox" id="rooms"> Rooms</label>
@@ -82,6 +82,7 @@
       <div id="match-assistant"></div>
       <a href="/venues.html?view=shortlist">My shortlist</a>
       <a href="/venues.html">Browse all venues</a>
+      <a href="/event-budget.html">Free event budget calculator</a>
       <a href="/#enquiry">Request a callback</a>
       <a href="/app/" data-smv-install>Download App</a>
     </div>

@@ -20,3 +20,19 @@ $('monthly').onclick=()=>paint('monthly');$('yearly').onclick=()=>paint('yearly'
 $('tiers').onclick=e=>{if(e.target.dataset.plan)request('callback',e.target.dataset.plan+' · '+term+' subscription')};
 $('talk').onclick=$('callback').onclick=()=>request('callback','Help choosing a vendor plan');
 paint('monthly');
+
+// A vendor or venue owner chooses the recipient. No contacts are read or invitations sent automatically.
+const invite = document.createElement('aside');
+invite.className='box row';
+invite.dataset.owner='';
+invite.innerHTML='<div><h3>Know a great vendor?</h3><p>Invite them to list their work for free. Send them the plan details to review.</p></div>'+
+ '<div class="actions"><a class="btn" id="inviteVendor" target="_blank" rel="noopener noreferrer">Invite on WhatsApp</a>'+
+ '<button type="button" class="btn alt" id="copyVendor">Copy invite link</button></div><span id="inviteStatus" role="status"></span>';
+app.querySelector('.notes').before(invite);
+const inviteURL=source=>location.origin+'/vendor-plans.html?utm_source='+source+'&utm_medium=referral&utm_campaign=vendor_invite';
+$('inviteVendor').href='https://wa.me/?text='+encodeURIComponent('Show your event services on Select My Venue in Delhi NCR. Start free with 3 photos and 1 package. Listings go live after review. See plans here '+inviteURL('whatsapp'));
+$('copyVendor').onclick=async()=>{
+ const url=inviteURL('copied_link');
+ try{await navigator.clipboard.writeText(url);$('inviteStatus').textContent='Invite link copied.'}
+ catch{const input=document.createElement('input');input.readOnly=true;input.setAttribute('aria-label','Copy vendor invite link');input.value=url;$('inviteStatus').replaceChildren(input);input.select()}
+};

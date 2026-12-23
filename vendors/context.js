@@ -45,6 +45,7 @@ function render(context={}){
  panel.innerHTML='<div class="vs-caption"><strong>'+(event&&event!=='Other'?event:'Event')+' vendors'+(city?' in '+city:'')+'</strong>'+
  '<a href="'+href()+'">Find vendors →</a></div><div class="vs-options">'+choices.map(s=>'<a href="'+href(s)+'">'+esc(s)+'</a>').join('')+
  '</div><div class="vs-caption"><a href="'+href()+'#request">Tell us what you need →</a>'+
+ '<a href="/event-budget.html?'+esc(new URLSearchParams({city,event:event==='Corporate'?'Corporate Event':event==='Baby shower'?'Baby Shower':event}).toString())+'">Plan your budget</a>'+
  (guide?'<a href="'+guide+'">Vendor planning guide</a>':'')+
  '<a data-owner href="/vendor-plans.html">List your business free</a></div>';
 }
