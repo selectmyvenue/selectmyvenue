@@ -1,5 +1,5 @@
-import {app,api,esc as e,profileURL,call} from './ui.js';
-import {money} from './catalog.js';
+import {app,api,esc as e,profileURL,call} from './ui.js?v=vendor2412c';
+import {money} from './catalog.js?v=vendor2412c';
 const ticket=location.hash.slice(1);
 async function show(action='track'){
  try{

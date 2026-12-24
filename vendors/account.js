@@ -1,5 +1,5 @@
-import {planFor,plans,money} from './catalog.js';
-import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js';
+import {planFor,plans,money} from './catalog.js?v=vendor2412c';
+import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=vendor2412c';
 const key='smvVendor',session=()=>sessionStorage.getItem(key);
 const rpc=(action,b={})=>api(action,{...b,session:session()});
 const selected=planFor(args.get('plan')),term=args.get('term')==='yearly'?'yearly':'monthly';
@@ -15,7 +15,7 @@ function auth(mode='login',message=''){
  const join=mode==='signup',recover=mode==='recover';
  app.innerHTML='<div class="row over">'+plansLink+call+'</div><section class="auth"><div class="vendor-hero"><small>SELECT MY VENUE &nbsp; / &nbsp; VENDORS</small><h1>Your work.<br><em>Your enquiries.</em></h1><p>Keep your dates, enquiries and prices together. Customers book directly with you, with zero booking commission.</p></div>'+
  '<div class="box stack"><small>'+(selected?selected.title+' · '+money(selected[term])+(selected.monthly?' / '+term:''):'VENDOR ACCOUNT')+'</small><h2>'+(join?'Create your account':recover?'Recover your account':'Vendor login')+'</h2>'+
- (selected?'<p>'+selected.photos+' photos · '+selected.packages+' package(s) · '+selected.benefits.join(' · ')+'</p>':'')+
+ (selected?'<p>'+selected.photos+' photos · '+selected.packages+(selected.packages>1?' packages · ':' package · ')+selected.benefits.join(' · ')+'</p>':'')+
  '<form class="stack" id="credentials"><label>Vendor username<input required name="handle" autocomplete="username" autocapitalize="none" minlength="4" maxlength="40" pattern="[A-Za-z][A-Za-z0-9._\\-]{3,39}" placeholder="e.g. saketflowers"></label>'+
  (recover?'<label>Private recovery code<input required autocomplete="off" name="recovery" minlength="64" maxlength="64"></label>':'')+
  '<label>'+(recover?'New password':'Password')+'<input type="password" name="password" autocomplete="'+(join||recover?'new':'current')+'-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"></label>'+

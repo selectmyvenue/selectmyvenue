@@ -1,11 +1,11 @@
-import {plans,money} from './catalog.js';
-import {app,$,call,request} from './ui.js';
+import {plans,money} from './catalog.js?v=vendor2412c';
+import {app,$,call,request} from './ui.js?v=vendor2412c';
 app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a><a class="btn alt" data-owner href="/vendor-account.html">Vendor login →</a></div>'+
  '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Show your packages and photos with zero booking commission.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#journey">How enquiries reach you ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
  '<section id="journey" class="journey"><div><small>HOW CUSTOMERS FIND YOU</small><h2>From a search to your inbox</h2></div>'+
  '<div class="path"><article><small>01 &nbsp; DISCOVERY</small><h3>Show your work</h3><p>Customers find services through venue pages, the event budget planner or an English or Hinglish search. Our AI helps turn a description into editable filters.</p></article>'+
- '<article><small>02 &nbsp; MATCHING</small><h3>Reach a relevant client</h3><p>A profile quote goes to that vendor. With permission, a general request goes to up to three live vendors by service, city, event, budget and open dates. Exact locality matches get preference.</p></article>'+
- '<article><small>03 &nbsp; RESPONSE</small><h3>Take it from here</h3><p>Check your inbox, enable alerts while the dashboard is open and track follow-ups. Premium and Platinum vendors can share a written quote on the customer’s private page.</p></article></div>'+
+ '<article><small>02 &nbsp; MATCHING</small><h3>Reach a relevant client</h3><p>A direct quote request goes to the chosen vendor when available. With permission, a general request goes to up to three live vendors by service, city, event, budget and open dates. Exact locality matches get preference.</p></article>'+
+ '<article><small>03 &nbsp; RESPONSE</small><h3>Take it from here</h3><p>Check your inbox, enable alerts while the dashboard is open and track progress. Premium and Platinum vendors can share a written quote on the customer’s private page.</p></article></div>'+
  '<div class="example"><small>EXAMPLE &nbsp; / &nbsp; GURGAON</small><strong>“Wedding catering for 200 guests, ₹1 lakh”</strong><p>At ₹500 per guest, the package fits. If you block that slot, the enquiry skips you. The customer confirms availability and books directly with you.</p></div></section>'+
  '<div class="row term"><h2>Listing plans</h2><div class="switch"><button id="monthly">Monthly</button><button id="yearly">Yearly</button></div></div>'+
  '<section id="tiers"></section><aside class="box row"><div><h3>Prefer to talk it through?</h3><p>Ask about eligibility, payment or your portfolio.</p></div><button id="callback">Request a call</button></aside>'+
