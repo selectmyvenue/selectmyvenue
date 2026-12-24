@@ -1,5 +1,5 @@
-import {cities,events,planFor,money} from './catalog.js';
-import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js';
+import {cities,events,planFor,money} from './catalog.js?v=vendor2412c';
+import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=vendor2412c';
 const plan=planFor(args.get('plan'))||planFor('free');
 const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
 const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');

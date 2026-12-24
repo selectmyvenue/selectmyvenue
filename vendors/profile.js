@@ -1,5 +1,5 @@
-import {money} from './catalog.js';
-import {app,$,args,api,esc as e,request,tag,modal,minPrice,listURL} from './ui.js';
+import {money} from './catalog.js?v=vendor2412c';
+import {app,$,args,api,esc as e,request,tag,modal,minPrice,listURL} from './ui.js?v=vendor2412c';
 function publishMetadata(v){
  const url='https://selectmyvenue.com/vendor.html?id='+encodeURIComponent(v.id);
  const description=(v.name+' offers '+v.category+' in '+[v.area,v.city].filter(Boolean).join(', ')+

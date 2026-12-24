@@ -1,4 +1,4 @@
-import {apiURL,publicKey,groups,support,money} from './catalog.js';
+import {apiURL,publicKey,groups,support,money} from './catalog.js?v=vendor2412c';
 export const $=id=>document.getElementById(id);
 export const app=$('vendorApp'),args=new URLSearchParams(location.search);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,6 +1,6 @@
-import {askForVendor} from './requirement.js';
-import {cities,events,matchLocal,groups} from './catalog.js';
-import {app,$,args,esc,api,services,options,card,call} from './ui.js';
+import {askForVendor} from './requirement.js?v=vendor2412c';
+import {cities,events,matchLocal,groups} from './catalog.js?v=vendor2412c';
+import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=vendor2412c';
 const labels=['Photography','Decoration','Makeup & wear','Catering & cakes','Music & DJs','Event planners'];
 app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a class="btn alt" data-owner href="/vendor-plans.html">List your business free →</a></div>'+
  '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find your <em>event vendors.</em></h1>'+

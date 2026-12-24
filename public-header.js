@@ -81,7 +81,7 @@ function markActive() {
   let href;
   if (path === "index.html") {
     href = ["/#how", "/#aiPlanner", "/#enquiry"].includes("/" + location.hash) ? "/" + location.hash : "/#home";
-  } else if (["vendor-register.html","vendor-plans.html"].includes(path)) {
+  } else if (["vendor-register.html","vendor-plans.html","vendor-account.html"].includes(path)) {
     href = "vendor-plans.html";
   } else if (["vendor.html","vendors.html"].includes(path) || document.querySelector("main.vs-guide")) {
     href = "vendors.html";
@@ -205,7 +205,7 @@ function loadAIAssistant(){
 }
 function installEntry(){
   if (location.pathname === "/list-your-venue.html") return;
-  if (document.querySelector('script[src="/app/install.js"]')) return;
+  if (document.querySelector('script[src^="/app/install.js"]')) return;
   const manifest = document.createElement("link");
   manifest.rel = "manifest";
   manifest.href = "/manifest.webmanifest";
@@ -213,7 +213,7 @@ function installEntry(){
   style.rel = "stylesheet";
   style.href = "/app/entry.css?v=20261221-links";
   const loader = document.createElement("script");
-  loader.src = "/app/install.js";
+  loader.src = "/app/install.js?v=vendor2412c";
   document.head.append(manifest, style, loader);
 }
 

@@ -1,5 +1,5 @@
-import {cities,events} from './catalog.js';
-import {api,modal,eventFields,ticket,receipt,consent,trap,phone,services,options} from './ui.js';
+import {cities,events} from './catalog.js?v=vendor2412c';
+import {api,modal,eventFields,ticket,receipt,consent,trap,phone,services,options} from './ui.js?v=vendor2412c';
 
 export function askForVendor(filters={},choices=[]){
  const d=modal('<small>CUSTOMER REQUEST</small><h2>Find a vendor</h2><p>Choose who may receive your request. Leave the sharing box unticked for help from SMV only.</p>'+
