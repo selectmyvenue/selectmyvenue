@@ -1,12 +1,17 @@
 import {plans,money} from './catalog.js';
 import {app,$,call,request} from './ui.js';
-app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a>'+call+'</div>'+
- '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Show your packages and photos with zero booking commission.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><button class="link" id="talk">Request a call</button></div></section>'+
+app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a><a class="btn alt" data-owner href="/vendor-account.html">Vendor login →</a></div>'+
+ '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Show your packages and photos with zero booking commission.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#journey">How enquiries reach you ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
+ '<section id="journey" class="journey"><div><small>HOW CUSTOMERS FIND YOU</small><h2>From a search to your inbox</h2></div>'+
+ '<div class="path"><article><small>01 &nbsp; DISCOVERY</small><h3>Show your work</h3><p>Customers find services through venue pages, the event budget planner or an English or Hinglish search. Our AI helps turn a description into editable filters.</p></article>'+
+ '<article><small>02 &nbsp; MATCHING</small><h3>Reach a relevant client</h3><p>A profile quote goes to that vendor. With permission, a general request goes to up to three live vendors by service, city, event, budget and open dates. Exact locality matches get preference.</p></article>'+
+ '<article><small>03 &nbsp; RESPONSE</small><h3>Take it from here</h3><p>Check your inbox, enable alerts while the dashboard is open and track follow-ups. Premium and Platinum vendors can share a written quote on the customer’s private page.</p></article></div>'+
+ '<div class="example"><small>EXAMPLE &nbsp; / &nbsp; GURGAON</small><strong>“Wedding catering for 200 guests, ₹1 lakh”</strong><p>At ₹500 per guest, the package fits. If you block that slot, the enquiry skips you. The customer confirms availability and books directly with you.</p></div></section>'+
  '<div class="row term"><h2>Listing plans</h2><div class="switch"><button id="monthly">Monthly</button><button id="yearly">Yearly</button></div></div>'+
  '<section id="tiers"></section><aside class="box row"><div><h3>Prefer to talk it through?</h3><p>Ask about eligibility, payment or your portfolio.</p></div><button id="callback">Request a call</button></aside>'+
- '<div class="notes"><h2>How it works</h2><p>1. Choose your plan, add your work and submit your profile for review.</p><p>2. We call to verify your business and arrange manual payment for paid plans. Pay only after confirming the details with SMV at +91 83683 22256.</p>'+
- '<p>3. Your listing goes live after approval and payment verification, where applicable. Your paid term starts on publication. Renewal is manual.</p>'+
- '<p>Plans cover visibility and features. Enquiries and bookings depend on customer interest. No minimum volume is guaranteed.</p></div>';
+ '<div class="notes"><h2>How it works</h2><p>1. Choose a plan, create your login and submit your portfolio. Use the dashboard to check your review status.</p><p>2. We check the business first. For paid listings, use the business UPI details when enabled in your account or call +91 83683 22256. Submit the bank reference once. SMV checks the credit before publication.</p>'+
+ '<p>3. Your listing goes live after approval and payment verification, where applicable. Your paid term starts on publication. Request renewal in your dashboard. No automatic debits.</p>'+
+ '<p>Check your inbox regularly. It refreshes while open. If there’s no eligible match, the request stays with SMV. Plans cover visibility and features. Enquiries and bookings depend on customer interest. No minimum volume is guaranteed.</p></div>';
 let term='monthly';
 function paint(next){
  term=next;

@@ -37,7 +37,7 @@
   function customerView() {
     if (!(standalone() || tour || installed)) return;
     root.classList.add('smv-customer');
-    if (['/list-your-venue.html','/vendor-register.html','/vendor-plans.html'].includes(location.pathname)) {
+    if (['/list-your-venue.html','/vendor-register.html','/vendor-plans.html','/vendor-account.html'].includes(location.pathname)) {
       location.replace('/?smv_app=customer');
       return;
     }

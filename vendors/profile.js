@@ -31,7 +31,7 @@ async function start(){
  '<div class="actions">'+v.events.map(s=>'<span class="chip">'+e(s)+'</span>').join('')+'</div><h2>About</h2><p>'+e(v.about)+'</p><div class="actions">'+links+'</div></div>'+
  '<aside class="box stack"><small>PACKAGES FROM</small><h2>'+minPrice(v)+'</h2><button id="quote">Request a quote →</button>'+
  (v.phone?'<a id="tel" href="tel:+91'+e(v.phone)+'" class="btn alt">Call +91 '+e(v.phone)+'</a><a class="btn alt" id="wa" target="_blank" rel="noopener" href="https://wa.me/91'+e(v.phone)+'?text='+encodeURIComponent('Hi, I found '+v.name+' on Select My Venue. Can you share availability and package details?')+'">WhatsApp vendor →</a>':'')+'<span>Confirm availability and final pricing with the vendor.</span></aside></section>'+
- '<h2>Service packages</h2><div class="cards">'+v.packages.map(p=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+'</strong><p>'+e(p.info)+'</p></article>').join('')+'</div>';
+ '<h2>Service packages</h2><div class="cards">'+v.packages.map(p=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+(p.unit?' / '+e(p.unit):'')+'</strong><p>'+e(p.info)+'</p></article>').join('')+'</div>';
  $('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:v.name,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied ✓'}}catch{}};
  $('quote').onclick=()=>request('quote',v.name,v.id);
  if($('tel')){$('tel').onclick=()=>track('call');$('wa').onclick=()=>track('whatsapp')}

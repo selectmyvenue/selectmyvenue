@@ -10,10 +10,10 @@ export const categories = Object.values(groups).flat();
 export const cities=['Gurgaon','Delhi','Noida','Greater Noida','Faridabad','Ghaziabad','Manesar','Bahadurgarh','Sonipat'];
 export const events=['Wedding','Engagement','Reception','Birthday','Anniversary','Corporate','Baby shower','Haldi','Mehendi','Sangeet','Roka','House party','Other'];
 export const plans=[
- {id:'free',title:'Free',monthly:0,yearly:0,photos:3,packages:1,benefits:['Public profile after review','Quote requests through SMV']},
- {id:'basic',title:'Basic',monthly:299,yearly:2999,photos:10,packages:3,benefits:['Direct phone & WhatsApp','Instagram link','Quote requests through SMV']},
- {id:'premium',title:'Premium',monthly:499,yearly:4999,photos:25,packages:5,benefits:['Everything in Basic','Portfolio video link','Profile views & contact clicks']},
- {id:'platinum',title:'Platinum',monthly:999,yearly:9999,photos:50,packages:10,benefits:['Everything in Premium','Labelled sponsored placement','Rotating homepage showcase']}
+ {id:'free',title:'Free',monthly:0,yearly:0,photos:3,packages:1,benefits:['Public profile after review','Private lead inbox & availability calendar','Lead stages & price updates']},
+ {id:'basic',title:'Basic',monthly:299,yearly:2999,photos:10,packages:3,benefits:['Direct phone & WhatsApp','Instagram link','Free CRM tools, private notes & follow-ups']},
+ {id:'premium',title:'Premium',monthly:499,yearly:4999,photos:25,packages:5,benefits:['Everything in Basic','Portfolio video link','Profile views & contact clicks','Suggested quotes with expiry']},
+ {id:'platinum',title:'Platinum',monthly:999,yearly:9999,photos:50,packages:10,benefits:['Everything in Premium','Labelled sponsored placement','Rotating homepage showcase','Booking & quote analytics']}
 ];
 export const planFor=id=>plans.find(p=>p.id===id);
 export const money=n=>'₹'+Number(n).toLocaleString('en-IN');
@@ -30,5 +30,6 @@ export function matchLocal(q) {
  const category=categories.find(c=>words.includes(c.toLowerCase()))||hints.find(([re])=>re.test(words))?.[1];
  const n=words.replace(/,/g,'').match(/(?:₹|rs\.?\s*|budget\s*|under\s*|up to\s*|below\s*|tak\s*)(\d+(?:\.\d+)?)\s*(k|lakh|hazar)?\b|\b(\d+(?:\.\d+)?)\s*(k|lakh|hazar)\b/);
  const unit=n?.[2]||n?.[4];
- return {city:city||'',category:category||'',event:event||'',budget:n?Math.round(Number(n[1]||n[3])*(unit==='lakh'?100000:unit?1000:1)):0};
+ const guests=Number(words.replace(/,/g,'').match(/\b(\d{1,6})\s*(?:guests?|people|pax|logon|log|persons?|members?)\b/)?.[1]||0);
+ return {guests,city:city||'',category:category||'',event:event||'',budget:n?Math.round(Number(n[1]||n[3])*(unit==='lakh'?100000:unit?1000:1)):0};
 }

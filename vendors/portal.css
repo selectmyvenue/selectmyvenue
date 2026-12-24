@@ -1,0 +1,48 @@
+.vd .journey{padding:42px 0 28px}
+.vd .journey h2{margin:6px 0 18px}
+.vd .path,.vd .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.vd .path article,.vd .totals div{padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.vd .path h3{margin-top:8px}
+.vd .example{border-radius:18px;background:#0c4036;padding:22px;color:white}
+.vd .example small,.vd .example a{color:#ffdc96}
+.vd .example strong,.vd .totals strong{display:block;font:30px/1.18 Georgia,serif;margin-top:6px}
+.vd .example p{color:#e0eee7}
+.vd .auth{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:14px 0}
+.vd .auth .vendor-hero{display:flex;flex-direction:column;justify-content:flex-end;padding:32px}
+.vd .auth .vendor-hero:before{background-image:linear-gradient(0deg,#062923 0%,#052c26cc 60%,#06252188),url('/assets/hero/hero-bright-engagement-v2.webp')}
+.vd .auth .box{padding:clamp(18px,4vw,42px)}
+.vd .stack>*{min-width:0}
+.vd .tabs{margin:18px 0;display:flex;flex-wrap:wrap;gap:6px}
+.vd .tabs button{min-height:40px;border-radius:40px;padding:8px 15px}
+.vd .workspace{max-width:1020px;margin:0 auto}
+.vd .workspace .box{margin:12px 0}
+.vd .workspace .box .row{align-items:baseline}
+.vd .workspace .row h2{flex:1 1 240px}
+.vd .workspace details{border-top:1px solid var(--line);padding-top:16px}
+.vd .workspace summary{cursor:pointer;font-weight:700}
+.vd .workspace .notice{font-size:15px}
+.vd .workspace :is(form,.box) small{letter-spacing:.09em}
+.vd .workspace .stage{border-radius:20px;padding:6px 13px;background:#e4f3e7;color:#105442;font-size:13px;font-weight:700}
+.vd .workspace .new{background:#ffedc6;color:#764013}
+.vd .workspace .tabhead{padding:24px 28px}
+.vd .workspace .tabhead strong{font-size:clamp(28px,4vw,46px)}
+.vd .workspace #hint:not(:empty){margin:14px 0;padding:14px;background:#fff3d5;border-radius:12px}
+.vd .workspace .lead p{white-space:pre-line}
+.vd .workspace .mobile-link{font-size:18px}
+.vd .workspace .tally{background:#ecf2ec;border-radius:14px;padding:16px}
+.vd .workspace .tally a{font-weight:700}
+.vd .workspace .uppay{padding:18px 20px;background:#fff5dc;border:1px solid #eadbc0;border-radius:16px}
+.vd form .stack{margin-top:12px}
+@media(max-width:750px){
+.vd .auth,.vd .path{grid-template-columns:minmax(0,1fr)}
+.vd .auth{gap:10px}
+.vd .auth .vendor-hero,.vd .workspace .tabhead{padding:18px}
+.vd .auth h1{font-size:31px}
+.vd .path article,.vd .example{padding:18px}
+.vd .example strong{font-size:24px}
+.vd .totals{gap:5px}
+.vd .totals div{padding:11px 7px;text-align:center;border-radius:13px}
+.vd .totals small{font-size:10px;letter-spacing:0}
+.vd .totals strong{font-size:22px}
+.vd .tabs button{font-size:13px;padding:8px 12px}
+}

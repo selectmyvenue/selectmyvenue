@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { categories, cities, events, planFor, publicKey, live, matchLocal } from '../../../vendors/catalog.js';
 
+import {workspace} from './workspace.js';
 const env = key => Deno.env.get(key);
 const service = env('SUPABASE_SERVICE_ROLE_KEY');
 const db = createClient(env('SUPABASE_URL'), service,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -46,10 +47,12 @@ async function find(id){
   check(v,'Profile unavailable.');
   return v;
 }
+const portal=workspace({db,check,clean,digest,limit,result,vendors,planFor,live,validId,signed});
 async function apply(form){
   const b=JSON.parse(form.get('data')||'{}');
   check(!b.website&&b.consent===true&&phone(b.phone)&&clean(b.owner,70).length>=2);
   check(/^[a-f0-9]{64}$/.test(b.access),'Invalid application key.');
+  const owner=await portal.account(b.session);
   const plan=planFor(b.plan);
   check(plan&&['monthly','yearly'].includes(b.term)&&categories.includes(b.category)&&cities.includes(b.city));
   const business=clean(b.business,100),area=clean(b.area,90),about=clean(b.about,1800);
@@ -59,7 +62,7 @@ async function apply(form){
   const packages=b.packages.map(p=>{
     const name=clean(p.name,70),info=clean(p.info,400);
     check(name.length>=2&&Number.isSafeInteger(p.price)&&p.price>0&&p.price<=100000000&&info.length>=3,'Enter the name, price and inclusions of each package.');
-    return {name,price:p.price,info}
+    check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit}
   });
   const price=plan[b.term],method=price?'callback':'free';
   const profile={area,about,packages,events:[...new Set(b.events)],instagram:price?url(clean(b.instagram,250),['instagram.com']):'',
@@ -77,7 +80,7 @@ async function apply(form){
   const access_hash=await digest(b.access);
   const prior=result(await vendors().select('id').eq('access_hash',access_hash).maybeSingle());
   if(prior)return prior;
-  const v={id,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
+  const v={id,account_id:owner.id,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
     term:price?b.term:'monthly',price,method,profile,payment:price?'pending':'free',photo_paths:paths,access_hash};
   for(let i=0;i<photos.length;i+=5) {
     const batch=await Promise.allSettled(photos.slice(i,i+5).map(async(f,j)=>bucket.upload(paths[i+j],await f.arrayBuffer(),{contentType:'image/jpeg',upsert:false})));
@@ -104,16 +107,19 @@ async function interpret(query){
   const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(8500),
    headers:{Authorization:'Bearer '+env('OPENAI_API_KEY'),'Content-Type':'application/json'},
    body:JSON.stringify({model:'gpt-4.1-mini',store:false,max_output_tokens:480,
-    instructions:'Extract a single event vendor request in English or Hinglish. Output JSON fields city, category, event and budget (maximum total INR integer). Missing = empty string or zero. Never invent a match. Gurugram or GGN means Gurgaon. Categories: '+categories.join(', ')+'. Cities: '+cities.join(', ')+'. Events: '+events.join(', '),
+    instructions:'Extract a single event vendor request in English or Hinglish. Output JSON fields city, category, event, guests (explicit number of people only) and budget (maximum total INR integer, never guest count). Missing = empty string or zero. Never invent a match. Gurugram or GGN means Gurgaon. Categories: '+categories.join(', ')+'. Cities: '+cities.join(', ')+'. Events: '+events.join(', '),
     input:'Extract JSON for this search: '+raw,text:{format:{type:'json_object'}}})});
   if(!r.ok){console.log('Vendor search provider',r.status,(await r.json()).error?.code);return fallback;}
   const x=JSON.parse((await r.json()).output.flatMap(i=>i.content||[]).find(a=>a.type==='output_text').text);
-  return {ai:true,city:cities.includes(x.city)?x.city:fallback.city,category:categories.includes(x.category)?x.category:fallback.category,
+  return {ai:true,guests:fallback.guests||(Number.isSafeInteger(x.guests)&&x.guests>0&&x.guests<=100000?x.guests:0),city:cities.includes(x.city)?x.city:fallback.city,category:categories.includes(x.category)?x.category:fallback.category,
    event:events.includes(x.event)?x.event:fallback.event,budget:Number.isSafeInteger(x.budget)&&x.budget>0?x.budget:fallback.budget};
  }catch{return fallback}
 }
 
 async function serve(req,action,b){
+ if(['signup','login','recover'].includes(action))return portal.login(req,action,b);
+ if(['desk','logout','subscribe','block','prices','lead','utr'].includes(action))return portal.owner(req,action,b);
+ if(['track','withdraw'].includes(action))return portal.track(req,action,b);
  if(['list','profile','spotlight','suggest'].includes(action)){
    let q=vendors().select('id,business,category,city,profile,plan,phone,photo_paths,review,payment,expires_at')
      .eq('review','approved').order('activated_at',{ascending:false});
@@ -154,8 +160,9 @@ async function serve(req,action,b){
      details={category:b.category,city:b.city,occasion:b.event||null};
    }
    if(b.kind==='quote')check(live(await find(b.id)),'This listing is unavailable.');
-   result(await db.from('smv_vendor_requests').insert({...details,vendor_id:b.kind==='quote'?b.id:null,kind:b.kind,name:clean(b.name,75),phone:b.phone,brief:clean(b.brief,800)}));
-   return {ok:true};
+   const routing=await portal.route(b);
+   const row=result(await db.from('smv_vendor_requests').insert({...routing,...details,vendor_id:b.kind==='quote'?b.id:null,kind:b.kind,name:clean(b.name,75),phone:b.phone,brief:clean(b.brief,800)}).select('id').single());
+   return {ok:true,tracked:Boolean(row&&routing.tracking_hash)};
  }
  if(action==='event'){
    check(['call','view','whatsapp'].includes(b.metric));
@@ -172,6 +179,7 @@ async function serve(req,action,b){
    check(v,'Application not found. Contact SMV for assistance.');
 
    if(action==='report'){
+      check(!v.account_id,'Use your vendor dashboard to report a payment.');
       const ref=clean(b.reference,70).toUpperCase();
       check(v.price>0&&v.review==='pending'&&/^[A-Z0-9_-]{6,64}$/.test(ref),'Provide a valid bank transaction reference.');
       result(await vendors().update({reported_ref:ref,payment:'reported',revision:v.revision+1}).eq('revision',v.revision).eq('id',v.id).eq('review','pending').select('id').single());
@@ -188,10 +196,16 @@ async function serve(req,action,b){
      live:live(v),expires:v.expires_at,metrics};
  }
  const actor=await admin(req);
+ if(action==='upiSettings')return portal.adminSettings(actor,b);
  if(action==='queue'){
-   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at').order('created_at',{ascending:false}).limit(1000));
-   const requests=result(await db.from('smv_vendor_requests').select('*').order('created_at',{ascending:false}).limit(1000));
-   return {rows,requests};
+   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref').order('created_at',{ascending:false}).limit(1000));
+   const queue=result(await db.from('smv_vendor_requests').select('*,smv_vendor_inbox(vendor_id,stage)').order('created_at',{ascending:false}).limit(1000));
+   const requests=queue.map(({tracking_hash,smv_vendor_inbox:assigned,...r})=>{
+     const active=assigned.filter(x=>!['declined','lost'].includes(x.stage));
+     const waiting=active.length&&active.every(x=>x.stage==='new')&&Date.parse(r.created_at)<Date.now()-86400000;
+     return {...r,assigned,auto:!!active.length&&!waiting,waiting:!!waiting};
+   });
+   return {rows,requests,settings:await portal.settings()};
  }
  if(action==='handled'){
    check(validId(b.id));
@@ -207,6 +221,20 @@ async function serve(req,action,b){
  }
  if(action==='decide'){
    check(b.revision===v.revision,'This record has changed. Reopen the application.');
+   if(b.decision==='clear'){
+     check(v.account_id&&v.review==='pending'&&v.price>0&&b.checked===true&&!v.cleared_by);
+     result(await vendors().update({cleared_by:actor,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').single());
+     return {ok:true};
+   }
+   if(['activate','cancel'].includes(b.decision)){
+     const cancel=b.decision==='cancel',ref=cancel?'':clean(b.reference,70).toUpperCase();
+     check(v.next_plan&&v.review==='approved'&&(cancel?clean(b.note,400).length>=3:
+       b.received===true&&b.checked===true&&Number(b.amount)===v.next_plan.price&&/^[A-Z0-9_-]{6,64}$/.test(ref)),'Verify this payment first.');
+     const saved=await db.rpc('smv_vendor_change_plan',{p_id:v.id,p_actor:actor,p_revision:v.revision,p_price:v.next_plan.price,p_ref:ref,p_note:clean(b.note,400)});
+     check(!saved.error,saved.error?.code==='23505'?'This reference has already been used.':'Refresh the application and recheck the payment.');
+     return {review:saved.data};
+   }
+   check(!v.next_plan,'Review the pending subscription first.');
    let ref='';
    if(b.decision==='approve'||b.decision==='renew'){
       check(b.checked===true,'Verify ownership, service details and photo rights first.');
