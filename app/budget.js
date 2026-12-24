@@ -42,6 +42,7 @@ function changes() {
   function service(category, amount) {
     const params = new URLSearchParams({city,event:eventType});
     if (category) params.set('category',category);
+    if (valid) params.set('guests',guests);
     if (valid && amount > 0) params.set('budget', amount);
     return '/vendors.html?' + params + (category ? '#request' : '');
   }
@@ -50,6 +51,7 @@ function changes() {
   el('decorQuote').href = service(birthday ? 'Balloon decoration' : wedding ? 'Wedding decoration' :
     event === 'Baby Shower' ? 'Baby welcome decor' : 'Flowers & floral design', decor);
   const photoParams = new URLSearchParams({city,event:eventType,group:'0'});
+  if (valid) photoParams.set('guests',guests);
   if (valid && photo > 0) photoParams.set('budget',photo);
   el('photoQuote').href = service(birthday ? 'Birthday photography' : 'Wedding photography', photo);
   // The catalogue has no generic photography category. Let these customers pick one.

@@ -23,6 +23,7 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
         <div class="smv-partner-options">
           <a href="list-your-venue.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 21h20M4 21V7l8-5 8 5v14M8 21v-6a4 4 0 1 1 8 0v6M11 7h2"/></svg><span><strong>List your venue</strong><small>Banquets, hotels, farmhouses &amp; more</small></span><span aria-hidden="true">→</span></a>
           <a href="vendor-plans.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="m9.5 2 2.3 7.2L19 12l-7.2 2.6L9.5 22l-2.6-7.4L0 12l6.9-2.8L9.5 2ZM19 0l1.3 3.6L24 5l-3.7 1.3L19 10l-1.3-3.7L14 5l3.7-1.4L19 0Zm1.5 15 1 2.6 2.5.9-2.5 1-1 2.5-.9-2.5-2.6-1 2.6-.9z"/></svg><span><strong>List your vendor services</strong><small>Photography, decor, catering &amp; more</small></span><span aria-hidden="true">→</span></a>
+          <a data-owner href="vendor-account.html">Vendor login &amp; dashboard →</a>
         </div>
       </details>
     </div>

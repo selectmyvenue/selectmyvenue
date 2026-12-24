@@ -1,0 +1,71 @@
+// Standalone, in-memory integration checks. No calls to the production project.
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import * as catalog from '../vendors/catalog.js';
+import {workspace} from '../supabase/functions/smv-vendors/workspace.js';
+export async function fixture(){
+ const source=(await readFile(new URL('../supabase/functions/smv-vendors/index.js',import.meta.url),'utf8')).replace('err?.code||err?.name','err.stack').replace(/^import .*$/gm,'');
+ const tables={smv_vendor_accounts:[],smv_vendors:[],smv_vendor_calendar:[],smv_vendor_inbox:[],smv_vendor_settings:[],smv_vendor_requests:[],smv_vendor_payments:[],smv_vendor_events:[],staff_profiles:[{user_id:'admin',role:'admin',is_active:true}]};
+ const db={auth:{getUser:async t=>({data:{user:t==='admin'?{id:t}:null}})},rpc:async()=>({data:true}),storage:{from:()=>({upload:async()=>({}),createSignedUrls:async paths=>({data:paths.map(()=>({signedUrl:'/logo.png'}))})})},from(name){
+   const table=tables[name];assert(table,name);let rows=table,change;
+   const get=(x,k)=>k.split('.').reduce((o,i)=>o[i],x);
+   function finish(single){if(change)rows.forEach(change);return {data:single?rows[0]:rows,count:rows.length}}
+   return {select(){return this},eq(k,v){rows=rows.filter(x=>get(x,k)===v);return this},gte(k,v){rows=rows.filter(x=>get(x,k)>=v);return this},gt(k,v){rows=rows.filter(x=>get(x,k)>v);return this},in(k,v){rows=rows.filter(x=>v.includes(get(x,k)));return this},
+    order(){return this},limit(){return this},update(p){change=x=>Object.assign(x,p);return this},
+    insert(p){const row={id:crypto.randomUUID(),revision:0,review:'pending',created_at:new Date().toISOString(),...p};table.push(row);rows=[row];return this},
+    upsert(p){return this.insert(p)},delete(){change=x=>table.splice(table.indexOf(x),1);return this},
+    single(){return finish(true)},maybeSingle(){return finish(true)},then(resolve){return resolve(finish(false))}};
+ }};
+ let handler;
+ const deno={env:{get:k=>k==='OPENAI_API_KEY'?null:'local'},serve:f=>handler=f};
+ new Function('Deno','createClient','workspace',...Object.keys(catalog),source)(deno,()=>db,workspace,...Object.values(catalog));
+ async function call(action,b,admin=false){
+  const r=await handler(new Request(catalog.apiURL+'?action='+action,{method:'POST',headers:{origin:admin?'https://crm.selectmyvenue.com':'https://selectmyvenue.com',apikey:catalog.publicKey,authorization:admin?'Bearer admin':''},body:b instanceof FormData?b:JSON.stringify(b)}));
+  return {status:r.status,json:await r.json()};
+ }
+ return {call,tables};
+}
+const {call,tables}=await fixture();
+const creds={handle:'test-account',password:crypto.randomUUID(),agreed:true};
+const {session,recovery}=(await call('signup',creds)).json;
+assert.equal(session.length,64);
+assert.equal((await call('login',{...creds,password:'wrong password here'})).status,400);
+assert.equal((await call('queue',{session})).status,400);
+assert.equal((await call('desk',{session})).json.handle,creds.handle);
+const newly=(await call('recover',{...creds,recovery,password:crypto.randomUUID()})).json;
+assert.equal((await call('desk',{session})).status,400);
+assert.equal((await call('recover',{...creds,recovery})).status,400);
+const token=newly.session;
+const f=new FormData();
+const data={session:token,consent:true,owner:'Test owner',phone:'6000000000',business:'Sample business',area:'Saket',about:'Test portfolio for our local integration check only.',access:'a'.repeat(64),plan:'free',term:'monthly',events:['Wedding'],city:'Delhi',category:'Event catering',packages:[{name:'Sample',price:500,unit:'guest',info:'Lunch'}]};
+f.set('data',JSON.stringify(data));f.set('photo',new Blob([new Uint8Array([255,216,255,...Array(210).fill(0),255,217])],{type:'image/jpeg'}),'photo.jpg');
+const {id}=(await call('apply',f)).json;assert(id);
+const v=tables.smv_vendors[0],owner=(action,b={})=>call(action,{...b,session:token});
+assert.equal((await owner('block',{day:'2099-02-14',slot:'full'})).status,400);
+v.review='approved';v.activated_at=new Date().toISOString();
+assert.equal((await owner('block',{day:'2099-02-14',slot:'full'})).status,200);
+const lead={name:'Customer',phone:'6000000000',kind:'match',consent:true,share:true,category:v.category,city:v.city,brief:'Test event',guests:200,budget:100000,ticket:'e'.repeat(64)};
+assert.equal((await call('request',lead)).json.tracked,true);
+const r=tables.smv_vendor_requests[0];
+assert.equal(r.share_with,'matches');assert.notEqual(r.tracking_hash,lead.ticket);
+tables.smv_vendor_inbox.push({vendor_id:id,request_id:r.id,stage:'new',created_at:r.created_at,smv_vendor_requests:r,smv_vendors:v});
+const quote={id:r.id,amount:100000,stage:'quoted',offer:'Test price',until:'2099-03-01'};
+assert.equal((await owner('lead',quote)).status,400);
+assert.equal((await owner('lead',{id:r.id,stage:'contacted',note:'paid'})).status,400);
+assert.equal((await owner('subscribe',{plan:'premium',term:'monthly',price:1,publish:true})).status,200);
+assert.equal(v.next_plan.price,499);
+assert.equal((await owner('utr',{reference:'SAMPLE123'})).status,200);
+assert.equal((await owner('desk')).json.card.pro,false);
+assert.equal((await owner('desk')).json.leads.length,1);
+const other=(await call('signup',{...creds,handle:'another-account'})).json;
+assert.equal((await call('desk',other)).json.card,undefined);
+assert.equal((await call('lead',{session:other.session,...quote})).status,400);
+Object.assign(v,{plan:'premium',price:499,payment:'verified',expires_at:'2099-01-01'});
+assert.equal((await owner('lead',{...quote,id:crypto.randomUUID()})).status,400);
+assert.equal((await owner('lead',quote)).status,200);
+const replies=(await call('track',lead)).json.replies;assert.equal(replies[0].amount,100000);assert.equal(replies[0].phone,undefined);
+await call('withdraw',lead);assert.equal((await owner('desk')).json.leads.length,0);
+v.expires_at='2001-01-01';assert.equal((await owner('desk')).json.card.pro,false);
+assert.equal((await owner('logout')).status,200);assert.equal((await owner('desk')).status,400);
+assert.equal(catalog.matchLocal('Delhi mein 200 logon ke liye wedding decorator').guests,200);
+console.log('PASS registration, recovery, isolation, pricing, quote limits, private replies, withdrawal, expiry and logout');

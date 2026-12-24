@@ -10,7 +10,7 @@ export async function testVendors(browser,base){
  await p.route('**/functions/v1/smv-vendors*',route=>{
    const req=route.request(),action=new URL(req.url()).searchParams.get('action');
    if(action==='request')callback=req.postDataJSON();
-   const data={list:{items:[v]},profile:{items:[v]},discover:{category:v.category,city:v.city,event:'Wedding',budget:40000,ai:true},request:{ok:true}};
+   const data={login:{session:'b'.repeat(64)},desk:{handle:'qa-user'},list:{items:[v]},profile:{items:[v]},discover:{category:v.category,city:v.city,event:'Wedding',budget:40000,ai:true},request:{ok:true}};
    return route.fulfill({json:data[action]||{}});
  });
  try{
@@ -25,7 +25,7 @@ export async function testVendors(browser,base){
      assert.equal(await vendors.count(),1);
      assert.equal(await vendors.getAttribute('href'),'vendors.html');
      await partner.locator('summary').click();
-     for(const page of ['list-your-venue.html','vendor-plans.html']){
+     for(const page of ['list-your-venue.html','vendor-plans.html','vendor-account.html']){
        const link=partner.locator('a[href="'+page+'"]');
        const rect=await link.boundingBox();
        assert(rect && rect.x>=0 && rect.x+rect.width<=width+1 && rect.height>=40);
@@ -44,19 +44,22 @@ export async function testVendors(browser,base){
    await p.goto(base+'/vendors.html?category=Bridal+makeup&city=Delhi#request');
    assert.equal(await p.locator('dialog [name=category]').inputValue(),'Bridal makeup');
    for(const [f,s] of Object.entries({name:'Test',phone:'6000000000',brief:'Bridal makeup in Saket'}))await p.fill('dialog [name='+f+']',s);
-   await p.check('dialog input[type=checkbox]');await p.click('dialog form button');
+   await p.check('dialog input[name=consent]');await p.click('dialog form button');
    await p.waitForSelector('dialog h2:text("Requirement received")');
-   assert.equal(callback.kind,'match');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
+   assert.equal(callback.share,false);assert.equal(callback.kind,'match');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
    await p.goto(base+'/vendor-plans.html');
    assert.equal(await p.locator('#tiers article').count(),4);
    await p.click('#yearly');
    assert.equal(await p.locator('.premium h2').innerText(),'₹4,999');
    await p.click('[data-plan="Premium"]');
    for(const [f,s] of Object.entries({name:'Test',phone:'6000000000',brief:'Delhi wedding decor'}))await p.fill('dialog [name='+f+']',s);
-   await p.check('dialog input[type=checkbox]');await p.click('dialog form button');
+   await p.check('dialog input[name=consent]');await p.click('dialog form button');
    await p.waitForSelector('dialog strong');assert.equal(callback.kind,'callback');
    assert.match(callback.brief,/Premium · yearly/);
-   await p.click('dialog .close');await p.click('.premium .btn');await p.waitForSelector('#signup');
+   await p.click('dialog .close');await p.click('.premium .btn');
+   await p.waitForSelector('#credentials');await p.click('#switch');
+   await p.fill('#credentials [name=handle]','qa-user');await p.fill('#credentials [name=password]','qa-user-only-login');
+   await p.click('#credentials button');await p.waitForSelector('#signup');
    assert.equal(await p.locator('#signup optgroup option').count(),48);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.goto(base+'/vendors.html?smv_app=customer');

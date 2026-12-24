@@ -13,21 +13,22 @@ app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event v
  '<div id="results" aria-live="polite">Loading verified profiles…</div>'+
  '<div id="request" class="actions"><button id="post">Send your requirement →</button><a class="btn alt" href="/event-budget.html">Plan my budget</a>'+call+'</div>';
 const fields=$('filters').elements,search=$('ask').querySelector('input'),tiles=[...app.querySelectorAll('[data-tile]')];
-let group=[],items,issue=false,keyword='',seq=0;
+let guests=/^[1-9][0-9]{0,4}$/.test(args.get('guests'))?Number(args.get('guests')):0,group=[],items,issue=false,keyword='',seq=0;
 for(const key of ['category','event','city','budget'])if(args.get(key))fields[key].value=args.get(key);
 if(!fields.category.value&&/^[0-5]$/.test(args.get('group')))selectGroup(Number(args.get('group')));
-$('need').onclick=$('post').onclick=()=>askForVendor(filters(),group);
+$('need').onclick=$('post').onclick=()=>askForVendor({...filters(),guests},group);
 if(location.hash==='#request')$('post').click();
 function filters(){return Object.fromEntries(new FormData($('filters')))}
 function render(){
  const current=filters(),{city,event,budget,category}=current;
  const url=new URLSearchParams(Object.entries(current).filter(x=>x[1]));
+ if(guests)url.set('guests',guests);
  if(group.length)url.set('group',Object.values(groups).indexOf(group));
  if(args.get('smv_app')==='customer')url.set('smv_app','customer');
  history.replaceState(null,'',location.pathname+(url.size?'?'+url:''));
  if(!items)return;
  const found=items.filter(v=>(!city||city===v.city)&&(!category||v.category===category)&&(!group.length||group.includes(v.category))&&
- (!event||v.events.includes(event))&&(!budget||v.packages.some(p=>p.price<=+budget))&&(!keyword||[v.name,v.category,v.area,v.city,v.about].join(' ').toLowerCase().includes(keyword)));
+ (!event||v.events.includes(event))&&(!budget||v.packages.some(p=>p.price*(p.unit==="guest"&&guests?guests:1)<=+budget))&&(!keyword||[v.name,v.category,v.area,v.city,v.about].join(' ').toLowerCase().includes(keyword)));
  const featured=found.filter(v=>v.sponsored);
  const first=featured[Math.floor(Date.now()/3600000)%featured.length];
  if(first)found.unshift(...found.splice(found.indexOf(first),1));
@@ -40,7 +41,7 @@ function selectGroup(index){
  $('sub').innerHTML=group.map(s=>'<button class="chip">'+esc(s)+'</button>').join('');
 }
 function manual(){
- seq++;keyword='';$('message').textContent='';search.value='';$('ask').querySelector('button').disabled=false;
+ seq++;guests=0;keyword='';$('message').textContent='';search.value='';$('ask').querySelector('button').disabled=false;
 }
 tiles.forEach((b,i)=>b.onclick=()=>{
  manual();selectGroup(b.getAttribute('aria-pressed')==='true'?-1:i);fields.category.value='';render();
@@ -53,10 +54,10 @@ $('ask').onsubmit=async e=>{
  e.preventDefault();const query=search.value.trim(),ticket=++seq,btn=$('ask').querySelector('button');btn.disabled=true;
  $('message').textContent='Finding relevant filters…';
  const x=await api('discover',{query}).catch(()=>matchLocal(query));if(ticket!==seq)return;
- btn.disabled=false;selectGroup(-1);keyword='';
+ btn.disabled=false;guests=x.guests||0;selectGroup(-1);keyword='';
  for(const k of ['city','category','event','budget'])fields[k].value=x[k]||'';
  if(!Object.values(filters()).some(Boolean))keyword=query.toLowerCase();
- $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+Object.values(filters()).filter(Boolean).join(' · ')+'. Adjust any filter above.';
+ $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+[...Object.values(filters()),guests?guests+' guests':''].filter(Boolean).join(' · ')+'. Adjust any filter above.';
  render();
  $('filters').scrollIntoView({block:'center',behavior:'smooth'});
 };

@@ -4,9 +4,9 @@ const plan=planFor(args.get('plan'))||planFor('free');
 const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
 const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-const block='<div class="package stack"><div class="row"><b>Service package</b><button type="button" class="link remove">Remove</button></div><div class="pair"><label>Package name<input required minlength="2" maxlength="70" name="package" placeholder="Classic setup"></label><label>Price (₹)<input name="price" type="number" required min="1" max="100000000"></label></div><label>Inclusions & pricing unit<textarea maxlength="400" minlength="3" name="info" required rows="2" placeholder="What is included? Specify per event, day or guest."></textarea></label></div>';
+const block='<div class="package stack"><div class="row"><b>Service package</b><button type="button" class="link remove">Remove</button></div><div class="pair"><label>Package name<input required minlength="2" maxlength="70" name="package" placeholder="Classic setup"></label><label>Price (₹)<input name="price" type="number" required min="1" max="100000000"></label></div><label>Price applies to<select name="unit" required><option value="event">Per event</option><option value="guest">Per guest</option><option value="day">Per day</option></select></label><label>Inclusions<textarea maxlength="400" minlength="3" name="info" required rows="2" placeholder="What is included? Specify per event, day or guest."></textarea></label></div>';
 const readPackages=()=>[...app.querySelectorAll('.package')].map(p=>{
- const [a,b,c]=p.querySelectorAll('input,textarea');return {name:a.value,price:+b.value,info:c.value};
+ const [a,b,c]=p.querySelectorAll('input,textarea');return {name:a.value,price:+b.value,info:c.value,unit:p.querySelector('select').value};
 });
 async function jpeg(file){
  if(file.size>24000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPG, PNG or WebP files up to 24 MB each.');
@@ -38,24 +38,24 @@ function register(){
  '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div>'+
  (fee?'<label>Instagram link (optional)<input type="url" name="instagram" placeholder="https://www.instagram.com/…"></label>':'')+
  (plan.photos>=25?'<label>YouTube portfolio (optional)<input type="url" name="video" placeholder="https://youtu.be/…"></label>':'')+'</section>'+
- '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'Request a call for manual payment. Our team will verify your details and arrange payment. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
+ '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'We verify your business before payment. Open your dashboard for UPI instructions when available or request a call. Payment is confirmed by SMV. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
  consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
  '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
  const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
  function go(n){
    step=n;err.textContent='';panels.forEach((p,i)=>p.hidden=i!==step);
    app.querySelectorAll('.steps b').forEach((b,i)=>b.classList.toggle('on',i<=step));
-   $('back').hidden=!step;next.textContent=step!==2?'Continue →':fee?'Submit & request a call':'Submit for verification';
+   $('back').hidden=!step;next.textContent=step!==2?'Continue →':fee?'Submit for business review':'Submit for verification';
    if(step===2){
      const v=data();
      $('preview').innerHTML='<img class="cover" alt="Cover preview" src="'+photos[0].url+'"><h2>'+e(v.business)+'</h2><strong>'+e(v.category)+' · '+e(v.area)+', '+e(v.city)+'</strong><p>'+e(v.about)+'</p><p>'+e(v.events.join(' · '))+'</p>'+
-     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+' photos · Contact '+e(v.phone)+(fee?' (public)':' (private)')+'</p>';
+     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+' / '+p.unit+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+' photos · Contact '+e(v.phone)+(fee?' (public)':' (private)')+'</p>';
    }
    scrollTo(0,0);
  }
  function data(){
    const d=new FormData(form);
-   return {...Object.fromEntries(d),packages:readPackages(),events:d.getAll('events'),plan:plan.id,term,access,consent:d.has('consent')};
+   return {...Object.fromEntries(d),packages:readPackages(),events:d.getAll('events'),plan:plan.id,term,access,session:sessionStorage.getItem('smvVendor'),consent:d.has('consent')};
  }
  const packages=()=>{
    const all=app.querySelectorAll('.package');
@@ -95,8 +95,7 @@ function register(){
    try{
      const {id}=await api('apply',payload);
      photos.forEach(p=>URL.revokeObjectURL(p.url));
-     history.replaceState(null,'','/vendor-register.html#'+access);
-     await status(access,id);
+     location.replace('/vendor-account.html');
    }catch(err2){err.textContent=err2.message;next.disabled=$('back').disabled=false}
  };
  packages();go(0);
@@ -122,4 +121,16 @@ async function status(access,id){
   };
  }catch(err){$('status').insertAdjacentHTML('beforeend','<p>'+e(err.message)+'</p><a href="">Retry</a>'+call)}
 }
-if(/^#[a-f0-9]{64}$/.test(location.hash))status(location.hash.slice(1));else register();
+async function start(){
+ if(/^#[a-f0-9]{64}$/.test(location.hash))return status(location.hash.slice(1));
+ const session=sessionStorage.getItem('smvVendor');
+ const signIn=()=>location.replace('/vendor-account.html?join=1&plan='+plan.id+'&term='+term);
+ if(!session)return signIn();
+ try{
+   const x=await api('desk',{session});
+   if(x.card)return location.replace('/vendor-account.html?plan='+plan.id+'&term='+term);
+   register();
+   $('signup').insertAdjacentHTML('beforebegin','<div class="notice">Signed in as '+e(x.handle)+' · <a href="/vendor-account.html">My account</a><p>'+e(plan.benefits.join(' · '))+' · '+plan.photos+' photos · '+plan.packages+' package(s)</p></div>');
+ }catch{signIn()}
+}
+start();

@@ -50,7 +50,8 @@ export async function testBudget(browser, base) {
     for (const [key,v] of Object.entries({category:'Balloon decoration',event:'Birthday',city:'Gurgaon'})) {
       assert.equal(await page.inputValue('dialog [name='+key+']'),v);
     }
-    assert.match(await page.inputValue('dialog textarea'),/30,000/);
+    assert.equal(await page.inputValue('dialog [name=budget]'),'30000');
+    assert.equal(await page.inputValue('dialog [name=guests]'),'150');
     await page.goto(base+'/event-budget.html#total=99&city=invalid');
     assert.match(await page.textContent('#origin'),/incomplete/);
     await page.click('#matches');
