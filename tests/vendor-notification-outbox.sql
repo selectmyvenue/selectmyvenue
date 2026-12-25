@@ -33,9 +33,10 @@ begin
   -- Explicit consent with private tracking token generates two HELD channel records.
   insert into public.smv_vendor_requests
     (kind,name,phone,brief,category,city,occasion,share_with,tracking_hash)
-  values ('match','QA','6000000000','Fixture','Photography','Delhi','Wedding','matches',
+  values ('match','QA','6000000000','Fixture','Photography','Delhi','Wedding','team',
           encode(gen_random_bytes(32),'hex'))
   returning id into v_request_id;
+  update public.smv_vendor_requests set share_with='matches' where id=v_request_id;
   insert into public.smv_vendor_inbox(request_id,vendor_id) values(v_request_id,v_vendor_id);
   select count(*) into n from public.smv_vendor_notification_outbox o
   where o.request_id=v_request_id and o.vendor_id=v_vendor_id and o.state='held';
