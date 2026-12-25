@@ -118,7 +118,7 @@ async function interpret(query){
 
 async function serve(req,action,b){
  if(['signup','login','recover'].includes(action))return portal.login(req,action,b);
- if(['desk','logout','subscribe','block','prices','lead','utr'].includes(action))return portal.owner(req,action,b);
+ if(['desk','logout','subscribe','block','prices','profile-details','lead','utr'].includes(action))return portal.owner(req,action,b);
  if(['track','withdraw'].includes(action))return portal.track(req,action,b);
  if(['list','profile','spotlight','suggest'].includes(action)){
    let q=vendors().select('id,business,category,city,profile,plan,phone,photo_paths,review,payment,expires_at')
