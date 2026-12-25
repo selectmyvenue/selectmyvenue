@@ -73,7 +73,8 @@ function dates(){
 function profile(v){
  const p=planFor(v.plan);
  return '<section class="box stack"><small>YOUR LISTING · '+p.photos+' PHOTOS MAX · '+p.packages+' PACKAGE(S) MAX</small><h2>'+e(v.business)+'</h2><p>'+e(v.profile.about)+'</p>'+actionLink(profileURL(v.id),'View public profile')+
- '<form data-form="prices" class="stack"><h3>Update published prices</h3>'+v.profile.packages.map(x=>'<label>'+e(x.name)+' · ₹ per '+e(x.unit||'package')+'<input type="number" name="price" min="1" max="100000000" value="'+x.price+'" required></label>').join('')+'<button>Save prices</button><span role="alert"></span></form><p>For changes to business details, portfolio photos or package descriptions, contact SMV for review.</p>'+call+'</section>';
+ '<form data-form="profile-details" class="stack"><h3>Edit your public introduction</h3><label>Service area<input name="area" required minlength="2" maxlength="90" value="'+e(v.profile.area||'')+'"></label><label>About your service<textarea name="about" required minlength="30" maxlength="1800">'+e(v.profile.about||'')+'</textarea></label><button>Save introduction</button><span role="alert"></span></form>'+ 
+ '<form data-form="prices" class="stack"><h3>Update published prices</h3>'+v.profile.packages.map(x=>'<label>'+e(x.name)+' · ₹ per '+e(x.unit||'package')+'<input type="number" name="price" min="1" max="100000000" value="'+x.price+'" required></label>').join('')+'<button>Save prices</button><span role="alert"></span></form><p>Business name, contact information, portfolio photos and package descriptions remain staff-reviewed. Contact SMV to request changes.</p>'+call+'</section>';
 }
 const open=r=>!['booked','lost','declined'].includes(r.stage);
 const due=r=>r.follow_up&&r.follow_up<=today()&&open(r);
