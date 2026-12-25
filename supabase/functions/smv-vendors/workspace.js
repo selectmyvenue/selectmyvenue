@@ -130,6 +130,13 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      else result(await calendar().upsert({vendor_id:v.id,day:b.day,slot:b.slot}));
      return {ok:true};
    }
+   if(action==='profile-details'){
+     const area=clean(b.area,90),about=clean(b.about,1800);
+     check(area.length>=2&&about.length>=30,'Enter your area and an introduction of at least 30 characters.');
+     // Non-identity copy only. Business name, contact, category, city and photos remain staff-reviewed.
+     await update({profile:{...v.profile,area,about}});
+     return {ok:true};
+   }
    if(action==='prices'){
      const items=v.profile.packages;
      check(Array.isArray(b.prices)&&b.prices.length===items.length&&b.prices.every(n=>Number.isInteger(n)&&n>0&&n<=100000000));
