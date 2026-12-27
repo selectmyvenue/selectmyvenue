@@ -68,3 +68,7 @@
 .vd .upgrade-featured button:not(.alt){background:#f8dda1;color:#143b31;border-color:#f8dda1}.vd .upgrade-featured button.alt{background:transparent;color:white;border-color:#7fafa0}
 @media(max-width:850px){.vd .upgrade-grid{grid-template-columns:1fr}.vd .upgrade-summary{min-height:0}.vd .upgrade-buttons{grid-template-columns:1fr 1fr}.vd .upgrade-heading h3{font-size:20px}}
 @media(max-width:410px){.vd .subscription .current-plan{padding:14px;flex-direction:column;gap:8px}.vd .upgrade-card{padding:15px}.vd .upgrade-buttons{grid-template-columns:1fr}}
+
+.vd .free-plan-callout{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef6ee;border:1px solid #d4e5d8;border-radius:16px;padding:16px;margin-top:12px}
+.vd .free-plan-callout p{font-size:13px;line-height:1.4;margin:4px 0 0}.vd .free-plan-callout button{flex-shrink:0;font-size:13px}
+@media(max-width:550px){.vd .free-plan-callout{align-items:stretch;flex-direction:column}.vd .free-plan-callout button{width:100%}}

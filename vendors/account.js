@@ -180,7 +180,7 @@ function lead(x,v){
 }
 function inbox(v){
  const all=current.leads,list=all.filter(x=>!stageFilter||(stageFilter==='due'?due(x):x.stage===stageFilter));
- return tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
+ return (!v.paid?'<div class="free-plan-callout"><div><strong>'+(v.purchase?'Your plan request is pending':'Your Free listing is live')+'</strong><p>'+(v.purchase?'Your existing listing remains active until the payment is verified.':'Add direct customer contact, more photos and follow-ups from '+money(planFor('basic').monthly)+' / month.')+'</p></div><button type="button" data-plan-jump class="alt">'+(v.purchase?'View request':'Compare paid plans')+'</button></div>':'')+tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
  '<div class="row"><h3>Enquiries</h3><select id="filter" aria-label="Filter enquiries" style="width:auto">'+['','new','contacted','quoted',...(v.paid?['follow-up','due']:[]),'booked','lost','declined'].map(s=>'<option value="'+s+'" '+(s===stageFilter?'selected':'')+'>'+(s||'All stages')+'</option>').join('')+'</select></div><p>Latest 500 requests in 90 days · refreshes while open. Contact customers only about their request.</p>'+
  (list.length?list.map(x=>lead(x,v)).join(''):'<div class="box"><h3>'+(all.length?'No enquiries in this stage':'Ready for enquiries')+'</h3><p>Customers can ask for a quote on your profile. Matching requests also appear here with customer consent. Keep prices and busy slots up to date.</p></div>');
 }
@@ -212,6 +212,7 @@ function draw(){
    if($('filter'))$('filter').onchange=ev=>{stageFilter=ev.target.value;draw()};
    if($('callback'))$('callback').onclick=()=>request('callback',v.business+' · '+fmtPlan(v.purchase||v));
    app.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{tab=x.dataset.tab;draw()});
+   app.querySelector('[data-plan-jump]')?.addEventListener('click',()=>{tab='Plan & payment';draw()});
    app.querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>save('block',{remove:true,day:x.dataset.open,slot:x.dataset.slot},x));
    app.querySelectorAll('[data-plan-help]').forEach(x=>x.onclick=()=>request('callback',v.business+' · change to '+planFor(x.dataset.planHelp).title));
    app.querySelector('[data-cancel-plan]')?.addEventListener('click',ev=>{if(confirm('Cancel this unpaid request? Only proceed if you have not sent any payment. If you have paid, contact SMV.'))save('cancel-plan-request',{notPaid:true},ev.target)});

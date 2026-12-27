@@ -83,6 +83,8 @@ export async function testVendors(browser,base){
      return route.fulfill({json:action==='desk'?{handle:'qa-user',card,receipts:[],blocks:[],leads:[],metrics:{}}:action==='list'?{items:[v]}:{ok:true}});
    });
    await p.goto(base+'/vendor-account.html');
+   await p.getByRole('button',{name:'Compare paid plans',exact:true}).click();
+   assert.equal(await p.locator('.upgrade-card').count(),3);
    await p.getByRole('button',{name:'Profile',exact:true}).click();
    await p.getByText('Edit full business profile & portfolio for review').click();
    await p.fill('#portfolio-form [name=business]','QA updated business');
