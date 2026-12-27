@@ -1,4 +1,10 @@
 (function(){"use strict";
+if(!document.querySelector('script[data-smv-analytics]')){
+  const analytics=document.createElement("script");
+  analytics.src="/smv-analytics.js?v=20261227";
+  analytics.dataset.smvAnalytics="1";
+  document.head.appendChild(analytics);
+}
 
 var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
   <div class="header-inner">
