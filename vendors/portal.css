@@ -72,3 +72,14 @@
 .vd .free-plan-callout{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef6ee;border:1px solid #d4e5d8;border-radius:16px;padding:16px;margin-top:12px}
 .vd .free-plan-callout p{font-size:13px;line-height:1.4;margin:4px 0 0}.vd .free-plan-callout button{flex-shrink:0;font-size:13px}
 @media(max-width:550px){.vd .free-plan-callout{align-items:stretch;flex-direction:column}.vd .free-plan-callout button{width:100%}}
+
+/* Public plan selection: readable, compact and responsive. */
+.vd .plan-readiness{margin:0 0 12px;padding:13px 17px;border-radius:14px;background:#eef5ef;border:1px solid #d5e5da;color:#28483e;font-size:14px;line-height:1.55}
+.vd #tiers .plan-purpose-label{display:inline-block;margin:2px 0 0 4px;padding:3px 7px;border-radius:12px;background:#e6f2e9;color:#174d3b;font-size:10px;letter-spacing:0;line-height:1.35;white-space:normal}
+.vd #tiers .premium .plan-purpose-label{background:#ffdc96;color:#153e31}
+.vd .plan-comparison{margin:16px 0}.vd .plan-comparison summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:18px}
+.vd .plan-comparison table{width:100%;border-collapse:collapse;margin-top:14px;table-layout:fixed;font-size:13px}
+.vd .plan-comparison th,.vd .plan-comparison td{padding:10px 5px;border-bottom:1px solid var(--line);text-align:center;overflow-wrap:normal}
+.vd .plan-comparison th:first-child{width:34%;text-align:left;overflow-wrap:break-word}.vd .plan-comparison td{color:#185d48}
+.vd .plan-comparison p{font-size:13px;color:#4f685c}.vd .plan-comparison .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){.vd .plan-comparison{padding:12px}.vd .plan-comparison table{font-size:10px}.vd .plan-comparison th,.vd .plan-comparison td{padding:8px 2px}.vd .plan-comparison th:first-child{width:34%}.vd .plan-readiness{padding:12px}.vd #tiers .plan-purpose-label{font-size:10px;display:block;width:max-content;max-width:100%;margin:5px 0 0}}
