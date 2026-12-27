@@ -156,3 +156,8 @@ footer.vd{border-top:1px solid var(--line);font-size:14px;padding:28px 5% 76px;j
  .vd .term{gap:6px}
  .vd .term h2{font-size:22px}
 }
+
+
+.vd #tiers .tier-purpose{min-height:44px;font-size:13px;line-height:1.45;margin:12px 0 0}
+.vd #tiers .premium .tier-purpose{color:#e0eee7}
+@media(max-width:600px){.vd #tiers .tier-purpose{grid-column:span 2;min-height:0;margin-top:6px}}
