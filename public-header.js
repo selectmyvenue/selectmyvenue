@@ -12,6 +12,7 @@ var HEADER_HTML = `<header id="smvSiteHeader" class="site-header">
       <a href="/smart-match.html" data-smv-extra>Smart Match</a>
       <a href="/app/" data-smv-extra data-smv-install>Download App</a>
       <a href="/#how">How It Works</a>
+      <a href="/trust-booking-guide.html" data-smv-extra>Booking Guide</a>
       <a href="venues.html?view=shortlist" data-nav-saved><span aria-hidden="true" class="saved-heart">♡</span> Shortlist <span class="saved-count" hidden></span></a>
       <a href="/#enquiry" class="nav-cta">Find My Venue</a>
     </nav>
@@ -89,6 +90,8 @@ function markActive() {
     href = new URLSearchParams(location.search).get("view") === "shortlist" ? "venues.html?view=shortlist" : "venues.html";
   } else if (path === "delhi-ncr-venues.html" || path.startsWith("venues-in-")) {
     href = "delhi-ncr-venues.html";
+  } else if (path === "trust-booking-guide.html") {
+    href = "/trust-booking-guide.html";
   } else if (path === "smart-match.html") {
     href = "/smart-match.html";
   } else if (path === "list-your-venue.html") {
@@ -217,6 +220,16 @@ function installEntry(){
   document.head.append(manifest, style, loader);
 }
 
+function addTrustGuide(){
+  const footer = document.querySelector("footer");
+  if(!footer || footer.querySelector('a[href="/trust-booking-guide.html"]') || location.pathname==="/trust-booking-guide.html")return;
+  const link=document.createElement("a");
+  link.href="/trust-booking-guide.html";
+  link.textContent="Trust & booking guide";
+  link.className="smv-trust-guide-link";
+  footer.appendChild(link);
+}
+
 function init(){
   installEntry();
   if(document.querySelector('main.organic-page,main.search-landing-main,main.venue-directory-main,main#match')){
@@ -225,7 +238,7 @@ function init(){
     document.head.append(style);
     import('/vendors/context.js?v=20261224').catch(()=>{});
   }
-  ensureStyle(); rebuildHeader(); markActive(); initMenu(); initPartnerMenu(); loadAIAssistant(); syncSavedCount();
+  ensureStyle(); rebuildHeader(); markActive(); initMenu(); initPartnerMenu(); loadAIAssistant(); addTrustGuide(); syncSavedCount();
   document.addEventListener("click", toggleSavedVenue);
   window.addEventListener("hashchange", markActive);
   window.addEventListener("pageshow", syncSavedCount);

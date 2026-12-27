@@ -1,0 +1,35 @@
+:root{color-scheme:light;--tg-ink:#153b32;--tg-muted:#52665d;--tg-gold:#edce96;--tg-bg:#f7f6f0;--tg-line:#dbe3d8}
+*{box-sizing:border-box}
+body.trust-guide-page{margin:0;background:var(--tg-bg);color:var(--tg-ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.trust-guide{max-width:1260px;margin:auto;padding:24px clamp(16px,4vw,50px) 60px}
+.trust-guide a,.tg-footer a{color:#185c4c;text-underline-offset:4px}
+.trust-guide p{line-height:1.65;margin:12px 0;color:var(--tg-muted)}
+.tg-crumb{font-size:13px;margin-bottom:18px;color:var(--tg-muted)}
+.tg-hero{display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;background:#103b31;border-radius:24px;min-height:390px;box-shadow:0 16px 45px #173a2d15}
+.tg-hero-copy{padding:clamp(28px,5vw,64px);align-self:center}
+.trust-guide h1,.trust-guide h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.14;margin:0 0 14px;letter-spacing:-.035em}
+.trust-guide h1{color:white;font-size:clamp(36px,4.3vw,64px)}
+.trust-guide h1 em{color:var(--tg-gold);font-weight:400}
+.trust-guide h2{font-size:clamp(27px,3vw,42px)}
+.tg-hero p{color:#e5efe7;font-size:16px}.trust-guide .tg-kicker{font:750 11px/1.4 system-ui;letter-spacing:.12em;color:#567867;margin:0 0 12px}
+.tg-hero .tg-kicker{color:var(--tg-gold)}
+.tg-hero img{width:100%;height:100%;object-fit:cover;min-height:0;display:block}
+.tg-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.trust-guide .tg-primary,.trust-guide .tg-secondary{display:inline-flex;align-items:center;text-decoration:none;justify-content:center;text-align:center;min-height:46px;padding:12px 18px;font-size:14px;font-weight:700;border-radius:9px}
+.trust-guide .tg-primary{background:#155c4a;color:white}.trust-guide .tg-secondary{border:1px solid #acd0bb;color:#164c3c;background:white}
+.tg-hero .tg-primary{background:var(--tg-gold);color:#183a2e}.tg-hero .tg-secondary{background:transparent;color:white;border-color:#ffffff66}
+.tg-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 38px}
+.tg-values article,.tg-sheet{border:1px solid var(--tg-line);background:white;border-radius:16px;padding:22px;min-width:0}
+.tg-values strong{font-size:18px}.tg-values p{font-size:14px;margin-bottom:0}
+.tg-section{display:grid;grid-template-columns:1fr .85fr;gap:clamp(20px,4vw,54px);align-items:start;padding:36px 0;border-top:1px solid var(--tg-line)}
+.tg-sheet h3{font-size:20px;margin:0 0 12px}.tg-sheet ul{padding-left:22px;line-height:1.65}.tg-sheet li{padding:3px 0}
+.tg-sheet p{font-size:14px}.tg-link{font-weight:700;font-size:14px}
+.tg-checklist{margin:0;list-style:none;counter-reset:check;padding:0;display:grid;gap:10px}
+.tg-checklist li{position:relative;counter-increment:check;padding:15px 16px 15px 52px;border:1px solid var(--tg-line);border-radius:12px;background:#fff}
+.tg-checklist li:before{content:counter(check);position:absolute;left:14px;top:15px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e1eee5;color:#1c5441;font-weight:700}
+.tg-checklist span{display:block;color:var(--tg-muted);font-size:14px;line-height:1.5;margin-top:4px}
+.tg-faq{border-top:1px solid var(--tg-line);padding:34px 0}.tg-faq details{background:white;margin-top:8px;border:1px solid var(--tg-line);border-radius:10px;padding:15px 18px}.tg-faq summary{font-weight:700;cursor:pointer}.tg-faq details p{margin-bottom:0}
+.tg-contact{display:flex;align-items:center;justify-content:space-between;gap:24px;border-radius:18px;padding:26px;background:#e5eee6}.tg-contact h2{font-size:29px}.tg-contact p{margin:0}.tg-contact .tg-actions{margin:0}
+.tg-footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:25px;border-top:1px solid var(--tg-line);font-size:13px}
+@media(max-width:760px){.tg-hero,.tg-section{grid-template-columns:1fr}.tg-hero img{height:220px}.tg-values{grid-template-columns:1fr;gap:8px;margin-bottom:20px}.tg-values article{padding:16px}.tg-section{padding:28px 0}.tg-contact{flex-direction:column;align-items:flex-start}.tg-actions a{min-height:46px}.tg-hero-copy{padding:26px}.trust-guide{padding-top:16px}}
+@media(max-width:370px){.tg-hero-copy{padding:20px}.tg-actions a{width:100%}.tg-contact{padding:18px}}

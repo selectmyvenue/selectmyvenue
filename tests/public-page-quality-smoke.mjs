@@ -18,11 +18,24 @@ await walk(root);
 assert(htmlFiles.length >= 40, `Expected broad public-page coverage, found only ${htmlFiles.length} HTML files`);
 
 const assetFailures = [];
+const linkFailures = [];
 for (const file of htmlFiles) {
   const html = await readFile(file, 'utf8');
   const relativePage = path.relative(root, file).split(path.sep).join('/');
   assert(/<title[^>]*>\s*[^<]+<\/title>/i.test(html), `${relativePage}: missing page title`);
   assert(/<meta[^>]+name=["']viewport["']/i.test(html), `${relativePage}: missing responsive viewport metadata`);
+  assert(/<h1\b[^>]*>/i.test(html), `${relativePage}: missing primary heading`);
+  assert(/<meta[^>]+name=["']description["']/i.test(html), `${relativePage}: missing meta description`);
+  // Ignore script/template literals: check only navigable document anchors.
+  const staticHtml=html.replace(/<script\b[\s\S]*?<\/script>/gi,'');
+  for(const match of staticHtml.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)){
+    let url;
+    try{url=new URL(match[1].replaceAll('&amp;','&'),'https://selectmyvenue.com/'+relativePage);}catch{linkFailures.push(relativePage+' -> '+match[1]);continue}
+    if(!['selectmyvenue.com','www.selectmyvenue.com'].includes(url.hostname)||!['https:','http:'].includes(url.protocol))continue;
+    let target=path.join(root,decodeURIComponent(url.pathname).replace(/^\/+/,'')); 
+    try{const info=await stat(target);if(info.isDirectory())target=path.join(target,'index.html');if(!(await stat(target)).isFile())throw Error('not a page');}
+    catch{linkFailures.push(relativePage+' -> '+match[1]);}
+  }
   const refs = [
     ...[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]),
     ...[...html.matchAll(/<link\b(?=[^>]*\brel=["'][^"']*stylesheet)[^>]*\bhref=["']([^"']+)["']/gi)].map(m => m[1]),
@@ -41,6 +54,7 @@ for (const file of htmlFiles) {
 }
 assert.deepEqual(assetFailures, [], `Missing local CSS/JS assets:\n${assetFailures.join('\n')}`);
 
+assert.deepEqual(linkFailures,[],`Missing internal page links:\n${linkFailures.join('\n')}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 try {
@@ -59,6 +73,15 @@ try {
       }
       const response = await page.goto(base + urlPath, { waitUntil: 'domcontentloaded', timeout: 30000 });
       assert(response && response.status() < 400, `HTTP ${response?.status()} at ${urlPath}`);
+      // The shared trust guide must be reachable on all standard public pages.
+      if(relativePage==='trust-booking-guide.html'){
+        await page.locator('h1').waitFor();
+        assert.equal(await page.locator('a[href="/smart-match.html"]').count()>0,true);
+        assert.equal(await page.locator('a[href="/privacy.html"]').count()>0,true);
+      }
+      if(!relativePage.startsWith('venue-pages/')&&relativePage!=='trust-booking-guide.html'&& await page.locator('script[src*="public-header.js"]').count() && await page.locator('footer').count()){
+        await page.locator('footer a[href="/trust-booking-guide.html"]').first().waitFor({state:'attached',timeout:8000});
+      }
       const metrics = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
@@ -81,5 +104,6 @@ if (failures.length) {
   console.error(failures.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`PASS public-page quality audit: ${htmlFiles.length} HTML pages, local CSS/JS references and 390px mobile layout`);
+  console.log(`PASS public-page quality audit: ${htmlFiles.length} HTML pages, headings/descriptions, internal navigation, local CSS/JS references, trust links and 390px mobile layout`);
 }
+
