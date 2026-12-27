@@ -71,3 +71,16 @@ test('success-only callsites and duplicate protection checked in source',()=>{
  ];
  for(const [file,pattern] of checks)assert.match(fs.readFileSync(path.join(root,file),'utf8'),pattern,file);
 });
+
+test('vendor referral attribution and fixed plan-intent events without private data',()=>{
+ const f=fixture('https://selectmyvenue.com/vendor-plans.html?utm_source=copied_link&utm_medium=referral&utm_campaign=vendor_invite&email=private%40example.com','allow');
+ for(const plan of ['free','basic','premium','platinum'])f.win.smvAnalytics.track('vendor_plan_'+plan,{email:'PRIVATE'});
+ f.win.smvAnalytics.track('vendor_plan_unknown');
+ const events=f.entries().filter(x=>x[0]==='event');
+ assert.equal(events[0][2].page_location,'https://selectmyvenue.com/vendor-plans.html?utm_source=copied_link&utm_medium=referral&utm_campaign=vendor_invite');
+ assert.equal(events.length,5);assert.deepEqual(events.slice(1).map(x=>x[1]),Array(4).fill('vendor_plan_selected'));
+ assert.deepEqual(events.slice(1).map(x=>x[2].lead_type),['free','basic','premium','platinum']);
+ assert.ok(!JSON.stringify(events).includes('PRIVATE'));assert.ok(!JSON.stringify(events).includes('example.com'));
+ const no=fixture('https://selectmyvenue.com/vendor-plans.html?utm_source=whatsapp&utm_medium=referral&utm_campaign=vendor_invite','deny');
+ no.win.smvAnalytics.track('vendor_plan_basic');assert.equal(no.entries().length,0);
+});

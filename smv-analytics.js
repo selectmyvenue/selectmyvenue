@@ -20,12 +20,16 @@
     vendor_match: ["vendor_quote_request","vendor_match"],
     venue_application: ["venue_owner_application","venue_listing"],
     vendor_registered: ["vendor_registration","vendor_listing"],
-    vendor_callback: ["vendor_callback_request","vendor_callback"]
+    vendor_callback: ["vendor_callback_request","vendor_callback"],
+    vendor_plan_free: ["vendor_plan_selected","free"],
+    vendor_plan_basic: ["vendor_plan_selected","basic"],
+    vendor_plan_premium: ["vendor_plan_selected","premium"],
+    vendor_plan_platinum: ["vendor_plan_selected","platinum"]
   };
-  const validSources = new Set(["google","bing","facebook","instagram","youtube","linkedin","pinterest","whatsapp","google_business","google-business","gbp","metricool","threads","reddit","x","twitter"]);
+  const validSources = new Set(["google","bing","facebook","instagram","youtube","linkedin","pinterest","whatsapp","google_business","google-business","gbp","metricool","threads","reddit","x","twitter","copied_link"]);
   const validMedia = new Set(["organic","social","organic_social","organic-social","referral","cpc","video","email","business_profile","local","organic_video","organic-video"]);
   // Campaign values are only accepted from this fixed vocabulary. No arbitrary user input.
-  const acceptedCampaign = /^(?:(?:smv[-_])?(?:vendor|venue|customer|event[-_]budget|organic|seo|brand|launch|video|wedding|birthday|corporate)[-_](?:launch|promotion|registration|signup|discovery|organic|growth|awareness|reel|short|video|campaign|owners|listing|calculator|dec(?:ember)?[-_]?2026)(?:[-_]20\d{6})?|smv[-_]organic[-_](?:vendor|venue|customer)(?:[-_]20\d{6})?)$/;
+  const acceptedCampaign = /^(?:(?:smv[-_])?(?:vendor|venue|customer|event[-_]budget|organic|seo|brand|launch|video|wedding|birthday|corporate)[-_](?:launch|promotion|registration|signup|discovery|organic|growth|awareness|reel|short|video|campaign|owners|listing|calculator|dec(?:ember)?[-_]?2026)(?:[-_]20\d{6})?|vendor[-_]invite|smv[-_]organic[-_](?:vendor|venue|customer)(?:[-_]20\d{6})?)$/;
   function safelyRead() { try { return localStorage.getItem(preference); } catch (_) { return null; } }
   function safelyStore(value) { try { localStorage.setItem(preference,value); } catch (_) {} }
   function safePage() {

@@ -47,8 +47,21 @@ export async function testVendors(browser,base){
    await p.check('dialog input[name=consent]');await p.click('dialog form button');
    await p.waitForSelector('dialog h2:text("Requirement received")');
    assert.equal(callback.share,false);assert.equal(callback.kind,'match');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
-   await p.goto(base+'/vendor-plans.html');
+   await p.goto(base+'/vendor-plans.html?utm_source=whatsapp&utm_medium=referral&utm_campaign=vendor_invite');
+   await p.waitForSelector('#tiers article');
    assert.equal(await p.locator('#tiers article').count(),4);
+   assert(await p.locator('#listing-plans').evaluate(el=>Boolean(el.compareDocumentPosition(document.getElementById('journey'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert.match(await p.locator('#tiers .basic h2').innerText(),/299/);
+   assert.match(await p.locator('#tiers .premium h2').innerText(),/499/);
+   await p.locator('.plan-comparison summary').click();
+   assert.equal(await p.locator('#comparePlans tbody tr').count(),7);
+   for(const width of [320,375,768,1440]){
+     await p.setViewportSize({width,height:820});
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'vendor plan comparison horizontal overflow at '+width);
+   }
+   await p.setViewportSize({width:375,height:820});
+   await p.locator('.plan-comparison summary').click();
+   assert.match(decodeURIComponent(await p.locator('#inviteVendor').getAttribute('href')),/utm_campaign=vendor_invite/);
    await p.click('#yearly');
    assert.equal(await p.locator('.premium h2').innerText(),'₹4,999');
    await p.click('[data-plan="Premium"]');

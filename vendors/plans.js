@@ -1,23 +1,26 @@
 import {plans,money} from './catalog.js?v=vendor2412c';
 import {app,$,call,request} from './ui.js?v=20261227-ga4';
 app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a><a class="btn alt" data-owner href="/vendor-account.html">Vendor login →</a></div>'+
- '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Show your packages and photos with zero booking commission.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#listing-plans">Compare paid plans ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
+ '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Build a reviewed business profile, manage quote requests and show your portfolio with zero booking commission. Start free or add direct phone and WhatsApp from ₹299/month.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#listing-plans">Paid plans from ₹299/mo ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
  '<section id="journey" class="journey"><div><small>HOW CUSTOMERS FIND YOU</small><h2>From a search to your inbox</h2></div>'+
  '<div class="path"><article><small>01 &nbsp; DISCOVERY</small><h3>Show your work</h3><p>Customers find services through venue pages, the event budget planner or an English or Hinglish search. Our AI helps turn a description into editable filters.</p></article>'+
  '<article><small>02 &nbsp; MATCHING</small><h3>Reach a relevant client</h3><p>A direct quote request goes to the chosen vendor when available. With permission, a general request goes to up to three live vendors by service, city, event, budget and open dates. Exact locality matches get preference.</p></article>'+
  '<article><small>03 &nbsp; RESPONSE</small><h3>Take it from here</h3><p>Check your inbox, enable alerts while the dashboard is open and track progress. Premium and Platinum vendors can share a written quote on the customer’s private page.</p></article></div>'+
  '<div class="example"><small>EXAMPLE &nbsp; / &nbsp; GURGAON</small><strong>“Wedding catering for 200 guests, ₹1 lakh”</strong><p>At ₹500 per guest, the package fits. If you block that slot, the enquiry skips you. The customer confirms availability and books directly with you.</p></div></section>'+
  '<div id="listing-plans" class="row term"><h2>Start free. Grow with more tools.</h2><div class="switch"><button id="monthly">Monthly</button><button id="yearly">Yearly</button></div></div>'+
- '<section id="tiers"></section><aside class="box row"><div><h3>Prefer to talk it through?</h3><p>Ask about eligibility, payment or your portfolio.</p></div><button id="callback">Request a call</button></aside>'+
- '<div class="notes"><h2>How it works</h2><p>1. Choose a plan, create your login and submit your portfolio. Use the dashboard to check your review status.</p><p>2. We check the business first. For paid listings, use the business UPI details when enabled in your account or call +91 83683 22256. Submit the bank reference once. SMV checks the credit before publication.</p>'+
+ '<p class="plan-readiness"><strong>Ready to register?</strong> Have your business details, one portfolio photo and a service package with its starting price. Free listings never expire; paid upgrades are optional.</p><section id="tiers"></section><details class="box plan-comparison"><summary>Compare what each plan unlocks</summary><div id="comparePlans"></div><p>All listings require review. Paid visibility and enquiry tools do not guarantee leads or bookings.</p></details><aside class="box row"><div><h3>Prefer to talk it through?</h3><p>Ask about eligibility, payment or your portfolio.</p></div><button id="callback">Request a call</button></aside>'+
+ '<div class="notes"><h2>How it works</h2><p>1. Choose a plan, create your login and submit your portfolio. Use the dashboard to check your review status.</p><p>2. We check the business first. For paid listings, request a call or contact +91 83683 22256 for verified payment instructions. If UPI is enabled in your account, use only the displayed SMV business details. SMV checks the bank reference and confirmed credit before publication.</p>'+
  '<p>3. Your listing goes live after approval and payment verification, where applicable. Your paid term starts on publication. Request renewal in your dashboard. No automatic debits.</p>'+
  '<p>Check your inbox regularly. It refreshes while open. If there’s no eligible match, the request stays with SMV. Plans cover visibility and features. Enquiries and bookings depend on customer interest. No minimum volume is guaranteed.</p></div>';
+// Put the offer above the longer product explanation for acquisition traffic.
+const journey=$('journey');
+for(const section of [$('listing-plans'),app.querySelector('.plan-readiness'),$('tiers'),app.querySelector('.plan-comparison')]) journey.before(section);
 let term='monthly';
 function paint(next){
  term=next;
  for(const t of ['monthly','yearly'])$(t).setAttribute('aria-pressed',String(t===next));
- $('tiers').innerHTML=plans.map(p=>'<article class="box '+p.id+'"><small>'+p.title+'</small><h2>'+money(p[term])+'</h2><span>'+(p.monthly?(term==='yearly'?'per year · save '+money(p.monthly*12-p.yearly):'per month'):'No expiry')+'</span>'+
-  '<p class="tier-purpose">'+({free:'Get listed, receive enquiries and manage availability.',basic:'Unlock direct contact and follow-ups.',premium:'Add written quotes, video and activity insights.',platinum:'Add labelled visibility and booking analytics.'}[p.id])+'</p><a class="btn" href="/vendor-register.html?plan='+p.id+'&term='+term+'">'+(p.monthly?'Choose '+p.title:'Start free')+' →</a>'+
+ $('tiers').innerHTML=plans.map(p=>'<article class="box '+p.id+'"><small>'+p.title+(p.id==='basic'?' <span class="plan-purpose-label">Direct enquiries</span>':p.id==='premium'?' <span class="plan-purpose-label">Quotes + insights</span>':'')+'</small><h2>'+money(p[term])+'</h2><span>'+(p.monthly?(term==='yearly'?'per year · save '+money(p.monthly*12-p.yearly):'per month'):'No expiry')+'</span>'+
+  '<p class="tier-purpose">'+({free:'Get listed, receive enquiries and manage availability.',basic:'Add direct phone, WhatsApp and follow-up tools.',premium:'Add written quotes, portfolio video and activity insights.',platinum:'Add labelled visibility and booking analytics.'}[p.id])+'</p><a class="btn" href="/vendor-register.html?plan='+p.id+'&term='+term+'">'+(p.monthly?'Choose '+p.title:'Start free')+' →</a>'+
   '<ul>'+[p.photos+' photos · '+p.packages+' package'+(p.packages>1?'s':''),...p.benefits].map(b=>'<li>'+b+'</li>').join('')+'</ul>'+
   (p.monthly?'<button class="link" data-plan="'+p.title+'">Request a call</button>':'')+'</article>').join('');
 }
@@ -25,6 +28,14 @@ $('monthly').onclick=()=>paint('monthly');$('yearly').onclick=()=>paint('yearly'
 $('tiers').onclick=e=>{if(e.target.dataset.plan)request('callback',e.target.dataset.plan+' · '+term+' subscription')};
 $('talk').onclick=$('callback').onclick=()=>request('callback','Help choosing a vendor plan');
 paint('monthly');
+const comparisons=[['Public listing & enquiry inbox',0],['Direct phone & WhatsApp',1],['Private notes & follow-ups',1],['Written quotes & portfolio video',2],['Profile views & contact clicks',2],['Labelled sponsored visibility',3],['Booking & quote analytics',3]];
+$('comparePlans').innerHTML='<table><caption class="visually-hidden">Feature comparison by vendor plan</caption><thead><tr><th scope="col">Feature</th>'+plans.map(p=>'<th scope="col">'+p.title+'</th>').join('')+'</tr></thead><tbody>'+comparisons.map(([feature,min])=>'<tr><th scope="row">'+feature+'</th>'+plans.map((p,i)=>'<td>'+(i>=min?'Included':'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+// Track only a fixed public plan-selection event. No customer details, account identifiers or payment data.
+document.addEventListener('click',event=>{
+ const link=event.target.closest?.('a[href]');if(!link)return;
+ const url=new URL(link.href,location.origin);if(url.origin!==location.origin||url.pathname!=='/vendor-register.html')return;
+ const chosen=plans.find(p=>p.id===url.searchParams.get('plan'));if(chosen)window.smvAnalytics?.track('vendor_plan_'+chosen.id);
+});
 
 // A vendor or venue owner chooses the recipient. No contacts are read or invitations sent automatically.
 const invite = document.createElement('aside');

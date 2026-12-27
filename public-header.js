@@ -1,7 +1,7 @@
 (function(){"use strict";
 if(!document.querySelector('script[data-smv-analytics]')){
   const analytics=document.createElement("script");
-  analytics.src="/smv-analytics.js?v=20261227";
+  analytics.src="/smv-analytics.js?v=20261228-vendor-funnel";
   analytics.dataset.smvAnalytics="1";
   document.head.appendChild(analytics);
 }
