@@ -718,6 +718,7 @@
 
       const result = await client.from("customer_enquiries").insert(payload);
       if (result.error) throw result.error;
+      window.smvAnalytics?.track("customer_quick_enquiry");
 
       if (!(isGoogleAdsTraffic(attribution) && clearlyOutsideDelhiGurgaon(locationValue))) {
         fireGoogleAdsLeadConversion();

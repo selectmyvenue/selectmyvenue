@@ -931,6 +931,7 @@
       status.className="venue-quote-status error";
       return;
     }
+    window.smvAnalytics?.track("venue_profile_enquiry");
     fireGoogleAdsLeadConversion();
     track(quoteIntent==="site-visit"?"site_visit_submit":"availability_submit",{venue_id:String(currentVenue.id||""),venue_name:clean(currentVenue.venue_name)});
     status.textContent=quoteIntent==="site-visit"?"Site visit request received. Our team will contact you to coordinate a suitable time with the venue. The visit is confirmed only after venue approval.":PREMIUM_SUCCESS;
@@ -983,6 +984,7 @@
       status.className="venue-quick-status error";
       return;
     }
+    window.smvAnalytics?.track("venue_profile_enquiry");
     fireGoogleAdsLeadConversion();
     status.textContent=PREMIUM_SUCCESS;
     status.className="venue-quick-status success";

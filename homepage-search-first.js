@@ -311,6 +311,7 @@
       });
       const d = await r.json();
       if (!r.ok || !d.success || !d.crmLeadCreated) throw new Error(d.error || "Your enquiry could not be saved. Please try again.");
+      window.smvAnalytics?.track("customer_search_enquiry");
       renderVenueResults(d.venues, "No exact public listing matched these requirements. Your enquiry is safely received, and our team can help explore more options.");
       status.textContent = "Thank you! Your enquiry has been received by our team. Here are suitable public listings.";
       results.scrollIntoView({behavior:"smooth",block:"start"});
