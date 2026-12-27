@@ -355,6 +355,7 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
       });
       const result=await response.json();
       if(!response.ok||!result.success)throw new Error(result.error||"Application could not be submitted.");
+      if(!result.duplicate)window.smvAnalytics?.track("venue_application");
       const whatsappText=[
         "Hi Select My Venue, I have submitted my venue listing application.",
         "Venue: "+payload.venueName,"Contact: "+payload.ownerName,"Mobile: "+mobile,
