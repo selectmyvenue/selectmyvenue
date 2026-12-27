@@ -2648,6 +2648,7 @@ function setupCustomerEnquiry() {
           throw error;
         }
 
+        window.smvAnalytics?.track("customer_enquiry");
         trackGoogleAdsLeadConversion();
 
         form.reset();
@@ -3689,6 +3690,7 @@ function setupAutoEnquiryPopup() {
        * Keep the same enquiry information synchronized with the
        * main website form and AI planner.
        */
+      window.smvAnalytics?.track("customer_enquiry");
       trackGoogleAdsLeadConversion();
 
       setValue("customerName", customerName);
