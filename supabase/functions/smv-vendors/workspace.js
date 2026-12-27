@@ -96,8 +96,13 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    if(action==='subscribe'){
      const plan=planFor(b.plan);
      check(v.review==='approved'&&!v.next_plan&&plan?.monthly&&b.publish===true&&['monthly','yearly'].includes(b.term)&&
-       (v.plan===plan.id||v.plan==='free'),'Choose an available plan or contact SMV.');
+       (v.plan===plan.id||v.plan==='free'||!active),'Choose an available plan or contact SMV.');
+     check((v.photo_paths?.length||0)<=plan.photos&&(v.profile.packages?.length||0)<=plan.packages,'Your current portfolio exceeds this plan. Contact SMV for assistance.');
      await update({next_plan:{plan:b.plan,term:b.term,price:plan[b.term],submitted:new Date().toISOString()}});return {ok:true};
+   }
+   if(action==='cancel-plan-request'){
+     check(v.review==='approved'&&v.next_plan&&!v.next_plan.reported&&b.notPaid===true,'Only an unpaid request without a bank reference can be cancelled. Contact SMV if any funds were sent.');
+     await update({next_plan:null});return {ok:true};
    }
    if(action==='utr'){
      const reference=clean(b.reference,65).toUpperCase();
@@ -179,4 +184,5 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
  }
  return {login,account,route,track,adminSettings,settings,owner};
 }
+
 

@@ -40,9 +40,21 @@ function auth(mode='login',message=''){
 const fmtPlan=p=>planFor(p.plan).title+' · '+money(p.price)+(p.price?' / '+p.term:' · No expiry');
 const tally=list=>'<div class="totals">'+list.map(([title,n])=>'<div><small>'+e(title)+'</small><strong>'+e(n)+'</strong></div>').join('')+'</div>';
 const status=v=>v.active?'Published':v.review==='approved'?'Plan expired':v.review==='pending'?v.ready?'Payment review':'Business review':v.review;
-const renewal=(v,p,t)=>'<button type="button" data-pick="'+p.id+'" data-term="'+t+'" class="alt">'+(v.price?'Renew ':'Choose ')+p.title+' · '+money(p[t])+' / '+t+'</button>';
+const renewal=(v,p,t)=>'<button type="button" data-pick="'+p.id+'" data-term="'+t+'" class="'+(p.id==='premium'&&t==='monthly'?'':'alt')+'">'+(v.plan===p.id?'Renew ':'Choose ')+money(p[t])+' / '+(t==='monthly'?'month':'year')+'</button>';
+const planSummary={basic:'Make it easy for customers to contact you directly.',premium:'Share detailed quotes and grow your professional portfolio.',platinum:'Unlock labelled priority visibility and booking insights.'};
+function upgradeCards(v){
+ const available=plans.filter(p=>p.monthly);
+ return '<div class="upgrade-intro"><h3>'+(v.price?'Compare paid plans':'Grow with a paid plan')+'</h3><p>'+(v.price?'Renew your current plan or talk to SMV about switching while your paid term is active.':'Keep your free listing, or add tools, a larger portfolio and more ways for customers to reach you.')+'</p></div>'+
+ '<div class="upgrade-grid">'+available.map(p=>{
+ const current=p.id===v.plan,allowed=(current||v.plan==='free'||!v.active)&&(v.photo_count||0)<=p.photos&&v.profile.packages.length<=p.packages;
+ return '<article class="upgrade-card '+(p.id==='premium'?'upgrade-featured':'')+'"><div class="upgrade-heading"><h3>'+e(p.title)+'</h3>'+(current?'<span class="upgrade-label">Current plan</span>':p.id==='premium'?'<span class="upgrade-label">Quote tools + analytics</span>':'')+'</div>'+
+ '<p class="upgrade-summary">'+e(planSummary[p.id])+'</p><div class="upgrade-price">'+money(p.monthly)+'<span> / month</span></div><p class="upgrade-yearly">'+money(p.yearly)+' / year · Save '+money(p.monthly*12-p.yearly)+'</p>'+
+ '<ul>'+[p.photos+' portfolio photos',p.packages+' service packages',...p.benefits].map(x=>'<li>'+e(x)+'</li>').join('')+'</ul>'+
+ '<div class="upgrade-buttons">'+(allowed?renewal(v,p,'monthly')+renewal(v,p,'yearly'):'<button type="button" class="alt" data-plan-help="'+p.id+'">Talk to SMV about '+e(p.title)+'</button>')+'</div></article>';
+ }).join('')+'</div>';
+}
 function subscription(v){
- let html='<section class="box stack"><small>YOUR PLAN</small><h2>'+fmtPlan(v)+'</h2><p>'+e(planFor(v.plan).benefits.join(' · '))+'</p>'+
+ let html='<section class="box stack subscription"><div class="current-plan"><div><small>YOUR PLAN</small><h2>'+fmtPlan(v)+'</h2><p>'+e(planFor(v.plan).benefits.join(' · '))+'</p></div><span class="current-plan-badge">'+e(status(v))+'</span></div>'+
  (v.expires_at?'<b>Term ends '+date(v.expires_at)+'</b>':'')+
  (v.review==='pending'&&!v.ready?'<div class="notice">Your application is with SMV. We check your business, contact details and portfolio before publication.'+(v.price?' Wait for approval here before making any payment.':' No payment is required.')+'</div>':'')+
  (v.review==='paused'||v.review==='declined'?'<p>Contact SMV to review the next steps.</p>':'');
@@ -50,7 +62,7 @@ function subscription(v){
  if(v.portfolio_state==='pending'&&!v.active)html+='<div class="notice stack"><p>Portfolio review is pending. Renew your plan for approval or withdraw the request.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
  if(p&&v.ready){
    const upi=v.upi;
-   html+='<div class="uppay stack"><small>PLAN PAYMENT</small><h3>'+fmtPlan(p)+'</h3>';
+   html+='<div class="uppay stack"><small>PLAN PAYMENT</small><h3>'+fmtPlan(p)+'</h3>'+(v.active?'<p>Your current '+e(planFor(v.plan).title)+' listing stays active until the upgrade is verified.</p>':'');
    if(p.reported)html+='<strong>Reference received · '+e(p.reported)+'</strong><p>Awaiting SMV bank verification. Please do not pay twice.</p>';
    else{
      if(upi?.upi&&upi.payee){
@@ -59,9 +71,9 @@ function subscription(v){
      }else html+='<p>UPI instructions are not active yet. Call SMV for payment options.</p>';
      html+='<form data-form="utr" class="stack"><label>Already paid? Enter your bank UTR or transaction reference<input name="reference" required pattern="[a-zA-Z0-9_\\-]{6,64}" autocomplete="off" maxlength="64"></label><p>Never enter a PIN or OTP here. Your paid term starts after SMV confirms the credit. Renewals extend from the later of expiry or verification.</p><button>Submit for verification</button><span role="alert"></span></form>';
    }
-   html+='</div>';
+   html+=(v.review==='approved'&&!p.reported?'<button class="link" data-cancel-plan type="button">Cancel unpaid plan request</button>':'')+'</div>';
  }else if(!p&&v.review==='approved'){
-   html+='<div class="stack"><h3>'+(v.price?'Renew membership':'Add more tools')+'</h3>'+plans.filter(x=>x.monthly&&(!v.price||x.id===v.plan)).map(x=>'<div><strong>'+x.title+' · '+x.photos+' photos · '+x.packages+' packages</strong><p>'+e(x.benefits.join(' · '))+'</p><div class="actions">'+renewal(v,x,'monthly')+renewal(v,x,'yearly')+'</div></div>').join('')+'</div>';
+   html+=upgradeCards(v);
  }
  return html+'<div class="actions">'+plansLink+call+'<button class="link" id="callback">Request a call</button></div><p>No automatic debit. Plans do not guarantee leads or sales.</p></section>'+
  (current.receipts.length?'<section class="box stack"><h3>Confirmed payments</h3>'+current.receipts.map(x=>'<p>'+date(x.confirmed_at)+' · '+money(x.price)+' · '+e(x.reference)+'</p>').join('')+'</section>':'');
@@ -168,7 +180,7 @@ function lead(x,v){
 }
 function inbox(v){
  const all=current.leads,list=all.filter(x=>!stageFilter||(stageFilter==='due'?due(x):x.stage===stageFilter));
- return tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
+ return (!v.paid?'<div class="free-plan-callout"><div><strong>'+(v.purchase?'Your plan request is pending':'Your Free listing is live')+'</strong><p>'+(v.purchase?'Your existing listing remains active until the payment is verified.':'Add direct customer contact, more photos and follow-ups from '+money(planFor('basic').monthly)+' / month.')+'</p></div><button type="button" data-plan-jump class="alt">'+(v.purchase?'View request':'Compare paid plans')+'</button></div>':'')+tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
  '<div class="row"><h3>Enquiries</h3><select id="filter" aria-label="Filter enquiries" style="width:auto">'+['','new','contacted','quoted',...(v.paid?['follow-up','due']:[]),'booked','lost','declined'].map(s=>'<option value="'+s+'" '+(s===stageFilter?'selected':'')+'>'+(s||'All stages')+'</option>').join('')+'</select></div><p>Latest 500 requests in 90 days · refreshes while open. Contact customers only about their request.</p>'+
  (list.length?list.map(x=>lead(x,v)).join(''):'<div class="box"><h3>'+(all.length?'No enquiries in this stage':'Ready for enquiries')+'</h3><p>Customers can ask for a quote on your profile. Matching requests also appear here with customer consent. Keep prices and busy slots up to date.</p></div>');
 }
@@ -200,7 +212,10 @@ function draw(){
    if($('filter'))$('filter').onchange=ev=>{stageFilter=ev.target.value;draw()};
    if($('callback'))$('callback').onclick=()=>request('callback',v.business+' · '+fmtPlan(v.purchase||v));
    app.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{tab=x.dataset.tab;draw()});
+   app.querySelector('[data-plan-jump]')?.addEventListener('click',()=>{tab='Plan & payment';draw()});
    app.querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>save('block',{remove:true,day:x.dataset.open,slot:x.dataset.slot},x));
+   app.querySelectorAll('[data-plan-help]').forEach(x=>x.onclick=()=>request('callback',v.business+' · change to '+planFor(x.dataset.planHelp).title));
+   app.querySelector('[data-cancel-plan]')?.addEventListener('click',ev=>{if(confirm('Cancel this unpaid request? Only proceed if you have not sent any payment. If you have paid, contact SMV.'))save('cancel-plan-request',{notPaid:true},ev.target)});
    app.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>{
      const {pick:plan,term}=x.dataset,p=planFor(plan);
      if(confirm('Request '+p.title+' for '+money(p[term])+' / '+term+'? Your phone and WhatsApp will be public after payment verification. No automatic charge.'))save('subscribe',{plan,term,publish:true},x);
@@ -266,4 +281,5 @@ async function load(first=false,quiet=false){
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted)load()});
 load(true);
+
 

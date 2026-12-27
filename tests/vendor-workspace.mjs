@@ -95,9 +95,16 @@ tables.smv_vendor_inbox.push({vendor_id:id,request_id:r.id,stage:'new',created_a
 const quote={id:r.id,amount:100000,stage:'quoted',offer:'Test price',until:'2099-03-01'};
 assert.equal((await owner('lead',quote)).status,400);
 assert.equal((await owner('lead',{id:r.id,stage:'contacted',note:'paid'})).status,400);
+assert.equal((await owner('subscribe',{plan:'basic',term:'yearly',price:1,publish:true})).status,200);
+assert.equal(v.next_plan.price,2999);assert.equal(v.plan,'free');
+assert.equal((await owner('cancel-plan-request',{notPaid:false})).status,400);
+assert.equal((await call('cancel-plan-request',{session:'invalid',notPaid:true})).status,400);
+assert.equal((await owner('cancel-plan-request',{notPaid:true})).status,200);
+assert.equal(v.next_plan,null);assert.equal(v.plan,'free');
 assert.equal((await owner('subscribe',{plan:'premium',term:'monthly',price:1,publish:true})).status,200);
 assert.equal(v.next_plan.price,499);
 assert.equal((await owner('utr',{reference:'SAMPLE123'})).status,200);
+assert.equal((await owner('cancel-plan-request',{notPaid:true})).status,400);
 assert.equal((await owner('desk')).json.card.pro,false);
 assert.equal((await owner('desk')).json.leads.length,1);
 const other=(await call('signup',{...creds,handle:'another-account'})).json;
@@ -108,8 +115,18 @@ assert.equal((await owner('lead',{...quote,id:crypto.randomUUID()})).status,400)
 assert.equal((await owner('lead',quote)).status,200);
 const replies=(await call('track',lead)).json.replies;assert.equal(replies[0].amount,100000);assert.equal(replies[0].phone,undefined);
 await call('withdraw',lead);assert.equal((await owner('desk')).json.leads.length,0);
+v.next_plan=null;
+assert.equal((await owner('subscribe',{plan:'platinum',term:'monthly',publish:true})).status,400);
 v.expires_at='2001-01-01';assert.equal((await owner('desk')).json.card.pro,false);
+assert.equal((await owner('subscribe',{plan:'platinum',term:'monthly',publish:true})).status,200);
+assert.equal(v.next_plan.price,999);
+assert.equal((await owner('cancel-plan-request',{notPaid:true})).status,200);
+const oldPaths=v.photo_paths;v.photo_paths=Array(11).fill('fixture.jpg');
+assert.equal((await owner('subscribe',{plan:'basic',term:'monthly',publish:true})).status,400);
+v.photo_paths=oldPaths;
+
 assert.equal((await owner('logout')).status,200);assert.equal((await owner('desk')).status,400);
 assert.equal(catalog.matchLocal('Delhi mein 200 logon ke liye wedding decorator').guests,200);
-console.log('PASS registration, recovery, isolation, portfolio moderation, private notification preferences, pricing, quote limits, private replies, withdrawal, expiry and logout');
+console.log('PASS registration, recovery, isolation, portfolio moderation, private notification preferences, pricing, safe plan selection/cancellation, expiry switching, quote limits, private replies, withdrawal, expiry and logout');
+
 

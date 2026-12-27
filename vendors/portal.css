@@ -46,3 +46,29 @@
 .vd .totals strong{font-size:22px}
 .vd .tabs button{font-size:13px;padding:8px 12px}
 }
+
+
+/* Subscription comparison: the free listing stays visible and upgrades are optional. */
+.vd .subscription .current-plan{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:22px;border:1px solid #d4e1d9;background:#f5faf5;border-radius:18px}
+.vd .current-plan h2{margin:5px 0 8px;font-size:clamp(23px,3vw,34px)}
+.vd .current-plan-badge,.vd .upgrade-label{display:inline-flex;align-items:center;border-radius:30px;padding:6px 11px;font-size:11px;line-height:1.25;font-weight:750;background:#dcefe2;color:#164638;white-space:normal}
+.vd .upgrade-intro{margin-top:12px}.vd .upgrade-intro h3{font:30px/1.15 Georgia,serif}
+.vd .upgrade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.vd .upgrade-card{display:flex;flex-direction:column;border:1px solid #d8e5dd;border-radius:18px;background:#fff;padding:18px;min-width:0}
+.vd .upgrade-heading{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.vd .upgrade-heading h3{font-size:19px;margin:0}.vd .upgrade-summary{font-size:13px;min-height:42px;margin:12px 0;color:#50695b}
+.vd .upgrade-price{font-size:30px;line-height:1.1;font-weight:750;letter-spacing:-.045em}.vd .upgrade-price span{font-size:12px;font-weight:500;letter-spacing:0}
+.vd .upgrade-yearly{font-size:12px;margin:8px 0 12px}
+.vd .upgrade-card ul{padding:0;margin:8px 0 18px;list-style:none;flex:1}.vd .upgrade-card li{position:relative;padding:6px 0 6px 19px;font-size:13px;line-height:1.35}
+.vd .upgrade-card li::before{content:'✓';position:absolute;left:0;color:#26745c;font-weight:bold}
+.vd .upgrade-buttons{display:grid;gap:8px}.vd .upgrade-buttons button{width:100%;min-height:46px;font-size:13px;padding:10px;white-space:normal}
+.vd .upgrade-featured{background:linear-gradient(150deg,#0c5848,#09352c);border:1px solid #0b5745;color:#fff}
+.vd .upgrade-featured .upgrade-heading h3,.vd .upgrade-featured .upgrade-price,.vd .upgrade-featured .upgrade-summary,.vd .upgrade-featured .upgrade-yearly,.vd .upgrade-featured li{color:#fff}
+.vd .upgrade-featured .upgrade-label{background:#f8dda1;color:#143b31}.vd .upgrade-featured li::before{color:#f8dda1}
+.vd .upgrade-featured button:not(.alt){background:#f8dda1;color:#143b31;border-color:#f8dda1}.vd .upgrade-featured button.alt{background:transparent;color:white;border-color:#7fafa0}
+@media(max-width:850px){.vd .upgrade-grid{grid-template-columns:1fr}.vd .upgrade-summary{min-height:0}.vd .upgrade-buttons{grid-template-columns:1fr 1fr}.vd .upgrade-heading h3{font-size:20px}}
+@media(max-width:410px){.vd .subscription .current-plan{padding:14px;flex-direction:column;gap:8px}.vd .upgrade-card{padding:15px}.vd .upgrade-buttons{grid-template-columns:1fr}}
+
+.vd .free-plan-callout{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef6ee;border:1px solid #d4e5d8;border-radius:16px;padding:16px;margin-top:12px}
+.vd .free-plan-callout p{font-size:13px;line-height:1.4;margin:4px 0 0}.vd .free-plan-callout button{flex-shrink:0;font-size:13px}
+@media(max-width:550px){.vd .free-plan-callout{align-items:stretch;flex-direction:column}.vd .free-plan-callout button{width:100%}}

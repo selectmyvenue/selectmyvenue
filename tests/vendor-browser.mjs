@@ -64,7 +64,7 @@ export async function testVendors(browser,base){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    // The active vendor may create a private proposal and withdraw it.
    const card={id:v.id,business:v.name,owner:'QA owner',phone:'6000000000',category:v.category,city:v.city,plan:'free',term:'monthly',price:0,review:'approved',payment:'free',active:true,paid:false,pro:false,top:false,revision:0,photo_count:1,profile:{area:v.area,about:'This is a sufficiently long QA business introduction.',events:v.events,packages:[{name:'Stage',price:30000,unit:'event',info:'Stage decor'}]},notification_preferences:{}};
-   let submitted=false,withdrawn=false,prefs=false;
+   let submitted=false,withdrawn=false,prefs=false,upgraded=false,cancelled=false;
    await p.unroute('**/functions/v1/smv-vendors*');
    await p.route('**/functions/v1/smv-vendors*',route=>{
      const req=route.request(),action=new URL(req.url()).searchParams.get('action');
@@ -74,9 +74,17 @@ export async function testVendors(browser,base){
      }
      if(action==='portfolio-withdraw'){card.portfolio_state='withdrawn';card.revision++;withdrawn=true}
      if(action==='notification-prefs'){card.notification_preferences=req.postDataJSON();prefs=true}
+     if(action==='subscribe'){
+       const b=req.postDataJSON();assert.equal(b.plan,'premium');assert.equal(b.term,'monthly');assert.equal(b.publish,true);
+       card.purchase={plan:'premium',term:'monthly',price:499};card.ready=true;card.upi={};upgraded=true;
+     }
+     if(action==='cancel-plan-request'){assert.equal(req.postDataJSON().notPaid,true);card.purchase=null;card.ready=false;cancelled=true}
+
      return route.fulfill({json:action==='desk'?{handle:'qa-user',card,receipts:[],blocks:[],leads:[],metrics:{}}:action==='list'?{items:[v]}:{ok:true}});
    });
    await p.goto(base+'/vendor-account.html');
+   await p.getByRole('button',{name:'Compare paid plans',exact:true}).click();
+   assert.equal(await p.locator('.upgrade-card').count(),3);
    await p.getByRole('button',{name:'Profile',exact:true}).click();
    await p.getByText('Edit full business profile & portfolio for review').click();
    await p.fill('#portfolio-form [name=business]','QA updated business');
@@ -91,6 +99,17 @@ export async function testVendors(browser,base){
    await p.getByRole('button',{name:'Notifications',exact:true}).click();
    await p.check('[name=emailEnabled]');await p.fill('[name=email]','qa@example.invalid');await p.check('[name=whatsapp]');
    await p.getByRole('button',{name:'Save preferences'}).click();await p.getByText('Saved.',{exact:true}).waitFor();assert(prefs);
+   await p.getByRole('button',{name:'Plan & payment',exact:true}).click();
+   assert.equal(await p.locator('.upgrade-card').count(),3);
+   assert.equal(await p.locator('.upgrade-featured h3').innerText(),'Premium');
+   for(const width of [320,375,1200]){await p.setViewportSize({width,height:820});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Plan screen horizontal overflow at '+width)}
+   await p.setViewportSize({width:375,height:820});
+   p.once('dialog',d=>d.accept());await p.getByRole('button',{name:'Choose ₹499 / month',exact:true}).click();
+   await p.getByText('Your current Free listing stays active until the upgrade is verified.').waitFor();assert(upgraded);
+   await p.getByText('UPI instructions are not active yet.',{exact:false}).waitFor();
+   assert.equal(await p.locator('a[href^="upi:"]').count(),0);
+   p.once('dialog',d=>d.accept());await p.getByRole('button',{name:'Cancel unpaid plan request'}).click();
+   await p.locator('.upgrade-featured').waitFor();assert(cancelled);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.goto(base+'/vendors.html?smv_app=customer');
    await p.waitForSelector('.vcard');
@@ -99,4 +118,5 @@ export async function testVendors(browser,base){
    assert.equal(await p.locator('[data-owner]:visible').count(),0,'Keep the installed app customer-only');
  }finally{await p.close()}
 }
+
 
