@@ -1,5 +1,5 @@
 import {plans,money} from './catalog.js?v=vendor2412c';
-import {app,$,call,request} from './ui.js?v=vendor2412c';
+import {app,$,call,request} from './ui.js?v=20261227-ga4';
 app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a><a class="btn alt" data-owner href="/vendor-account.html">Vendor login →</a></div>'+
  '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Show your packages and photos with zero booking commission.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#listing-plans">Compare paid plans ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
  '<section id="journey" class="journey"><div><small>HOW CUSTOMERS FIND YOU</small><h2>From a search to your inbox</h2></div>'+
