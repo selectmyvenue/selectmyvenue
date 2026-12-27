@@ -3,8 +3,8 @@ import {cities,events,matchLocal,groups} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=vendor2412c';
 const labels=['Photography','Decoration','Makeup & wear','Catering & cakes','Music & DJs','Event planners'];
 app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a class="btn alt" data-owner href="/vendor-plans.html">List your business free →</a></div>'+
- '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find your <em>event vendors.</em></h1>'+
- '<p>Search 48 services for weddings, birthdays and corporate events.</p><form id="ask"><input aria-label="Describe the service in English or Hinglish" maxlength="220" required minlength="2" placeholder="Birthday decor in Gurgaon, ₹10k"><button>Search</button></form>'+
+ '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find <em>event vendors</em> in Delhi NCR.</h1>'+
+ '<p>Search 48 services for weddings, birthdays and corporate events in Delhi, Gurgaon, Noida and nearby cities.</p><form id="ask"><input aria-label="Describe the service in English or Hinglish" maxlength="220" required minlength="2" placeholder="Birthday decor in Gurgaon, ₹10k"><button>Search</button></form>'+
  '<div class="hint">English or Hinglish · Leave out personal details</div><button id="need" class="link">Get help finding a vendor →</button></section>'+
  '<div class="vs-block vs-tiles v-picks">'+labels.map((s,i)=>'<button class="vs-tile" data-tile="'+i+'" aria-pressed="false"><span class="vs-art pic'+i+'"></span><span class="vs-text"><b>'+s+'</b></span></button>').join('')+'</div>'+
  '<div id="sub" class="actions"></div><div class="row"><h2>Explore services</h2><button id="clear" class="link">Reset all</button></div>'+
@@ -22,6 +22,8 @@ function filters(){return Object.fromEntries(new FormData($('filters')))}
 function render(){
  const current=filters(),{city,event,budget,category}=current;
  const url=new URLSearchParams(Object.entries(current).filter(x=>x[1]));
+ // Preserve campaign attribution through search, filter changes and reset; never copy arbitrary query data.
+ for(const name of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id']){const value=args.get(name);if(value)url.set(name,value.slice(0,160));}
  if(guests)url.set('guests',guests);
  if(group.length)url.set('group',Object.values(groups).indexOf(group));
  if(args.get('smv_app')==='customer')url.set('smv_app','customer');

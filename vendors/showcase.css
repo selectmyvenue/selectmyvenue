@@ -104,3 +104,16 @@ html body #home .smv-match-line a.vs-list{font:680 14px/1.25 system-ui;color:#ff
  .vd #request button{padding-inline:13px}
  .vd .compact .actions{gap:12px}
 }
+
+/* Lightweight search-intent and quotation guides. */
+.vs-block .vs-search-guide{margin:32px 0;padding:clamp(20px,3vw,32px);border:1px solid #d8e3dc;border-radius:20px;background:#fff;box-shadow:0 4px 24px #102c2110}
+.vs-block .vs-search-guide h2{font-size:clamp(25px,2.7vw,36px);max-width:900px}
+.vs-block .vs-search-guide>p{max-width:900px}
+.vs-block .vs-search-quick h3{font:700 15px/1.4 system-ui;color:#103b31;margin:18px 0 0}
+.vs-block .vs-faq{margin:20px 0;display:grid;gap:8px}
+.vs-block .vs-faq details{border:1px solid #deebe2;background:#f8faf7;border-radius:12px;padding:12px 16px}
+.vs-block .vs-faq summary{font-weight:650;cursor:pointer;color:#144e3f;line-height:1.45}
+.vs-block .vs-faq summary:focus-visible{outline:2px solid #be8431;outline-offset:3px}
+.vs-block .vs-faq details p{margin:10px 0 2px;max-width:780px}
+.vs-block .vs-search-trust{font-size:14px;padding-top:10px;border-top:1px solid #dfeae2}
+@media(max-width:650px){.vs-block .vs-search-guide{margin:24px 0;padding:18px 14px}.vs-block .vs-search-guide h2{font-size:25px}.vs-block .vs-faq details{padding:12px}}

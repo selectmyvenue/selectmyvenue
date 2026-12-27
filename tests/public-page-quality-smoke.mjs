@@ -17,6 +17,18 @@ async function walk(dir) {
 await walk(root);
 assert(htmlFiles.length >= 40, `Expected broad public-page coverage, found only ${htmlFiles.length} HTML files`);
 
+// Organic vendor landing pages: canonical, meaningful content and crawlable filter links.
+const vendorGuides = ["event-vendors-in-gurgaon.html","event-vendors-in-delhi.html","event-vendors-in-noida.html","wedding-photographers-delhi-ncr.html","event-decorators-delhi-ncr.html","event-caterers-cakes-delhi-ncr.html","bridal-makeup-mehendi-delhi-ncr.html","dj-live-entertainment-delhi-ncr.html","event-planners-delhi-ncr.html","wedding-vendors-delhi-ncr.html","birthday-party-vendors-delhi-ncr.html","corporate-event-vendors-delhi-ncr.html"];
+const vendorSitemap = await readFile(path.join(root,'sitemap.xml'),'utf8');
+for(const filename of vendorGuides){
+  const html=await readFile(path.join(root,filename),'utf8');
+  assert(html.includes('https://selectmyvenue.com/'+filename),filename+': canonical missing');
+  assert(vendorSitemap.includes('<loc>https://selectmyvenue.com/'+filename+'</loc>'),filename+': sitemap entry missing');
+  assert(html.includes('class="vs-search-guide"'),filename+': quote guide missing');
+  assert((html.match(/<details>/g)||[]).length>=2,filename+': missing customer questions');
+  assert(html.includes('/vendors.html?city='),filename+': missing direct city/category search');
+}
+console.log('PASS vendor organic SEO: '+vendorGuides.length+' unique guides, canonical/sitemap and search links');
 const assetFailures = [];
 const linkFailures = [];
 for (const file of htmlFiles) {
@@ -97,6 +109,24 @@ try {
       await page.close();
     }
   }
+  const organicPage = await browser.newPage({ viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
+  try{
+    await organicPage.goto(base+'/vendors.html?city=Gurgaon&category=Wedding%20photography&utm_source=facebook&utm_medium=organic_social&utm_campaign=smv_customer_vendor_discovery&utm_content=qa', {waitUntil:'domcontentloaded',timeout:30000});
+    await organicPage.locator('#filters select[name=city]').waitFor({timeout:10000});
+    await organicPage.locator('#clear').click();
+    let current=new URL(organicPage.url());
+    assert.equal(current.searchParams.get('utm_source'),'facebook');
+    assert.equal(current.searchParams.get('utm_medium'),'organic_social');
+    assert.equal(current.searchParams.get('utm_campaign'),'smv_customer_vendor_discovery');
+    assert.equal(current.searchParams.get('utm_content'),'qa');
+    assert.equal(current.searchParams.has('category'),false);
+    await organicPage.locator('#filters select[name=city]').selectOption('Delhi');
+    current=new URL(organicPage.url());
+    assert.equal(current.searchParams.get('city'),'Delhi');
+    assert.equal(current.searchParams.get('utm_source'),'facebook');
+    assert.equal(current.searchParams.get('utm_content'),'qa');
+    console.log('PASS organic vendor campaign attribution across filter reset and city change');
+  } catch(error){ failures.push('organic attribution: '+error.message); } finally { await organicPage.close(); }
 } finally {
   await browser.close();
 }
