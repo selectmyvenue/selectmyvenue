@@ -40,6 +40,7 @@ export function request(kind,context,id){
    const data=Object.fromEntries(new FormData(f));
    try{
     const key=ticket();const x=await api('request',{...data,consent:true,kind,id,share:quote,ticket:key,brief:(quote?'':context+' · ')+data.brief});
+    window.smvAnalytics?.track(quote?'vendor_quote':'vendor_callback');
     f.innerHTML='<strong>Request received.</strong>'+receipt(x,key);d.querySelector('.close').focus();
    }catch(err){f.querySelector('button').disabled=false;f.querySelector('p').textContent=err.message}
  };
