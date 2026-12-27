@@ -25,6 +25,7 @@ export function askForVendor(filters={},choices=[]){
    f.querySelector('button').disabled=true;
    try{
      const key=ticket(),x=await api('request',{...Object.fromEntries(new FormData(f)),kind:'match',consent:true,share:f.elements.share.checked,ticket:key});
+     window.smvAnalytics?.track('vendor_match');
      d.querySelector('h2').textContent='Requirement received';
      d.querySelector('p').outerHTML=receipt(x,key);d.scrollTop=0;
      f.remove();d.querySelector('.close').focus();
