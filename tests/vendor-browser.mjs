@@ -62,6 +62,36 @@ export async function testVendors(browser,base){
    await p.click('#credentials button');await p.waitForSelector('#signup');
    assert.equal(await p.locator('#signup optgroup option').count(),48);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   // The active vendor may create a private proposal and withdraw it.
+   const card={id:v.id,business:v.name,owner:'QA owner',phone:'6000000000',category:v.category,city:v.city,plan:'free',term:'monthly',price:0,review:'approved',payment:'free',active:true,paid:false,pro:false,top:false,revision:0,photo_count:1,profile:{area:v.area,about:'This is a sufficiently long QA business introduction.',events:v.events,packages:[{name:'Stage',price:30000,unit:'event',info:'Stage decor'}]},notification_preferences:{}};
+   let submitted=false,withdrawn=false,prefs=false;
+   await p.unroute('**/functions/v1/smv-vendors*');
+   await p.route('**/functions/v1/smv-vendors*',route=>{
+     const req=route.request(),action=new URL(req.url()).searchParams.get('action');
+     if(action==='portfolio-submit'){
+       assert.match(req.postData(),/QA updated business/);assert.match(req.postData(),/photo/);
+       card.portfolio_state='pending';card.revision++;submitted=true;
+     }
+     if(action==='portfolio-withdraw'){card.portfolio_state='withdrawn';card.revision++;withdrawn=true}
+     if(action==='notification-prefs'){card.notification_preferences=req.postDataJSON();prefs=true}
+     return route.fulfill({json:action==='desk'?{handle:'qa-user',card,receipts:[],blocks:[],leads:[],metrics:{}}:action==='list'?{items:[v]}:{ok:true}});
+   });
+   await p.goto(base+'/vendor-account.html');
+   await p.getByRole('button',{name:'Profile',exact:true}).click();
+   await p.getByText('Edit full business profile & portfolio for review').click();
+   await p.fill('#portfolio-form [name=business]','QA updated business');
+   await p.locator('#portfolio-photos').setInputFiles('assets/hero/sangeet-engagement.webp');
+   await p.getByRole('button',{name:'Cover selected'}).waitFor();
+   await p.check('#portfolio-form [name=consent]');
+   await p.click('#portfolio-submit');
+   await p.getByText('Portfolio review pending').waitFor();assert(submitted);
+   assert.equal(await p.locator('#portfolio-form').count(),0);
+   p.once('dialog',d=>d.accept());await p.getByRole('button',{name:'Withdraw review'}).click();
+   await p.getByText('Edit full business profile & portfolio for review').waitFor();assert(withdrawn);
+   await p.getByRole('button',{name:'Notifications',exact:true}).click();
+   await p.check('[name=emailEnabled]');await p.fill('[name=email]','qa@example.invalid');await p.check('[name=whatsapp]');
+   await p.getByRole('button',{name:'Save preferences'}).click();await p.getByText('Saved.',{exact:true}).waitFor();assert(prefs);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.goto(base+'/vendors.html?smv_app=customer');
    await p.waitForSelector('.vcard');
    assert.equal(await partner.count(),0);
@@ -69,3 +99,4 @@ export async function testVendors(browser,base){
    assert.equal(await p.locator('[data-owner]:visible').count(),0,'Keep the installed app customer-only');
  }finally{await p.close()}
 }
+

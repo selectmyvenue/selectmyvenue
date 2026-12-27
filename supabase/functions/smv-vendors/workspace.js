@@ -12,7 +12,7 @@ const validDay=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&
 const slots=['morning','evening','full'];
 const code=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const old=()=>new Date(Date.now()-90*86400000).toISOString();
-export function workspace({db,check,clean,digest,limit,result,vendors,planFor,live,validId,signed}){
+export function workspace({db,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos}){
  const accounts=()=>db.from('smv_vendor_accounts');
  const inbox=()=>db.from('smv_vendor_inbox');
  const requests=()=>db.from('smv_vendor_requests');
@@ -108,7 +108,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      const {id,business,category,city,plan,term,price,review,payment,expires_at,profile}=v;
      const ready=Boolean(purchase&&(v.next_plan?review==='approved':v.cleared_by));
      const out={handle:a.handle,card:{id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,purchase,
-      upi:ready&&!purchase.reported?await settings():null},leads:[],blocks:[],metrics:{},
+      upi:ready&&!purchase.reported?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
       receipts:result(await db.from('smv_vendor_payments').select('price,reference,confirmed_at').eq('vendor_id',id).order('confirmed_at',{ascending:false}).limit(20))};
      if(!active)return out;
      out.leads=result(await relevant(inbox().select('request_id,stage,note,follow_up,quote_amount,offer,valid_to,created_at,updated_at,'+activeReq).eq('vendor_id',id)).order('created_at',{ascending:false}).limit(500));
@@ -123,6 +123,21 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      }
      return out;
    }
+   if(action==='portfolio-withdraw'){
+     const d=v.portfolio_draft;
+     check(d&&v.portfolio_state==='pending'&&b.revision===v.revision,'Refresh to see the latest review.');
+     await update({portfolio_state:'withdrawn',portfolio_draft:null,portfolio_note:null});
+     if(d.new_paths.length)await removePhotos(d.new_paths).catch(()=>{});
+     return {ok:true};
+   }
+   if(action==='notification-prefs'){
+     const email=clean(b.email,254).toLowerCase();
+     check(!b.emailEnabled||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'Enter a valid email address.');
+     check(typeof b.emailEnabled==='boolean'&&typeof b.whatsapp==='boolean','Choose your notification preferences.');
+     await update({notification_preferences:{email:b.emailEnabled?email:'',emailEnabled:b.emailEnabled,whatsapp:b.whatsapp,consent_at:new Date().toISOString()}});
+     // No dispatch: enrollment/verification and provider connections are still disabled.
+     return {ok:true};
+   }
    check(active,'A live listing is required.');
    if(action==='block'){
      check(validDay(b.day)&&b.day>=today()&&slots.includes(b.slot),'Choose a valid date and slot.');
@@ -131,6 +146,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      return {ok:true};
    }
    if(action==='profile-details'){
+     check(v.portfolio_state!=='pending','Withdraw or wait for the pending portfolio review.');
      const area=clean(b.area,90),about=clean(b.about,1800);
      check(area.length>=2&&about.length>=30,'Enter your area and an introduction of at least 30 characters.');
      // Non-identity copy only. Business name, contact, category, city and photos remain staff-reviewed.
@@ -138,6 +154,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      return {ok:true};
    }
    if(action==='prices'){
+     check(v.portfolio_state!=='pending','Withdraw or wait for the pending portfolio review.');
      const items=v.profile.packages;
      check(Array.isArray(b.prices)&&b.prices.length===items.length&&b.prices.every(n=>Number.isInteger(n)&&n>0&&n<=100000000));
      await update({profile:{...v.profile,packages:items.map((p,i)=>({...p,price:b.prices[i]}))}});return {ok:true};
@@ -162,3 +179,4 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
  }
  return {login,account,route,track,adminSettings,settings,owner};
 }
+

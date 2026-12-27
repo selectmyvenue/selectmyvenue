@@ -1,4 +1,4 @@
-import {planFor,plans,money} from './catalog.js?v=vendor2412c';
+import {planFor,plans,money,cities,events,groups} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=vendor2412c';
 const key='smvVendor',session=()=>sessionStorage.getItem(key);
 const rpc=(action,b={})=>api(action,{...b,session:session()});
@@ -47,6 +47,7 @@ function subscription(v){
  (v.review==='pending'&&!v.ready?'<div class="notice">Your application is with SMV. We check your business, contact details and portfolio before publication.'+(v.price?' Wait for approval here before making any payment.':' No payment is required.')+'</div>':'')+
  (v.review==='paused'||v.review==='declined'?'<p>Contact SMV to review the next steps.</p>':'');
  const p=v.purchase;
+ if(v.portfolio_state==='pending'&&!v.active)html+='<div class="notice stack"><p>Portfolio review is pending. Renew your plan for approval or withdraw the request.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
  if(p&&v.ready){
    const upi=v.upi;
    html+='<div class="uppay stack"><small>PLAN PAYMENT</small><h3>'+fmtPlan(p)+'</h3>';
@@ -70,11 +71,81 @@ function dates(){
  return '<section class="box stack"><small>AVAILABILITY</small><h2>Block a busy date</h2><p>New requests for this slot will skip your listing. Block offline bookings here too. A full-day request needs both slots open.</p><form data-form="block" class="stack"><div class="pair"><label>Date<input type="date" name="day" required min="'+today()+'"></label><label>Slot<select name="slot">'+slots+'</select></label></div><button>Block availability</button><span role="alert"></span></form>'+
  current.blocks.map(x=>'<div class="row"><b>'+date(x.day)+' · '+e(x.slot)+'</b><button class="alt" data-open="'+x.day+'" data-slot="'+x.slot+'">Reopen</button></div>').join('')+'</section>';
 }
+const selectOptions=(values,value)=>values.map(x=>'<option'+(x===value?' selected':'')+'>'+e(x)+'</option>').join('');
+function packageFields(k={}){
+ return '<div class="box stack portfolio-package"><div class="row"><b>Service package</b><button type="button" class="link portfolio-remove">Remove</button></div>'+
+ '<label>Name<input required name="package" minlength="2" maxlength="70" value="'+e(k.name)+'"></label><div class="pair"><label>Price ₹<input required type="number" name="price" min="1" max="100000000" value="'+e(k.price)+'"></label>'+
+ '<label>Pricing unit<select name="unit">'+selectOptions(['event','guest','day'],k.unit)+'</select></label></div><label>Inclusions<textarea required name="info" minlength="3" maxlength="400">'+e(k.info)+'</textarea></label></div>';
+}
+function portfolioForm(v,p){
+ if(v.portfolio_state==='pending')return '<div class="notice stack"><h3>Portfolio review pending</h3><p>Your existing public profile remains unchanged while SMV verifies your proposal.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
+ return (v.portfolio_state==='declined'?'<div class="notice">Review returned: '+e(v.portfolio_note||'Review your details and submit again.')+'</div>':v.portfolio_state==='approved'?'<div class="notice">Your latest reviewed changes are published.</div>':'')+
+ '<details><summary>Edit full business profile & portfolio for review</summary><form id="portfolio-form" class="stack"><p>Only approved changes appear publicly. If you choose replacement photos, the first becomes the cover; otherwise the current '+v.photo_count+' photos are retained.</p>'+
+ '<label>Business name<input required name="business" minlength="2" maxlength="100" value="'+e(v.business)+'"></label>'+
+ '<div class="pair"><label>Contact person<input required name="owner" minlength="2" maxlength="70" value="'+e(v.owner)+'"></label><label>Business mobile<input required name="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" value="'+e(v.phone)+'"></label></div>'+
+ '<label>Service<select name="category">'+Object.entries(groups).map(([name,list])=>'<optgroup label="'+e(name)+'">'+selectOptions(list,v.category)+'</optgroup>').join('')+'</select></label>'+
+ '<div class="pair"><label>City<select name="city">'+selectOptions(cities,v.city)+'</select></label><label>Service area<input required name="area" minlength="2" maxlength="90" value="'+e(v.profile.area)+'"></label></div>'+
+ '<label>About your service<textarea required name="about" minlength="30" maxlength="1800">'+e(v.profile.about)+'</textarea></label>'+
+ '<b>Events covered</b><div class="actions">'+events.map(x=>'<label class="chip"><input type="checkbox" name="events" value="'+e(x)+'"'+(v.profile.events.includes(x)?' checked':'')+'> '+e(x)+'</label>').join('')+'</div>'+
+ '<div id="portfolio-packages" class="stack">'+v.profile.packages.map(packageFields).join('')+'</div><button type="button" id="portfolio-add" class="alt">+ Add package</button>'+
+ '<label>Replace portfolio photos (optional, max '+p.photos+')<input id="portfolio-photos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label><div id="portfolio-preview" class="stack"></div>'+
+ (v.price?'<label>Instagram (optional)<input type="url" name="instagram" value="'+e(v.profile.instagram)+'"></label>':'')+
+ (p.photos>=25?'<label>YouTube video (optional)<input type="url" name="video" value="'+e(v.profile.video)+'"></label>':'')+
+ '<label class="agree"><input required type="checkbox" name="consent"> I have permission to publish these details and photos after review.</label><button id="portfolio-submit">Submit for CRM review</button><span role="alert"></span></form></details>';
+}
+async function jpeg(file,limit){
+ if(file.size>24000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPG, PNG or WebP files up to 24 MB each.');
+ const src=await createImageBitmap(file);
+ try{
+  const canvas=document.createElement('canvas');
+  for(let max=1600;max>=640;max-=240){
+   const scale=Math.min(1,max/Math.max(src.width,src.height));canvas.width=Math.max(1,src.width*scale);canvas.height=Math.max(1,src.height*scale);
+   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(src,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
+   if(blob&&blob.size<Math.min(1190000,10200000/limit))return blob;
+  }
+  throw Error('Please use a smaller photo.');
+ }finally{src.close()}
+}
+function bindPortfolio(v){
+ const f=$('portfolio-form');
+ if(!f)return;
+ const p=planFor(v.plan),photos=[],input=$('portfolio-photos'),preview=$('portfolio-preview'),alert=f.querySelector('[role=alert]'),btn=$('portfolio-submit'),add=$('portfolio-add'),packages=$('portfolio-packages');
+ const packageControls=()=>{add.hidden=packages.children.length>=p.packages;packages.querySelectorAll('button').forEach(x=>x.hidden=packages.children.length===1)};
+ packageControls();
+ add.onclick=()=>{if(packages.children.length<p.packages)packages.insertAdjacentHTML('beforeend',packageFields());packageControls()};
+ packages.onclick=ev=>{if(ev.target.classList.contains('portfolio-remove')&&packages.children.length>1){ev.target.closest('.portfolio-package').remove();packageControls()}};
+ const thumbs=()=>{preview.innerHTML=photos.map((x,i)=>'<div class="row"><img style="width:100px;height:75px;object-fit:cover" alt="Replacement photo '+(i+1)+'" src="'+e(x.url)+'"><button type="button" data-cover="'+i+'" class="alt">'+(i?'Set cover':'Cover selected')+'</button><button type="button" data-remove="'+i+'" class="link">Remove</button></div>').join('')};
+ preview.onclick=ev=>{const {cover,remove}=ev.target.dataset;if(cover!==undefined)photos.unshift(...photos.splice(+cover,1));if(remove!==undefined)URL.revokeObjectURL(photos.splice(+remove,1)[0].url);thumbs()};
+ input.onchange=async()=>{
+   const files=Array.from(input.files);input.value='';
+   if(files.length+photos.length>p.photos){alert.textContent='Choose up to '+p.photos+' replacement photos.';return}
+   input.disabled=btn.disabled=true;
+   try{for(const file of files){alert.textContent='Preparing photo '+(photos.length+1)+'…';const blob=await jpeg(file,p.photos);photos.push({blob,url:URL.createObjectURL(blob)});thumbs()}alert.textContent=''}
+   catch(err){alert.textContent=err.message}finally{input.disabled=btn.disabled=false}
+ };
+ f.onsubmit=async ev=>{
+   ev.preventDefault();if(btn.disabled)return;
+   const d=new FormData(f),payload={...Object.fromEntries(d),events:d.getAll('events'),consent:d.has('consent'),session:session(),revision:v.revision,
+     packages:[...packages.children].map(x=>({name:x.querySelector('[name=package]').value,price:+x.querySelector('[name=price]').value,unit:x.querySelector('[name=unit]').value,info:x.querySelector('[name=info]').value}))};
+   if(!payload.events.length){alert.textContent='Select at least one event.';return}
+   const body=new FormData();body.set('data',JSON.stringify(payload));photos.forEach(x=>body.append('photo',x.blob,'portfolio.jpg'));
+   btn.disabled=input.disabled=true;alert.textContent='Submitting for review…';
+   try{await api('portfolio-submit',body);photos.forEach(x=>URL.revokeObjectURL(x.url));await load();if($('hint'))$('hint').textContent='Submitted for verification.'}
+   catch(err){alert.textContent=err.message;btn.disabled=input.disabled=false}
+ };
+}
+function notifications(v){
+ const n=v.notification_preferences||{};
+ return '<section class="box stack"><h2>Enquiry notifications</h2><p>Your dashboard is the active notification channel. Email and WhatsApp delivery are not connected yet; save your preferences for future verification and activation.</p>'+
+ '<form class="stack" data-form="notification-prefs"><label class="agree"><input type="checkbox" name="emailEnabled"'+(n.emailEnabled?' checked':'')+'> I want enquiry emails</label><label>Email address<input type="email" name="email" maxlength="254" value="'+e(n.email)+'"></label>'+
+ '<label class="agree"><input type="checkbox" name="whatsapp"'+(n.whatsapp?' checked':'')+'> I want enquiry WhatsApp alerts at +91 '+e(v.phone)+'</label><p>External delivery remains off until sender and recipient verification. No marketing messages.</p><button>Save preferences</button><span role="alert"></span></form></section>';
+}
 function profile(v){
  const p=planFor(v.plan);
  return '<section class="box stack"><small>YOUR LISTING · '+p.photos+' PHOTOS MAX · '+p.packages+' PACKAGE(S) MAX</small><h2>'+e(v.business)+'</h2><p>'+e(v.profile.about)+'</p>'+actionLink(profileURL(v.id),'View public profile')+
- '<form data-form="profile-details" class="stack"><h3>Edit your public introduction</h3><label>Service area<input name="area" required minlength="2" maxlength="90" value="'+e(v.profile.area||'')+'"></label><label>About your service<textarea name="about" required minlength="30" maxlength="1800">'+e(v.profile.about||'')+'</textarea></label><button>Save introduction</button><span role="alert"></span></form>'+ 
- '<form data-form="prices" class="stack"><h3>Update published prices</h3>'+v.profile.packages.map(x=>'<label>'+e(x.name)+' · ₹ per '+e(x.unit||'package')+'<input type="number" name="price" min="1" max="100000000" value="'+x.price+'" required></label>').join('')+'<button>Save prices</button><span role="alert"></span></form><p>Business name, contact information, portfolio photos and package descriptions remain staff-reviewed. Contact SMV to request changes.</p>'+call+'</section>';
+ (v.portfolio_state==='pending'?'':'<form data-form="profile-details" class="stack"><h3>Edit your public introduction</h3><label>Service area<input name="area" required minlength="2" maxlength="90" value="'+e(v.profile.area||'')+'"></label><label>About your service<textarea name="about" required minlength="30" maxlength="1800">'+e(v.profile.about||'')+'</textarea></label><button>Save introduction</button><span role="alert"></span></form>'+ 
+ '<form data-form="prices" class="stack"><h3>Update published prices</h3>'+v.profile.packages.map(x=>'<label>'+e(x.name)+' · ₹ per '+e(x.unit||'package')+'<input type="number" name="price" min="1" max="100000000" value="'+x.price+'" required></label>').join('')+'<button>Save prices</button><span role="alert"></span></form><p>Business identity and portfolio changes require review.</p>')+portfolioForm(v,p)+'</section>';
 }
 const open=r=>!['booked','lost','declined'].includes(r.stage);
 const due=r=>r.follow_up&&r.follow_up<=today()&&open(r);
@@ -111,7 +182,7 @@ function draw(){
  const nav='<div class="row over"><span>Signed in as <b>'+e(current.handle)+'</b></span><div class="actions"><button class="link" id="refresh">Refresh</button><button class="alt" id="exit">Sign out</button></div></div>';
  if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
  else{
-   const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Plan & payment':subscription}:{'Plan & payment':subscription};
+   const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Notifications':notifications,'Plan & payment':subscription}:{'Plan & payment':subscription,'Notifications':notifications};
    if(!Object.hasOwn(tabs,tab))tab=Object.keys(tabs)[0];
    app.innerHTML='<div class="workspace">'+nav+'<div class="example tabhead"><small>'+e(planFor(v.plan).title)+' &nbsp; / &nbsp; '+e(status(v))+'</small><strong>'+e(v.business)+'</strong><p>'+e(v.category)+' · '+e(v.city)+'</p></div>'+
     '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+tabs[tab](v)+'</div>';
@@ -124,6 +195,8 @@ function draw(){
        else btn.textContent='Alerts unavailable. Check your inbox for updates.';
      };
    }
+   bindPortfolio(v);
+   app.querySelector('[data-withdraw-portfolio]')?.addEventListener('click',ev=>{if(confirm('Withdraw your pending portfolio changes? Your live profile stays unchanged.'))save('portfolio-withdraw',{revision:v.revision},ev.target)});
    if($('filter'))$('filter').onchange=ev=>{stageFilter=ev.target.value;draw()};
    if($('callback'))$('callback').onclick=()=>request('callback',v.business+' · '+fmtPlan(v.purchase||v));
    app.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{tab=x.dataset.tab;draw()});
@@ -150,6 +223,7 @@ function draw(){
      };
      f.onsubmit=ev=>{
        ev.preventDefault();const b=fields(f),action=f.dataset.form;
+       if(action==='notification-prefs'){b.emailEnabled=!!b.emailEnabled;b.whatsapp=!!b.whatsapp}
        if(action==='prices')b.prices=new FormData(f).getAll('price').map(Number);
        if(b.publish){b.stage='quoted';b.amount=Number(b.amount)}
        save(action,b,f.querySelector('button'));
@@ -176,7 +250,7 @@ async function load(first=false,quiet=false){
    if(quiet&&watching&&current?.card?.id===x.card?.id&&x.leads?.some(r=>r.stage==='new'&&!current.leads.some(prior=>prior.request_id===r.request_id))){
      try{const n=new Notification('Select My Venue',{body:'A new enquiry is in your vendor inbox.',tag:'smv-vendor'});n.onclick=()=>window.focus()}catch{}
    }
-   if(quiet&&(app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
+   if(quiet&&(app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar','Notifications'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
      if($('hint')&&JSON.stringify(x)!==JSON.stringify(current))$('hint').textContent='Updates available. Refresh after saving your changes.';
      return;
    }
@@ -192,3 +266,4 @@ async function load(first=false,quiet=false){
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted)load()});
 load(true);
+
