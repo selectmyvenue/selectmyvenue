@@ -6,7 +6,7 @@ import {workspace} from '../supabase/functions/smv-vendors/workspace.js';
 export async function fixture(){
  const source=(await readFile(new URL('../supabase/functions/smv-vendors/index.js',import.meta.url),'utf8')).replace('err?.code||err?.name','err.stack').replace(/^import .*$/gm,'');
  const tables={smv_vendor_accounts:[],smv_vendors:[],smv_vendor_calendar:[],smv_vendor_inbox:[],smv_vendor_settings:[],smv_vendor_requests:[],smv_vendor_payments:[],smv_vendor_events:[],staff_profiles:[{user_id:'admin',role:'admin',is_active:true}]};
- const db={auth:{getUser:async t=>({data:{user:t==='admin'?{id:t}:null}})},rpc:async()=>({data:true}),storage:{from:()=>({upload:async()=>({}),createSignedUrls:async paths=>({data:paths.map(()=>({signedUrl:'/logo.png'}))})})},from(name){
+ const db={auth:{getUser:async t=>({data:{user:t==='admin'?{id:t}:null}})},rpc:async()=>({data:true}),storage:{from:()=>({upload:async()=>({}),remove:async()=>({}),createSignedUrls:async paths=>({data:paths.map(()=>({signedUrl:'/logo.png'}))})})},from(name){
    const table=tables[name];assert(table,name);let rows=table,change;
    const get=(x,k)=>k.split('.').reduce((o,i)=>o[i],x);
    function finish(single){if(change)rows.forEach(change);return {data:single?rows[0]:rows,count:rows.length}}
@@ -50,6 +50,43 @@ assert.match(v.profile.about,/professional wedding/);
 assert.equal((await call('profile-details',{session:'invalid',area:'Noida',about:'A'.repeat(50)})).status,400);
 assert.equal((await owner('desk')).json.card.profile.area,'Greater Kailash');
 assert.equal((await owner('block',{day:'2099-02-14',slot:'full'})).status,200);
+// Owner can stage only their own listing; draft is not publicly visible.
+const portfolio=(patch={},photos=[])=>{
+ const form=new FormData();
+ form.set('data',JSON.stringify({...data,session:token,revision:v.revision,business:'Reviewed business',about:'New service details are only visible after an administrator approves.',...patch}));
+ for(const photo of photos)form.append('photo',photo,'portfolio.jpg');
+ return form;
+};
+const samplePhoto=new Blob([new Uint8Array([255,216,255,...Array(210).fill(0),255,217])],{type:'image/jpeg'});
+assert.equal((await call('portfolio-submit',portfolio({session:'invalid'}))).status,400);
+assert.equal((await call('portfolio-submit',portfolio({consent:false}))).status,400);
+assert.equal((await call('portfolio-submit',portfolio({},[new Blob(['bad'],{type:'image/jpeg'})]))).status,400);
+assert.equal((await call('portfolio-submit',portfolio({},[samplePhoto,samplePhoto,samplePhoto,samplePhoto]))).status,400);
+assert.equal((await call('portfolio-submit',portfolio({},[samplePhoto]))).status,200);
+assert.equal(v.business,'Sample business');assert.equal(v.portfolio_state,'pending');
+assert.equal((await call('list',{})).json.items[0].name,'Sample business');
+assert.equal((await call('list',{})).json.items[0].portfolio_draft,undefined);
+assert.equal((await owner('prices',{prices:[700]})).status,400);
+assert.equal((await call('portfolio-submit',portfolio())).status,400);
+assert.equal((await call('portfolio-decision',{id,revision:v.revision,decision:'approve',checked:true})).status,400);
+assert.equal((await call('portfolio-decision',{id,revision:v.revision-1,decision:'approve',checked:true},true)).status,400);
+assert.equal((await call('portfolio-decision',{id,revision:v.revision,decision:'approve',checked:false},true)).status,400);
+const proposedPath=v.portfolio_draft.photo_paths[0];
+assert.equal((await call('portfolio-decision',{id,revision:v.revision,decision:'approve',checked:true},true)).status,200);
+assert.equal(v.business,'Reviewed business');assert.equal(v.photo_paths[0],proposedPath);assert.equal(v.portfolio_draft,null);
+assert.equal((await call('list',{})).json.items[0].name,'Reviewed business');
+assert.equal((await call('portfolio-submit',portfolio({business:'Rejected proposal'}))).status,200);
+assert.equal((await call('portfolio-decision',{id,revision:v.revision,decision:'decline',note:'Photo rights not verified'},true)).status,200);
+assert.equal(v.business,'Reviewed business');assert.equal(v.portfolio_state,'declined');
+assert.equal((await call('portfolio-submit',portfolio())).status,200);
+assert.equal((await owner('portfolio-withdraw',{revision:v.revision})).status,200);
+assert.equal(v.portfolio_state,'withdrawn');assert.equal(v.portfolio_draft,null);
+assert.equal((await owner('notification-prefs',{emailEnabled:true,email:'invalid',whatsapp:true})).status,400);
+assert.equal((await owner('notification-prefs',{emailEnabled:true,email:'qa@example.invalid',whatsapp:true})).status,200);
+assert.equal((await owner('desk')).json.card.notification_preferences.email,'qa@example.invalid');
+assert.equal((await call('list',{})).json.items[0].notification_preferences,undefined);
+assert.equal((await owner('notification-prefs',{emailEnabled:false,email:'qa@example.invalid',whatsapp:false})).status,200);
+assert.equal(v.notification_preferences.email,'');
 const lead={name:'Customer',phone:'6000000000',kind:'match',consent:true,share:true,category:v.category,city:v.city,brief:'Test event',guests:200,budget:100000,ticket:'e'.repeat(64)};
 assert.equal((await call('request',lead)).json.tracked,true);
 const r=tables.smv_vendor_requests[0];
@@ -74,4 +111,5 @@ await call('withdraw',lead);assert.equal((await owner('desk')).json.leads.length
 v.expires_at='2001-01-01';assert.equal((await owner('desk')).json.card.pro,false);
 assert.equal((await owner('logout')).status,200);assert.equal((await owner('desk')).status,400);
 assert.equal(catalog.matchLocal('Delhi mein 200 logon ke liye wedding decorator').guests,200);
-console.log('PASS registration, recovery, isolation, pricing, quote limits, private replies, withdrawal, expiry and logout');
+console.log('PASS registration, recovery, isolation, portfolio moderation, private notification preferences, pricing, quote limits, private replies, withdrawal, expiry and logout');
+
