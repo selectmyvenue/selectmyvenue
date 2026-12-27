@@ -94,6 +94,7 @@ function register(){
    next.disabled=$('back').disabled=true;err.textContent='Uploading your application…';
    try{
      const {id}=await api('apply',payload);
+     if(id)window.smvAnalytics?.track('vendor_registered');
      photos.forEach(p=>URL.revokeObjectURL(p.url));
      location.replace('/vendor-account.html');
    }catch(err2){err.textContent=err2.message;next.disabled=$('back').disabled=false}
