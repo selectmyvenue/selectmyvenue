@@ -1,7 +1,12 @@
-import {plans,money} from './catalog.js?v=vendor2412c';
+import {plans,money,support} from './catalog.js?v=vendor2412c';
 import {app,$,call,request} from './ui.js?v=20261227-ga4';
+// Let applicants choose a conversation. Never forward the lead or URL parameters to WhatsApp.
+const fromAd=new URLSearchParams(location.search).get('utm_campaign')==='vendor_registration';
+const chatText='Namaste SMV, mujhe apni event service register karni hai. Free aur paid plans ki details bata dijiye.';
+const chatURL='https://wa.me/'+support+'?text='+encodeURIComponent(chatText);
+const chat='<a class="btn vendor-chat" id="vendorChat" target="_blank" rel="noopener noreferrer" href="'+chatURL+'"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 11.8A8.8 8.8 0 0 1 8 19.7L3 21l1.3-5a8.8 8.8 0 1 1 16.5-4.2Z"/><path d="M8.7 7.4c-2.5 2.7 4 9.8 7.1 8l.6-1.2-2.3-1.4-1 1a9 9 0 0 1-3-3.1l1-1-1.2-2.4Z"/></svg>WhatsApp SMV</a>';
 app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</a><a class="btn alt" data-owner href="/vendor-account.html">Vendor login →</a></div>'+
- '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Build a reviewed business profile, manage quote requests and show your portfolio with zero booking commission. Start free or add direct phone and WhatsApp from ₹299/month.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a><a class="btn alt" href="#listing-plans">Paid plans from ₹299/mo ↓</a><button class="link" id="talk">Request a call</button></div></section>'+
+ '<section class="vendor-hero compact"><small>FOR EVENT PROFESSIONALS &nbsp; / &nbsp; DELHI NCR</small><h1>List your <em>event business.</em></h1><p>Reach people planning weddings, birthdays and corporate events in Delhi NCR. Build a reviewed business profile, manage quote requests and show your portfolio with zero booking commission. Start free or add direct phone and WhatsApp from ₹299/month.</p><div class="actions"><a href="/vendor-register.html?plan=free" class="btn">Start free →</a>'+chat+'<a class="btn alt" href="#listing-plans">Paid plans from ₹299/mo ↓</a><button class="link" id="talk">Request a call</button></div><p class="vendor-chat-info">Registration help · +91 83683 22256 · Review the message before sending.</p></section>'+
  '<section class="vendor-demand-benefit"><strong>Venue enquiries also open the door to your services</strong><p>When customers submit a venue enquiry on SMV, we offer them the option to discover event vendors — photography, decor, makeup, catering, DJs, planners and more. Your approved listing can be discovered through relevant searches and quote requests, based on service, location, event, availability and plan. Customers decide whether to request a quote; individual leads and bookings are not guaranteed.</p></section>'+
  '<section id="journey" class="journey"><div><small>HOW CUSTOMERS FIND YOU</small><h2>From a search to your inbox</h2></div>'+
  '<div class="path"><article><small>01 &nbsp; DISCOVERY</small><h3>Show your work</h3><p>Customers can discover services after sending a venue enquiry, on venue pages, through the event budget planner or with an English or Hinglish search. Our AI helps turn a description into editable filters.</p></article>'+
@@ -14,6 +19,9 @@ app.innerHTML='<div class="row over"><a href="/vendors.html">← Event vendors</
  '<p>3. Your listing goes live after approval and payment verification, where applicable. Your paid term starts on publication. Request renewal in your dashboard. No automatic debits.</p>'+
  '<p>Check your inbox regularly. It refreshes while open. If there’s no eligible match, the request stays with SMV. Plans cover visibility and features. Enquiries and bookings depend on customer interest. No minimum volume is guaranteed.</p></div>';
 // Put the offer above the longer product explanation for acquisition traffic.
+const help=$('vendorChat');
+if(fromAd)help.parentElement.prepend(help);
+help.addEventListener('click',()=>window.smvAnalytics?.track('vendor_whatsapp_help_click'));
 const journey=$('journey');
 for(const section of [$('listing-plans'),app.querySelector('.plan-readiness'),$('tiers'),app.querySelector('.plan-comparison')]) journey.before(section);
 let term='monthly';

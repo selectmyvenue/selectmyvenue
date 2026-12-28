@@ -88,3 +88,11 @@
 .vd .vendor-demand-benefit{margin:14px 0;padding:16px 18px;border:1px solid #cbded0;border-radius:14px;background:#eef6ef;color:#204a3c;line-height:1.5}
 .vd .vendor-demand-benefit strong{display:block;font-size:16px;font-weight:750;color:#174b3c}.vd .vendor-demand-benefit p{margin:5px 0 0;color:#3d5e50;font-size:13px;line-height:1.55}.vd .vendor-demand-benefit a{display:inline-block;margin-top:8px;font-weight:700;font-size:13px;color:#075b4c;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.vd .vendor-demand-benefit{padding:12px 14px}.vd .vendor-demand-benefit strong{font-size:15px}}
+
+/* Support stays separate from the portfolio and the share-with-a-friend action. */
+.vd .vendor-hero .btn.vendor-chat{background:#d8f7e6;color:#064938;gap:8px;border:1px solid #beeed2}
+.vd .vendor-hero .btn.vendor-chat:hover{background:#fff;color:#073b2a}
+.vd .vendor-hero .actions .link{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.vd .vendor-hero .vendor-chat-info{font-size:13px;line-height:1.5;color:#f0fcf7;margin-top:12px}
+.vd .vendor-hero .actions :focus-visible{outline:3px solid #ffdc96;outline-offset:3px}
+@media(max-width:540px){.vd .vendor-hero .actions .btn.vendor-chat{width:100%}.vd .vendor-hero .actions .btn{padding-inline:12px}.vd .vendor-hero .actions .link{padding:7px}}
