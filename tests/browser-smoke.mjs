@@ -59,11 +59,16 @@ async function testQuickEnquiryMock() {
       window.__smvMockInsertCalls = [];
     });
     await page.addScriptTag({ path: 'quick-enquiry.js' });
+    await page.addScriptTag({ path: 'vendors/enquiry-pitch.js' });
+    assert.equal(await page.locator('.smv-vendor-after-enquiry').count(),0,'no vendor offer before successful enquiry');
     await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
     assert.equal(await page.locator('form[data-source="Website - Mock E2E"] [name="event_date"]').getAttribute('required'), null, 'event date must not be required');
     await page.locator('form[data-source="Website - Mock E2E"] [name="event_date_not_decided"]').check();
     await page.locator('form[data-source="Website - Mock E2E"] button[type="submit"]').click();
     await page.waitForFunction(() => document.querySelector('[data-quick-message]')?.classList.contains('success'));
+    await page.locator('.smv-vendor-after-enquiry').waitFor();
+    assert.match(await page.locator('.smv-vendor-after-enquiry a').first().getAttribute('href'),/utm_source=smv_venue_enquiry/);
+    assert.equal(await page.locator('.smv-vendor-after-enquiry').count(),1);
     const calls = await page.evaluate(() => window.__smvMockInsertCalls);
     assert.equal(calls.length, 1, 'one mocked insert should be issued');
     assert.equal(calls[0].table, 'customer_enquiries');
@@ -146,6 +151,7 @@ async function testHomepageSearchVenueProfileLinks() {
       window.__smvEnquiryResponse = { success: true, crmLeadCreated: true, venues };
     }, responseBody.venues);
     await page.addScriptTag({ path: 'homepage-search-first.js' });
+    await page.addScriptTag({ path: 'vendors/enquiry-pitch.js' });
     const form = page.locator('#smvHomepageSearchForm');
     await form.locator('[data-preset-field="guests"][data-preset-value="250"]').click();
     assert.equal(await form.locator('[name="guests"]').inputValue(), '250');
@@ -169,6 +175,7 @@ async function testHomepageSearchVenueProfileLinks() {
     await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => window.__smvPreviewCalls), 1, 'first search must request read-only venue preview');
     assert.equal(await page.evaluate(() => window.__smvEnquiryCalls || 0), 0, 'browsing venue results must not create a CRM enquiry');
+    assert.equal(await page.locator('.smv-vendor-after-enquiry').count(),0,'preview alone is not a saved enquiry');
     assert.equal(await page.locator('#smvSearchContact').isVisible(), true, 'contact details may appear only after preview results');
     await form.locator('[name="customerName"]').fill('SMV QA Customer');
     await form.locator('[name="mobile"]').fill('9876543210');
@@ -176,6 +183,7 @@ async function testHomepageSearchVenueProfileLinks() {
     await form.locator('button[type="submit"]').click();
     await page.locator('#smvHomepageSearchResults').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => window.__smvEnquiryCalls), 1, 'explicit contact submission should call the existing CRM enquiry endpoint once');
+    await page.locator('#smvHomepageSearchResults .smv-vendor-after-enquiry').waitFor();
     const profileLink = page.locator('#smvHomepageSearchGrid a[href^="venue.html?id="]').first();
     assert.equal(await profileLink.getAttribute('href'), 'venue.html?id=' + venueId, 'homepage result must link to its exact venue profile');
     assert.equal(await page.locator('#smvHomepageSearchGrid a').filter({ hasText: 'Check Availability' }).getAttribute('href'), 'venue.html?id=' + venueId + '&quote=1');
@@ -446,11 +454,38 @@ async function testMobileMenuOptionNavigation() {
   }
 }
 
+async function testVendorOpportunityReceipts(){
+  const page=await browser.newPage({viewport:{width:320,height:820}});
+  try{
+    await page.setContent('<main><form><p id="customerEnquiryMessage" class="error">Unable to submit</p></form><div><p id="venueQuoteStatus"></p><p id="venueQuickStatus"></p></div><div class="smv-popup-form-side"></div></main>');
+    await page.addScriptTag({path:'vendors/enquiry-pitch.js'});
+    assert.equal(await page.locator('.smv-vendor-after-enquiry').count(),0);
+    await page.evaluate(()=>{
+      document.getElementById('customerEnquiryMessage').className='success';document.getElementById('customerEnquiryMessage').textContent='Requirement received!';
+      const q=document.getElementById('venueQuoteStatus');q.className='venue-quote-status success';q.textContent='Site visit request received.';
+      const v=document.getElementById('venueQuickStatus');v.className='venue-quick-status success';v.textContent='Requirement received!';
+      document.querySelector('.smv-popup-form-side').innerHTML='<div class="smv-popup-success-box"><h3>Requirement Received!</h3><button id="smvSuccessClose">Continue browsing</button></div>';
+    });
+    await page.waitForFunction(()=>document.querySelectorAll('.smv-vendor-after-enquiry').length===4);
+    assert(await page.locator('.smv-popup-success-box .smv-vendor-after-enquiry').isVisible());
+    const hrefs=await page.locator('.smv-vendor-after-enquiry a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+    assert(hrefs.every(h=>h.startsWith('/vendors.html?utm_source=smv_venue_enquiry&utm_medium=referral&utm_campaign=vendor_discovery')));
+    assert(hrefs.some(h=>h.endsWith('#request')));
+    await page.evaluate(()=>{document.getElementById('customerEnquiryMessage').textContent='Requirement received!';});
+    assert.equal(await page.locator('.smv-vendor-after-enquiry').count(),4);
+    await page.evaluate(()=>{const q=document.getElementById('venueQuoteStatus');q.className='error';q.textContent='Please try again';});
+    await page.waitForFunction(()=>document.querySelectorAll('.smv-vendor-after-enquiry').length===3);
+    for(const width of [320,375,768,1440]){await page.setViewportSize({width,height:820});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'offer overflow at '+width)}
+    console.log('PASS vendor opportunity: real receipt selectors, no error pitch, no duplicate, fixed non-personal links, responsive.');
+  }finally{await page.close()}
+}
+
 try {
   await testApp(browser,base);
   await testVendors(browser,base);
   await testBudget(browser,base);
   await testQuickEnquiryMock();
+  await testVendorOpportunityReceipts();
   await testShareableDirectorySearch();
   await testVenueDecisions();
   await testHomepageSearchVenueProfileLinks();

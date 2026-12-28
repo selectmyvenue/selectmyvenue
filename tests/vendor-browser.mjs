@@ -50,6 +50,7 @@ export async function testVendors(browser,base){
    await p.goto(base+'/vendor-plans.html?utm_source=whatsapp&utm_medium=referral&utm_campaign=vendor_invite');
    await p.waitForSelector('#tiers article');
    assert.equal(await p.locator('#tiers article').count(),4);
+   assert.match(await p.locator('.vendor-demand-benefit').innerText(),/venue enquiry/);
    assert(await p.locator('#listing-plans').evaluate(el=>Boolean(el.compareDocumentPosition(document.getElementById('journey'))&Node.DOCUMENT_POSITION_FOLLOWING)));
    assert.match(await p.locator('#tiers .basic h2').innerText(),/299/);
    assert.match(await p.locator('#tiers .premium h2').innerText(),/499/);
@@ -70,10 +71,11 @@ export async function testVendors(browser,base){
    await p.waitForSelector('dialog strong');assert.equal(callback.kind,'callback');
    assert.match(callback.brief,/Premium · yearly/);
    await p.click('dialog .close');await p.click('.premium .btn');
-   await p.waitForSelector('#credentials');await p.click('#switch');
+   await p.waitForSelector('#credentials');assert.match(await p.locator('.auth .vendor-hero').innerText(),/after website venue enquiries/);await p.click('#switch');
    await p.fill('#credentials [name=handle]','qa-user');await p.fill('#credentials [name=password]','qa-user-only-login');
    await p.click('#credentials button');await p.waitForSelector('#signup');
    assert.equal(await p.locator('#signup optgroup option').count(),48);
+   assert.match(await p.locator('.vendor-demand-benefit').innerText(),/not automatically a vendor lead/);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    // The active vendor may create a private proposal and withdraw it.
    const card={id:v.id,business:v.name,owner:'QA owner',phone:'6000000000',category:v.category,city:v.city,plan:'free',term:'monthly',price:0,review:'approved',payment:'free',active:true,paid:false,pro:false,top:false,revision:0,photo_count:1,profile:{area:v.area,about:'This is a sufficiently long QA business introduction.',events:v.events,packages:[{name:'Stage',price:30000,unit:'event',info:'Stage decor'}]},notification_preferences:{}};
@@ -96,6 +98,7 @@ export async function testVendors(browser,base){
      return route.fulfill({json:action==='desk'?{handle:'qa-user',card,receipts:[],blocks:[],leads:[],metrics:{}}:action==='list'?{items:[v]}:{ok:true}});
    });
    await p.goto(base+'/vendor-account.html');
+   await p.locator('.vendor-demand-benefit').waitFor();assert.match(await p.locator('.vendor-demand-benefit').innerText(),/venue enquiries are not automatically shared/);
    await p.getByRole('button',{name:'Compare paid plans',exact:true}).click();
    assert.equal(await p.locator('.upgrade-card').count(),3);
    await p.getByRole('button',{name:'Profile',exact:true}).click();

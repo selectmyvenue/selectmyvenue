@@ -24,9 +24,10 @@
     vendor_plan_free: ["vendor_plan_selected","free"],
     vendor_plan_basic: ["vendor_plan_selected","basic"],
     vendor_plan_premium: ["vendor_plan_selected","premium"],
-    vendor_plan_platinum: ["vendor_plan_selected","platinum"]
+    vendor_plan_platinum: ["vendor_plan_selected","platinum"],
+    vendor_after_enquiry: ["vendor_discovery_click","venue_enquiry"]
   };
-  const validSources = new Set(["google","bing","facebook","instagram","youtube","linkedin","pinterest","whatsapp","google_business","google-business","gbp","metricool","threads","reddit","x","twitter","copied_link"]);
+  const validSources = new Set(["google","bing","facebook","instagram","youtube","linkedin","pinterest","whatsapp","google_business","google-business","gbp","metricool","threads","reddit","x","twitter","copied_link","smv_venue_enquiry","smv_crm"]);
   const validMedia = new Set(["organic","social","organic_social","organic-social","referral","cpc","video","email","business_profile","local","organic_video","organic-video"]);
   // Campaign values are only accepted from this fixed vocabulary. No arbitrary user input.
   const acceptedCampaign = /^(?:(?:smv[-_])?(?:vendor|venue|customer|event[-_]budget|organic|seo|brand|launch|video|wedding|birthday|corporate)[-_](?:launch|promotion|registration|signup|discovery|organic|growth|awareness|reel|short|video|campaign|owners|listing|calculator|dec(?:ember)?[-_]?2026)(?:[-_]20\d{6})?|vendor[-_]invite|smv[-_]organic[-_](?:vendor|venue|customer)(?:[-_]20\d{6})?)$/;

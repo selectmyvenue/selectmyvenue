@@ -13,7 +13,7 @@ let current,tab='',timer,stageFilter='',lastLoad=0,watching=false;
 function auth(mode='login',message=''){
  clearInterval(timer);
  const join=mode==='signup',recover=mode==='recover';
- app.innerHTML='<div class="row over">'+plansLink+call+'</div><section class="auth"><div class="vendor-hero"><small>SELECT MY VENUE &nbsp; / &nbsp; VENDORS</small><h1>Your work.<br><em>Your enquiries.</em></h1><p>Keep your dates, enquiries and prices together. Customers book directly with you, with zero booking commission.</p></div>'+
+ app.innerHTML='<div class="row over">'+plansLink+call+'</div><section class="auth"><div class="vendor-hero"><small>SELECT MY VENUE &nbsp; / &nbsp; VENDORS</small><h1>Your work.<br><em>Your enquiries.</em></h1><p>SMV introduces event vendor discovery after website venue enquiries. Manage your dates, enquiries and prices together. Customers choose whether to request a quote and book directly with you, with zero booking commission.</p></div>'+
  '<div class="box stack"><small>'+(selected?selected.title+' · '+money(selected[term])+(selected.monthly?' / '+term:''):'VENDOR ACCOUNT')+'</small><h2>'+(join?'Create your account':recover?'Recover your account':'Vendor login')+'</h2>'+
  (selected?'<p>'+selected.photos+' photos · '+selected.packages+(selected.packages>1?' packages · ':' package · ')+selected.benefits.join(' · ')+'</p>':'')+
  '<form class="stack" id="credentials"><label>Vendor username<input required name="handle" autocomplete="username" autocapitalize="none" minlength="4" maxlength="40" pattern="[A-Za-z][A-Za-z0-9._\\-]{3,39}" placeholder="e.g. saketflowers"></label>'+
@@ -192,11 +192,12 @@ function insights(v){
 function draw(){
  const v=current.card;
  const nav='<div class="row over"><span>Signed in as <b>'+e(current.handle)+'</b></span><div class="actions"><button class="link" id="refresh">Refresh</button><button class="alt" id="exit">Sign out</button></div></div>';
- if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
+ if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review. Approved listings can be discovered by customers exploring vendors after a venue enquiry.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
  else{
    const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Notifications':notifications,'Plan & payment':subscription}:{'Plan & payment':subscription,'Notifications':notifications};
    if(!Object.hasOwn(tabs,tab))tab=Object.keys(tabs)[0];
    app.innerHTML='<div class="workspace">'+nav+'<div class="example tabhead"><small>'+e(planFor(v.plan).title)+' &nbsp; / &nbsp; '+e(status(v))+'</small><strong>'+e(v.business)+'</strong><p>'+e(v.category)+' · '+e(v.city)+'</p></div>'+
+    '<aside class="vendor-demand-benefit"><strong>How SMV brings customers to vendor discovery</strong><p>After a website venue enquiry, customers are offered event vendor discovery. '+(v.active?'Your published profile can appear in relevant searches and matching when eligible. Keep your packages and calendar up to date; quote requests appear in your inbox.':'After your listing is approved and activated, it can appear in relevant searches and matching when eligible.')+' Customers choose to request quotes; venue enquiries are not automatically shared with vendors and bookings are not guaranteed.</p><a href="/vendors.html" target="_blank" rel="noopener">See the customer vendor directory →</a></aside>'+
     '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+tabs[tab](v)+'</div>';
    if(v.active&&'Notification' in window&&Notification.permission!=='denied'&&!watching){
      $('hint').insertAdjacentHTML('beforebegin','<button class="link" id="alerts">Get new enquiry alerts while this tab is open</button>');
