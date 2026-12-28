@@ -1,7 +1,7 @@
 (function(){"use strict";
 if(!document.querySelector('script[data-smv-analytics]')){
   const analytics=document.createElement("script");
-  analytics.src="/smv-analytics.js?v=20261228-vendor-funnel";
+  analytics.src="/smv-analytics.js?v=20261228-vendor-opportunity";
   analytics.dataset.smvAnalytics="1";
   document.head.appendChild(analytics);
 }
@@ -238,6 +238,11 @@ function addTrustGuide(){
 
 function init(){
   installEntry();
+  // Receipt surfaces may render asynchronously; the same helper covers all customer venue enquiry forms.
+  const pitchPath=location.pathname;
+  if(!/^\/(?:vendor(?:s|-[a-z]+)?\.html|list-your-venue\.html|app\/(?:index\.html)?|privacy\.html|terms\.html)$/.test(pitchPath)&&!document.querySelector('script[data-smv-vendor-pitch]')){
+    const pitch=document.createElement('script');pitch.src='/vendors/enquiry-pitch.js?v=20261228';pitch.defer=true;pitch.dataset.smvVendorPitch='1';document.head.append(pitch);
+  }
   if(document.querySelector('main.organic-page,main.search-landing-main,main.venue-directory-main,main#match')){
     const style=document.createElement('link');
     style.rel='stylesheet';style.href='/vendors/related.css?v=20261223';

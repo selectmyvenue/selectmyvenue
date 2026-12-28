@@ -84,3 +84,12 @@ test('vendor referral attribution and fixed plan-intent events without private d
  const no=fixture('https://selectmyvenue.com/vendor-plans.html?utm_source=whatsapp&utm_medium=referral&utm_campaign=vendor_invite','deny');
  no.win.smvAnalytics.track('vendor_plan_basic');assert.equal(no.entries().length,0);
 });
+
+test('venue-to-vendor discovery attribution is consent-based and uses fixed source with no enquiry data',()=>{
+ const f=fixture('https://selectmyvenue.com/vendors.html?utm_source=smv_venue_enquiry&utm_medium=referral&utm_campaign=vendor_discovery&mobile=9876543210','allow');
+ f.win.smvAnalytics.track('vendor_after_enquiry',{mobile:'PRIVATE'});
+ const events=f.entries().filter(x=>x[0]==='event');
+ assert.equal(events[0][2].page_location,'https://selectmyvenue.com/vendors.html?utm_source=smv_venue_enquiry&utm_medium=referral&utm_campaign=vendor_discovery');
+ assert.equal(events[1][1],'vendor_discovery_click');assert.equal(events[1][2].lead_type,'venue_enquiry');assert.ok(!JSON.stringify(events).includes('PRIVATE'));assert.ok(!JSON.stringify(events).includes('9876543210'));
+ const no=fixture('https://selectmyvenue.com/vendors.html?utm_source=smv_crm&utm_medium=referral&utm_campaign=vendor_discovery','deny');no.win.smvAnalytics.track('vendor_after_enquiry');assert.equal(no.entries().length,0);
+});

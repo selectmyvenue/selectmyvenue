@@ -27,7 +27,7 @@ function register(){
  const access=key(),photos=[];
  app.innerHTML='<div class="narrow"><div class="row over"><a href="/vendor-plans.html">← Change plan</a>'+call+'</div>'+
  '<div class="box wizard"><small>'+label+'</small><h1>List your business</h1><div class="steps"><b>1 &nbsp; Business</b><b>2 &nbsp; Portfolio</b><b>3 &nbsp; Review</b></div>'+
- '<form id="signup" novalidate>'+trap+'<section class="stack">'+
+ '<aside class="vendor-demand-benefit"><strong>More ways for customers to discover your work</strong><p>SMV introduces event vendor discovery after website venue enquiries. Once approved, your listing can appear in relevant searches and quote requests. A venue enquiry is not automatically a vendor lead; customers choose whether to contact you or request a quote.</p></aside><form id="signup" novalidate>'+trap+'<section class="stack">'+
  '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
  '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div>'+
  '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
