@@ -1,5 +1,5 @@
 import {askForVendor} from './requirement.js?v=20261229-verify-2';
-import {cities,events,matchLocal,groups} from './catalog.js?v=20261229-verify-2';
+import {cities,events,matchLocal,groups,money} from './catalog.js?v=20261229-verify-2';
 import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=20261229-verify-2';
 const labels=['Photography','Decoration','Makeup & wear','Catering & cakes','Music & DJs','Event planners'];
 app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a class="btn alt" data-owner href="/vendor-plans.html">List your business free →</a></div>'+
@@ -13,7 +13,7 @@ app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event v
  '<div id="costBasis" hidden></div><div id="results" aria-live="polite">Loading verified profiles…</div>'+
  '<div id="request" class="actions"><button id="post">Send your requirement →</button><a class="btn alt" href="/event-budget.html">Plan my budget</a>'+call+'</div>';
 const fields=$('filters').elements,search=$('ask').querySelector('input'),tiles=[...app.querySelectorAll('[data-tile]')];
-let guests=/^[1-9][0-9]{0,4}$/.test(args.get('guests'))?Number(args.get('guests')):0,group=[],items,issue=false,keyword='',seq=0;
+let guests=/^(?:[1-9][0-9]{0,4}|100000)$/.test(args.get('guests'))?Number(args.get('guests')):0,group=[],items,issue=false,keyword='',seq=0;
 for(const key of ['category','event','city','budget'])if(args.get(key))fields[key].value=args.get(key);
 fields.guests.value=guests||'';
 if(!fields.category.value&&/^[0-5]$/.test(args.get('group')))selectGroup(Number(args.get('group')));
@@ -63,7 +63,10 @@ $('ask').onsubmit=async e=>{
  btn.disabled=false;guests=x.guests||0;fields.guests.value=guests||'';selectGroup(-1);keyword='';
  for(const k of ['city','category','event','budget'])fields[k].value=x[k]||'';
  if(!Object.values(filters()).some(Boolean))keyword=query.toLowerCase();
- $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+[...Object.values(filters()),guests?guests+' guests':''].filter(Boolean).join(' · ')+'. Adjust any filter above.';
+ if(!x.category&&!x.event&&!x.budget&&!x.guests&&x.city&&items?.some(v=>query.toLowerCase().includes(v.name.toLowerCase()))){
+   keyword=items.find(v=>query.toLowerCase().includes(v.name.toLowerCase())).name.toLowerCase();
+ }
+ $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+[fields.category.value,fields.city.value,fields.event.value,guests?guests+' guests':'',fields.budget.value?'Budget '+money(fields.budget.value):''].filter(Boolean).join(' · ')+'. Adjust any filter above.';
  render();
  $('filters').scrollIntoView({block:'center',behavior:'smooth'});
 };
