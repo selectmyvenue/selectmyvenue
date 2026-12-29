@@ -59,7 +59,7 @@ function paymentStage(p){
  return 'Awaiting SMV bank verification';
 }
 function currentTerm(v){
- return v.plan==='free'?'Your Free listing stays live until the upgrade is verified.':
+ return v.plan==='free'?'Your current Free listing stays active until the upgrade is verified.':
   'Your current plan stays live until '+(v.expires_at?date(v.expires_at):'expiry')+'.';
 }
 function paymentNotice(v){
@@ -88,7 +88,7 @@ function subscription(v){
      if(upi?.upi&&upi.payee){
        const pay='upi://pay?'+new URLSearchParams({pa:upi.upi,pn:upi.payee,am:p.price+'.00',cu:'INR',tn:'SMV '+p.plan+' '+p.term,tr:'SMV'+crypto.randomUUID().replaceAll('-','')}).toString().replaceAll('+','%20');
        html+='<strong>'+e(upi.payee)+' · '+e(upi.upi)+'</strong><p>Check that your UPI app shows this business name and exactly '+money(p.price)+'. Stop if either differs. You can also copy the UPI ID into your app.</p>'+actionLink(pay,'Pay '+money(p.price)+' by UPI');
-     }else html+='<p>Call SMV on +91 83683 22256 for verified payment instructions. Enter your bank reference only after paying.</p>';
+     }else html+='<p>UPI instructions are not active yet. Call SMV on +91 83683 22256 for verified payment instructions. Enter your bank reference only after paying.</p>';
      html+='<form data-form="utr" class="stack"><label>Already paid? Enter your bank UTR or transaction reference<input name="reference" required pattern="(?![0_\\-]+$)[A-Za-z0-9_\\-]{6,64}" title="Enter 6 to 64 letters, numbers, underscores or hyphens from the bank receipt. Placeholder zeros are invalid." autocomplete="off" maxlength="64"></label><p>Never enter a PIN or OTP here. Your paid term starts after SMV confirms the credit. Renewals extend from the later of expiry or verification.</p><button>Submit for verification</button><span role="alert"></span></form>';
    }
    html+=(v.review==='approved'&&!p.reported?'<button class="link" data-cancel-plan type="button">Cancel unpaid plan request</button>':'')+'</div>';
@@ -228,7 +228,7 @@ function draw(){
    const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Notifications':notifications,'Plan & payment':subscription}:{'Plan & payment':subscription,'Notifications':notifications};
    if(!Object.hasOwn(tabs,tab))tab=Object.keys(tabs)[0];
    app.innerHTML='<div class="workspace">'+nav+'<div class="example tabhead"><small>'+e(planFor(v.plan).title)+' &nbsp; / &nbsp; '+e(status(v))+'</small><strong>'+e(v.business)+'</strong><p>'+e(v.category)+' · '+e(v.city)+'</p></div>'+
-    '<details class="vendor-demand-benefit"><summary>SMV invites venue customers to explore vendor services</summary><p>After a website venue enquiry, customers are offered event vendor discovery. '+(v.active?'Your published profile can appear in relevant searches and matching when eligible. Keep your packages and calendar up to date; quote requests appear in your inbox.':'After your listing is approved and activated, it can appear in relevant searches and matching when eligible.')+' Customers choose to request quotes; venue enquiries are not automatically shared with vendors and bookings are not guaranteed.</p><a href="/vendors.html" target="_blank" rel="noopener">See the customer vendor directory →</a></details>'+
+    '<aside class="vendor-demand-benefit"><strong>SMV invites venue customers to explore vendor services</strong><p>After a website enquiry, customers can discover your '+(v.active?'published profile':'profile once approved')+' and request a quote. Customers choose whom to contact. Their venue enquiries are not automatically shared with vendors. Bookings are not guaranteed.</p><a href="/vendors.html" target="_blank" rel="noopener">See the customer vendor directory →</a></aside>'+
     '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+tabs[tab](v)+'</div>';
    if(v.active&&'Notification' in window&&Notification.permission!=='denied'&&!watching){
      $('hint').insertAdjacentHTML('beforebegin','<button class="link" id="alerts">Get new enquiry alerts while this tab is open</button>');
