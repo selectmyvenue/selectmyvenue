@@ -21,26 +21,48 @@ function publishMetadata(v){
 async function start(){
  const v=(await api('profile',{id:args.get('id')})).items[0];
  if(!v)throw Error();
+ const photos=v.photos.filter(Boolean);
  const track=metric=>api('event',{id:v.id,metric}).catch(()=>{});
  document.title=v.name+' · '+v.category+' in '+v.city+' | Select My Venue';
  publishMetadata(v);
  const links=[['Instagram',v.instagram],['Watch portfolio',v.video]].filter(x=>x[1]).map(([s,url])=>'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+s+' →</a>').join('');
  app.innerHTML='<div class="row over"><a href="'+e(listURL(v.city,v.category))+'">← '+e(v.category)+'</a><button class="link" id="share">Share →</button></div>'+
- '<section class="gallery" data-count="'+Math.min(3,v.photos.length)+'">'+v.photos.slice(0,3).map((s,i)=>'<button data-i="'+i+'"><img src="'+e(s)+'" alt="'+e(v.name)+' portfolio photo '+(i+1)+'">'+(!i?'<span>View photos · '+v.photos.length+'</span>':'')+'</button>').join('')+'</section>'+
- '<section class="columns"><div><small>✓ &nbsp; SMV REVIEWED &nbsp; '+tag(v)+'</small><h1>'+e(v.name)+'</h1><p>'+e(v.category)+' &nbsp; · &nbsp; '+e(v.area)+', '+e(v.city)+'</p>'+
- '<div class="actions">'+v.events.map(s=>'<span class="chip">'+e(s)+'</span>').join('')+'</div><h2>About</h2><p>'+e(v.about)+'</p><div class="actions">'+links+'</div></div>'+
- '<aside class="box stack"><small>PACKAGES FROM</small><h2>'+minPrice(v)+'</h2><button id="quote">Request a quote →</button>'+
+ (photos.length?'<section class="gallery" data-count="'+Math.min(3,photos.length)+'">'+photos.slice(0,3).map((s,i)=>'<button data-i="'+i+'"><img '+(!i?'fetchpriority="high" ':'')+'src="'+e(s)+'" alt="'+e(v.name)+' portfolio photo '+(i+1)+'">'+(!i?'<span>'+(photos.length===1?'View full photo':'View all '+photos.length+' photos')+'</span>':'')+'</button>').join('')+'</section>':'')+
+ '<section class="columns profile-layout"><div class="profile-title"><small>✓ &nbsp; SMV REVIEWED &nbsp; '+tag(v)+'</small><h1>'+e(v.name)+'</h1><p>'+e(v.category)+' &nbsp; · &nbsp; '+e([v.area,v.city].filter(Boolean).join(', '))+'</p>'+
+ '<div class="actions">'+v.events.map(s=>'<span class="chip">'+e(s)+'</span>').join('')+'</div></div>'+
+ '<div class="profile-about">'+(v.about?'<h2>About</h2><p>'+e(v.about)+'</p>':'')+(links?'<div class="actions">'+links+'</div>':'')+'</div>'+
+ '<aside class="box stack profile-quote"><small>PACKAGES FROM</small><h2>'+minPrice(v)+'</h2><button id="quote">Request a quote →</button>'+
  (v.phone?'<a id="tel" href="tel:+91'+e(v.phone)+'" class="btn alt">Call +91 '+e(v.phone)+'</a><a class="btn alt" id="wa" target="_blank" rel="noopener" href="https://wa.me/91'+e(v.phone)+'?text='+encodeURIComponent('Hi, I found '+v.name+' on Select My Venue. Can you share availability and package details?')+'">WhatsApp vendor →</a>':'')+'<span>Confirm availability and final pricing with the vendor.</span></aside></section>'+
- '<h2>Service packages</h2><div class="cards">'+v.packages.map(p=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+(p.unit?' / '+e(p.unit):'')+'</strong><p>'+e(p.info)+'</p></article>').join('')+'</div>';
+ '<section class="profile-packages"><small>PRICING &amp; INCLUSIONS</small><h2>Service packages</h2><div class="cards">'+v.packages.map((p,i)=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+(p.unit?' / '+e(p.unit):'')+'</strong>'+(p.info?'<p>'+e(p.info)+'</p>':'')+'<button type="button" class="alt" data-package="'+i+'">Enquire about this package →</button></article>').join('')+'</div></section>';
+ app.querySelectorAll('[data-package]').forEach(button=>button.onclick=()=>{
+   const pack=v.packages[Number(button.dataset.package)];
+   request('quote',v.name+' · '+pack.name,v.id);
+   const brief=document.querySelector('dialog[open] textarea[name=brief]');
+   if(brief)brief.value='Interested in '+pack.name+'. ';
+ });
  $('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:v.name,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied ✓'}}catch{}};
  $('quote').onclick=()=>request('quote',v.name,v.id);
  if($('tel')){$('tel').onclick=()=>track('call');$('wa').onclick=()=>track('whatsapp')}
  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
-   const d=modal('<img class="large" alt="Portfolio"><div class="row"><button aria-label="Previous">←</button><b></b><button aria-label="Next">→</button></div>');
+   const d=modal('<img class="large" alt="Portfolio">'+(photos.length>1?'<div class="row"><button aria-label="Previous">←</button><b aria-live="polite"></b><button aria-label="Next">→</button></div>':''));
    let i=+b.dataset.i;
-   const show=n=>{i=(n+v.photos.length)%v.photos.length;d.querySelector('img').src=v.photos[i];d.querySelector('b').textContent=(i+1)+' / '+v.photos.length};
+   const show=n=>{
+     i=(n+photos.length)%photos.length;
+     const image=d.querySelector('img');
+     image.src=photos[i];image.alt=v.name+' portfolio photo '+(i+1);
+     if(photos.length>1)d.querySelector('b').textContent=(i+1)+' / '+photos.length;
+   };
+   d.onkeydown=ev=>{if(ev.key==='ArrowRight')show(i+1);if(ev.key==='ArrowLeft')show(i-1)};
    d.querySelectorAll('.row button').forEach((btn,k)=>btn.onclick=()=>show(i+(k?1:-1)));show(i);
  });
+ app.querySelectorAll('.gallery img').forEach(img=>img.addEventListener('error',()=>{
+   const group=img.closest('.gallery');
+   const button=img.closest('button');
+   if(!group||!button)return;
+   button.remove();
+   if(!group.children.length)group.remove();
+   else group.dataset.count=group.children.length;
+ }));
  track('view');
 }
 start().catch(()=>{

@@ -96,3 +96,17 @@
 .vd .vendor-hero .vendor-chat-info{font-size:13px;line-height:1.5;color:#f0fcf7;margin-top:12px}
 .vd .vendor-hero .actions :focus-visible{outline:3px solid #ffdc96;outline-offset:3px}
 @media(max-width:540px){.vd .vendor-hero .actions .btn.vendor-chat{width:100%}.vd .vendor-hero .actions .btn{padding-inline:12px}.vd .vendor-hero .actions .link{padding:7px}}
+
+.vd .workspace details.vendor-demand-benefit{padding:12px 16px;margin:12px 0;font-size:14px}
+.vd .payment-notice{background:#fff6e3;border-color:#ecdab6}
+.vd .payment-notice small{color:#775419}
+.vd .payment-notice strong{display:block;margin-top:3px;font-size:18px}
+.vd .profile-summary h2{margin-top:6px}
+.vd .profile-tips{background:#f0f6ef;border-radius:14px;padding:16px 18px}
+.vd .profile-tips ul{padding-left:18px;font-size:14px;color:#37594d;line-height:1.55;margin-top:6px}
+.vd .workspace [data-form=profile-details],.vd .workspace [data-form=prices]{border-top:1px solid var(--line);padding-top:18px}
+.vd .workspace [data-form=profile-details] textarea{min-height:120px}
+.vd .workspace .subscription .current-plan{flex-wrap:wrap}
+.vd .workspace .subscription .current-plan>div{flex:1 1 280px;min-width:0}
+.vd .workspace .subscription .current-plan .current-plan-badge{max-width:100%}
+@media(max-width:410px){.vd .workspace .subscription .current-plan>div{flex:0 1 auto}}
