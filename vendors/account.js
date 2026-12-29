@@ -1,5 +1,6 @@
+import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {planFor,plans,money,cities,events,groups} from './catalog.js?v=vendor2412c';
-import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20261227-ga4';
+import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20261229-verify-2';
 const key='smvVendor',session=()=>sessionStorage.getItem(key);
 const rpc=(action,b={})=>api(action,{...b,session:session()});
 const selected=planFor(args.get('plan')),term=args.get('term')==='yearly'?'yearly':'monthly';
@@ -15,6 +16,7 @@ function auth(mode='login',message=''){
  const join=mode==='signup',recover=mode==='recover';
  app.innerHTML='<div class="row over">'+plansLink+call+'</div><section class="auth"><div class="vendor-hero"><small>SELECT MY VENUE &nbsp; / &nbsp; VENDORS</small><h1>Your work.<br><em>Your enquiries.</em></h1><p>SMV introduces event vendor discovery after website venue enquiries. Manage your dates, enquiries and prices together. Customers choose whether to request a quote and book directly with you, with zero booking commission.</p></div>'+
  '<div class="box stack"><small>'+(selected?selected.title+' · '+money(selected[term])+(selected.monthly?' / '+term:''):'VENDOR ACCOUNT')+'</small><h2>'+(join?'Create your account':recover?'Recover your account':'Vendor login')+'</h2>'+
+ (recover||!selected&&!join?'':contactNotice(!!selected?.monthly))+
  (selected?'<p>'+selected.photos+' photos · '+selected.packages+(selected.packages>1?' packages · ':' package · ')+selected.benefits.join(' · ')+'</p>':'')+
  '<form class="stack" id="credentials"><label>Vendor username<input required name="handle" autocomplete="username" autocapitalize="none" minlength="4" maxlength="40" pattern="[A-Za-z][A-Za-z0-9._\\-]{3,39}" placeholder="e.g. saketflowers"></label>'+
  (recover?'<label>Private recovery code<input required autocomplete="off" name="recovery" minlength="64" maxlength="64"></label>':'')+
@@ -44,7 +46,7 @@ const renewal=(v,p,t)=>'<button type="button" data-pick="'+p.id+'" data-term="'+
 const planSummary={basic:'Make it easy for customers to contact you directly.',premium:'Share detailed quotes and grow your professional portfolio.',platinum:'Unlock labelled priority visibility and booking insights.'};
 function upgradeCards(v){
  const available=plans.filter(p=>p.monthly);
- return '<div class="upgrade-intro"><h3>'+(v.price?'Compare paid plans':'Grow with a paid plan')+'</h3><p>'+(v.price?'Renew your current plan or talk to SMV about switching while your paid term is active.':'Keep your free listing, or add tools, a larger portfolio and more ways for customers to reach you.')+'</p></div>'+
+ return '<div class="upgrade-intro"><h3>'+(v.price?'Compare paid plans':'Grow with a paid plan')+'</h3><p>'+(v.price?'Renew your current plan or talk to SMV about switching while your paid term is active.':'On Free, your phone and WhatsApp are hidden. Every paid plan adds direct customer contact, more portfolio space and follow-ups.')+'</p></div>'+
  '<div class="upgrade-grid">'+available.map(p=>{
  const current=p.id===v.plan,allowed=(current||v.plan==='free'||!v.active)&&(v.photo_count||0)<=p.photos&&v.profile.packages.length<=p.packages;
  return '<article class="upgrade-card '+(p.id==='premium'?'upgrade-featured':'')+'"><div class="upgrade-heading"><h3>'+e(p.title)+'</h3>'+(current?'<span class="upgrade-label">Current plan</span>':p.id==='premium'?'<span class="upgrade-label">Quote tools + analytics</span>':'')+'</div>'+
@@ -170,7 +172,7 @@ function bindPortfolio(v){
 function notifications(v){
  const n=v.notification_preferences||{};
  return '<section class="box stack"><h2>Enquiry notifications</h2><div class="profile-tips"><strong>Dashboard inbox · '+(v.active?'Active':'Available after publication')+'</strong><p>New enquiries appear in your inbox. Enable browser alerts while the dashboard tab is open.</p></div><h3>Email and WhatsApp preferences</h3><p>Delivery is off. You can save your preferences for future verification.</p>'+
- '<form class="stack" data-form="notification-prefs"><label class="agree"><input type="checkbox" name="emailEnabled"'+(n.emailEnabled?' checked':'')+'> I want enquiry emails</label><label>Email address<input type="email" name="email" maxlength="254" value="'+e(n.email)+'"></label>'+
+ '<p>These alert preferences are separate from the customer-facing WhatsApp button on paid profiles.</p><form class="stack" data-form="notification-prefs"><label class="agree"><input type="checkbox" name="emailEnabled"'+(n.emailEnabled?' checked':'')+'> I want enquiry emails</label><label>Email address<input type="email" name="email" maxlength="254" value="'+e(n.email)+'"></label>'+
  '<label class="agree"><input type="checkbox" name="whatsapp"'+(n.whatsapp?' checked':'')+'> I want enquiry WhatsApp alerts at +91 '+e(v.phone)+'</label><p>External delivery remains off until sender and recipient verification. No marketing messages.</p><button>Save preferences</button><span role="alert"></span></form></section>';
 }
 function listingTips(v,p){
@@ -194,7 +196,7 @@ const open=r=>!['booked','lost','declined'].includes(r.stage);
 const due=r=>r.follow_up&&r.follow_up<=today()&&open(r);
 function lead(x,v){
  const r=x.smv_vendor_requests;
- const summary=[r.occasion,r.locality||v.city,date(r.event_day),r.event_day&&r.slot,r.guests&&r.guests+' guests',r.budget&&money(r.budget)].filter(Boolean).join(' · ');
+ const summary=[r.occasion,[r.locality,r.city].filter(Boolean).join(', ')||'Confirm event area',date(r.event_day),r.event_day&&r.slot,r.guests&&r.guests+' guests',r.budget&&money(r.budget)].filter(Boolean).join(' · ');
  const stages=['contacted','quoted',...(v.paid?['follow-up']:[]),'booked','lost','declined'];
  const price=p=>p.unit==='guest'?(r.guests?p.price*r.guests:null):p.price;
  const fits=v.profile.packages.filter(p=>price(p)&&(!r.budget||price(p)<=r.budget)).sort((a,b)=>price(a)-price(b));
@@ -211,7 +213,7 @@ function lead(x,v){
 }
 function inbox(v){
  const all=current.leads,list=all.filter(x=>!stageFilter||(stageFilter==='due'?due(x):x.stage===stageFilter));
- return (v.purchase?paymentNotice(v):!v.paid?'<div class="free-plan-callout"><div><strong>Your Free listing is live</strong><p>Add direct customer contact, more photos and follow-ups from '+money(planFor('basic').monthly)+' / month.</p></div><button type="button" data-plan-jump class="alt">Compare paid plans</button></div>':'')+tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
+ return (v.purchase?paymentNotice(v):!v.paid?'<div class="free-plan-callout"><div><strong>Your Free listing is live</strong><p>Customers can request quotes. Your phone and WhatsApp are hidden. Unlock direct contact from '+money(planFor('basic').monthly)+' / month.</p></div><button type="button" data-plan-jump class="alt">Compare paid plans</button></div>':'')+tally([['Enquiries',all.length],['New',all.filter(x=>x.stage==='new').length],['Booked',all.filter(x=>x.stage==='booked').length]])+
  '<div class="row"><h3>Enquiries</h3><select id="filter" aria-label="Filter enquiries" style="width:auto">'+['','new','contacted','quoted',...(v.paid?['follow-up','due']:[]),'booked','lost','declined'].map(s=>'<option value="'+s+'" '+(s===stageFilter?'selected':'')+'>'+(s||'All stages')+'</option>').join('')+'</select></div><p>Latest 500 requests in 90 days · refreshes while open. Contact customers only about their request.</p>'+
  (list.length?list.map(x=>lead(x,v)).join(''):'<div class="box"><h3>'+(all.length?'No enquiries in this stage':'Ready for enquiries')+'</h3><p>Customers can ask for a quote on your profile. Matching requests also appear here with customer consent. Keep prices and busy slots up to date.</p></div>');
 }
@@ -220,15 +222,23 @@ function insights(v){
  return '<section class="box"><h2>Profile activity</h2>'+tally([['Views',m.view],['Call clicks',m.call],['WhatsApp',m.whatsapp]])+'<p>Lifetime views and clicks, including repeat visits. A click does not confirm a conversation.</p></section>'+
  (v.top?'<section class="box"><h3>Booking performance</h3>'+tally([['Written quotes',p.quoted],['Booked',p.won],['Quoted on wins',money(p.value)]])+'<p>Based on your current inbox and self-reported stages. Quoted amounts are estimates, not payments received.</p></section>':'');
 }
+function addressPanel(v){
+ const a=v.address;
+ return '<section class="box stack"><small>BUSINESS VERIFICATION</small><h2>'+(a?.verified_at?'Address checked by SMV':a?'Address awaiting review':'Add your business address')+'</h2>'+
+ (a?.verified_at?'<p>Checked on '+date(a.verified_at)+'. Changes will need a new address check.</p>':'')+
+ '<form data-form="business-address" class="stack">'+addressFields(a||{city:v.city})+'<button>Save private address</button><span role="alert"></span></form></section>';
+}
 function draw(){
  const v=current.card;
  const nav='<div class="row over"><span>Signed in as <b>'+e(current.handle)+'</b></span><div class="actions"><button class="link" id="refresh">Refresh</button><button class="alt" id="exit">Sign out</button></div></div>';
- if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review. Approved listings can be discovered by customers exploring vendors after a venue enquiry.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
+ if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>On Free, your phone and WhatsApp are hidden. Paid plans add direct contact from ₹299/month.</p><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review. Approved listings can be discovered by customers exploring vendors after a venue enquiry.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
  else{
    const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Notifications':notifications,'Plan & payment':subscription}:{'Plan & payment':subscription,'Notifications':notifications};
+   if(v.review!=='declined')tabs['Business address']=addressPanel;
    if(!Object.hasOwn(tabs,tab))tab=Object.keys(tabs)[0];
    app.innerHTML='<div class="workspace">'+nav+'<div class="example tabhead"><small>'+e(planFor(v.plan).title)+' &nbsp; / &nbsp; '+e(status(v))+'</small><strong>'+e(v.business)+'</strong><p>'+e(v.category)+' · '+e(v.city)+'</p></div>'+
-    '<aside class="vendor-demand-benefit"><strong>SMV invites venue customers to explore vendor services</strong><p>After a website enquiry, customers can discover your '+(v.active?'published profile':'profile once approved')+' and request a quote. Customers choose whom to contact. Their venue enquiries are not automatically shared with vendors. Bookings are not guaranteed.</p><a href="/vendors.html" target="_blank" rel="noopener">See the customer vendor directory →</a></aside>'+
+    '<aside class="vendor-demand-benefit">'+contactNotice(v.plan!=='free',v.active)+'<p>Customers choose who receives a quote request. Their venue enquiries are not automatically shared with vendors. <a href="/vendors.html" target="_blank" rel="noopener">View directory →</a></p></aside>'+
+    (!v.address&&v.review!=='declined'&&tab!=='Business address'?'<div class="address-reminder"><b>SMV needs your private business address for verification.</b><button type="button" data-tab="Business address" class="link">Add address →</button></div>':'')+
     '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+tabs[tab](v)+'</div>';
    if(v.active&&'Notification' in window&&Notification.permission!=='denied'&&!watching){
      $('hint').insertAdjacentHTML('beforebegin','<button class="link" id="alerts">Get new enquiry alerts while this tab is open</button>');
@@ -270,7 +280,7 @@ function draw(){
      };
      f.onsubmit=ev=>{
        ev.preventDefault();const b=fields(f),action=f.dataset.form;
-       if(action==='utr')b.revision=v.revision;
+       if(action==='utr'||action==='business-address')b.revision=v.revision;
        if(action==='notification-prefs'){b.emailEnabled=!!b.emailEnabled;b.whatsapp=!!b.whatsapp}
        if(action==='prices')b.prices=new FormData(f).getAll('price').map(Number);
        if(b.publish){b.stage='quoted';b.amount=Number(b.amount)}
@@ -298,7 +308,7 @@ async function load(first=false,quiet=false){
    if(quiet&&watching&&current?.card?.id===x.card?.id&&x.leads?.some(r=>r.stage==='new'&&!current.leads.some(prior=>prior.request_id===r.request_id))){
      try{const n=new Notification('Select My Venue',{body:'A new enquiry is in your vendor inbox.',tag:'smv-vendor'});n.onclick=()=>window.focus()}catch{}
    }
-   if(quiet&&(app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar','Notifications'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
+   if(quiet&&(app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar','Notifications','Business address'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
      if($('hint')&&JSON.stringify(x)!==JSON.stringify(current))$('hint').textContent='Updates available. Refresh after saving your changes.';
      return;
    }

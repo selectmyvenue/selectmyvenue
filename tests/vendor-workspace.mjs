@@ -2,6 +2,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as catalog from '../vendors/catalog.js';
+import {choicesFor} from '../supabase/functions/smv-vendors/plan-choice.js';
 import {workspace} from '../supabase/functions/smv-vendors/workspace.js';
 export async function fixture(){
  const source=(await readFile(new URL('../supabase/functions/smv-vendors/index.js',import.meta.url),'utf8')).replace('err?.code||err?.name','err.stack').replace(/^import .*$/gm,'');
@@ -18,13 +19,15 @@ export async function fixture(){
  }};
  let handler;
  const deno={env:{get:k=>k==='OPENAI_API_KEY'?null:'local'},serve:f=>handler=f};
- new Function('Deno','createClient','workspace',...Object.keys(catalog),source)(deno,()=>db,workspace,...Object.values(catalog));
+ new Function('Deno','createClient','workspace','choicesFor',...Object.keys(catalog),source)(deno,()=>db,workspace,choicesFor,...Object.values(catalog));
  async function call(action,b,admin=false){
   const r=await handler(new Request(catalog.apiURL+'?action='+action,{method:'POST',headers:{origin:admin?'https://crm.selectmyvenue.com':'https://selectmyvenue.com',apikey:catalog.publicKey,authorization:admin?'Bearer admin':''},body:b instanceof FormData?b:JSON.stringify(b)}));
   return {status:r.status,json:await r.json()};
  }
  return {call,tables};
 }
+assert.deepEqual(catalog.matchLocal('GGN shaadi ka khana 100 mehmaan 1.5 lac'),{category:'Event catering',event:'Wedding',city:'Gurgaon',guests:100,budget:150000});
+assert.equal(catalog.matchLocal('Dilli DJ 20,000 tak').budget,20000);
 const {call,tables}=await fixture();
 const creds={handle:'test-account',password:crypto.randomUUID(),agreed:true};
 const {session,recovery}=(await call('signup',creds)).json;
@@ -39,10 +42,35 @@ const token=newly.session;
 const f=new FormData();
 const data={session:token,consent:true,owner:'Test owner',phone:'6000000000',business:'Sample business',area:'Saket',about:'Test portfolio for our local integration check only.',access:'a'.repeat(64),plan:'free',term:'monthly',events:['Wedding'],city:'Delhi',category:'Event catering',packages:[{name:'Sample',price:500,unit:'guest',info:'Lunch'}]};
 f.set('data',JSON.stringify(data));f.set('photo',new Blob([new Uint8Array([255,216,255,...Array(210).fill(0),255,217])],{type:'image/jpeg'}),'photo.jpg');
+assert.equal((await call('apply',f)).status,400,'address required');
+const address={street:'Shop 36, Saket Main Road',addressCity:'Delhi',pin:'110017'};
+for(const patch of [{pin:'000000'},{street:'1234567890'},{about:'Photography in the area. Call us at 9000000000 now'},{area:address.street}]){
+ f.set('data',JSON.stringify({...data,...address,...patch}));assert.equal((await call('apply',f)).status,400);
+}
+f.set('data',JSON.stringify({...data,...address}));
 const {id}=(await call('apply',f)).json;assert(id);
 const v=tables.smv_vendors[0],owner=(action,b={})=>call(action,{...b,session:token});
 assert.equal((await owner('block',{day:'2099-02-14',slot:'full'})).status,400);
+assert.equal(v.verification_address.line,address.street);
+assert(!JSON.stringify(v.profile).includes(address.street));
+assert.equal((await owner('desk')).json.card.address.pin,address.pin);
+const verify=()=>({id,revision:v.revision,checked:true,...address});
+assert.equal((await call('verify-address',verify())).status,400);
+assert.equal((await call('verify-address',{...verify(),checked:false},true)).status,400);
+assert.equal((await call('verify-address',verify(),true)).status,200);
+assert.equal((await call('review',{id},true)).json.card.verification_address.verified_by,'admin');
+assert.equal((await owner('desk')).json.card.address.verified_by,undefined);
+assert((await owner('desk')).json.card.address.verified_at);
+assert.equal((await owner('business-address',{...address,revision:v.revision-1})).status,400);
+assert.equal((await owner('business-address',{...address,street:'Shop 5, Alternate Road',verified_at:'yesterday',revision:v.revision})).status,200);
+assert.equal(v.verification_address.verified_at,undefined);
+assert.equal(v.review,'pending');
 v.review='approved';v.activated_at=new Date().toISOString();
+for(const action of ['list','profile','suggest']){
+ const item=(await call(action,{id,city:v.city})).json.items[0];
+ assert.equal(item.phone,'');assert.equal(item.verification_address,undefined);assert(!JSON.stringify(item).includes('Alternate Road'));
+}
+assert.equal((await owner('profile-details',{area:'Delhi',about:'Enquire about our event services at 90000 00000 now'})).status,400);
 assert.equal((await owner('profile-details',{area:'Greater Kailash',about:'Short'})).status,400);
 assert.equal((await owner('profile-details',{area:'Greater Kailash',about:'Our professional wedding and event services cover Delhi NCR.'})).status,200);
 assert.equal(v.profile.area,'Greater Kailash');
@@ -87,7 +115,8 @@ assert.equal((await owner('desk')).json.card.notification_preferences.email,'qa@
 assert.equal((await call('list',{})).json.items[0].notification_preferences,undefined);
 assert.equal((await owner('notification-prefs',{emailEnabled:false,email:'qa@example.invalid',whatsapp:false})).status,200);
 assert.equal(v.notification_preferences.email,'');
-const lead={name:'Customer',phone:'6000000000',kind:'match',consent:true,share:true,category:v.category,city:v.city,brief:'Test event',guests:200,budget:100000,ticket:'e'.repeat(64)};
+const lead={name:'Customer',phone:'6000000000',kind:'match',consent:true,share:true,category:v.category,city:v.city,brief:'Test event',locality:'Saket',locationForm:'1',guests:200,budget:100000,ticket:'e'.repeat(64)};
+assert.equal((await call('request',{...lead,locality:' '})).status,400);
 assert.equal((await call('request',lead)).json.tracked,true);
 const r=tables.smv_vendor_requests[0];
 assert.equal(r.share_with,'matches');assert.notEqual(r.tracking_hash,lead.ticket);

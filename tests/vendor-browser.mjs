@@ -43,10 +43,10 @@ export async function testVendors(browser,base){
    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent())['@graph'][0].serviceType,v.category);
    await p.goto(base+'/vendors.html?category=Bridal+makeup&city=Delhi#request');
    assert.equal(await p.locator('dialog [name=category]').inputValue(),'Bridal makeup');
-   for(const [f,s] of Object.entries({name:'Test',phone:'6000000000',brief:'Bridal makeup in Saket'}))await p.fill('dialog [name='+f+']',s);
+   for(const [f,s] of Object.entries({name:'Test',phone:'6000000000',locality:'Saket',brief:'Bridal makeup in Saket'}))await p.fill('dialog [name='+f+']',s);
    await p.check('dialog input[name=consent]');await p.click('dialog form button');
    await p.waitForSelector('dialog h2:text("Requirement received")');
-   assert.equal(callback.share,false);assert.equal(callback.kind,'match');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
+   assert.equal(callback.share,false);assert.equal(callback.kind,'match');assert.equal(callback.locality,'Saket');assert.equal(callback.city,'Delhi');assert.equal(callback.consent,true);
    await p.goto(base+'/vendor-plans.html?utm_source=whatsapp&utm_medium=referral&utm_campaign=vendor_invite');
    await p.waitForSelector('#tiers article');
    assert.equal(await p.locator('#tiers article').count(),4);
@@ -56,6 +56,8 @@ export async function testVendors(browser,base){
    assert.match(await p.locator('#tiers .premium h2').innerText(),/499/);
    await p.locator('.plan-comparison summary').click();
    assert.equal(await p.locator('#comparePlans tbody tr').count(),7);
+   assert.match(await p.locator('#tiers .free').innerText(),/Phone and WhatsApp hidden/);
+   assert.equal(await p.locator('#comparePlans tbody tr').nth(1).locator('td').first().innerText(),'Hidden');
    for(const width of [320,375,768,1440]){
      await p.setViewportSize({width,height:820});
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'vendor plan comparison horizontal overflow at '+width);
@@ -77,6 +79,8 @@ export async function testVendors(browser,base){
    assert.equal(await p.locator('#signup optgroup option').count(),48);
    assert.match(await p.locator('.vendor-demand-benefit').innerText(),/not automatically a vendor lead/);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   for(const k of ['street','addressCity','pin'])assert(await p.locator('#signup [name='+k+']').evaluate(x=>x.required));
+   assert.match(await p.locator('#signup .private-address').innerText(),/Only you and SMV/);
    // The active vendor may create a private proposal and withdraw it.
    const card={id:v.id,business:v.name,owner:'QA owner',phone:'6000000000',category:v.category,city:v.city,plan:'free',term:'monthly',price:0,review:'approved',payment:'free',active:true,paid:false,pro:false,top:false,revision:0,photo_count:1,profile:{area:v.area,about:'This is a sufficiently long QA business introduction.',events:v.events,packages:[{name:'Stage',price:30000,unit:'event',info:'Stage decor'}]},notification_preferences:{}};
    let submitted=false,withdrawn=false,prefs=false,upgraded=false,cancelled=false;

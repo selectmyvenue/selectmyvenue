@@ -1,6 +1,6 @@
-import {askForVendor} from './requirement.js?v=20261227-ga4';
-import {cities,events,matchLocal,groups} from './catalog.js?v=vendor2412c';
-import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=20261227-ga4';
+import {askForVendor} from './requirement.js?v=20261229-verify-2';
+import {cities,events,matchLocal,groups} from './catalog.js?v=20261229-verify-2';
+import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=20261229-verify-2';
 const labels=['Photography','Decoration','Makeup & wear','Catering & cakes','Music & DJs','Event planners'];
 app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a class="btn alt" data-owner href="/vendor-plans.html">List your business free →</a></div>'+
  '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find <em>event vendors</em> in Delhi NCR.</h1>'+
@@ -9,12 +9,13 @@ app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event v
  '<div class="vs-block vs-tiles v-picks">'+labels.map((s,i)=>'<button class="vs-tile" data-tile="'+i+'" aria-pressed="false"><span class="vs-art pic'+i+'"></span><span class="vs-text"><b>'+s+'</b></span></button>').join('')+'</div>'+
  '<div id="sub" class="actions"></div><div class="row"><h2>Explore services</h2><button id="clear" class="link">Reset all</button></div>'+
  '<form id="filters"><select name="category" aria-label="Service">'+services('All services')+'</select><select name="city" aria-label="City">'+options(cities,'All cities')+'</select><select name="event" aria-label="Event">'+options(events,'All events')+'</select>'+
- '<input name="budget" aria-label="Maximum package price" type="number" min="1" placeholder="Max price ₹"></form><p id="message" role="status"></p>'+
- '<div id="results" aria-live="polite">Loading verified profiles…</div>'+
+ '<input name="guests" aria-label="Guest count" type="number" min="1" max="100000" placeholder="Guests"><input name="budget" aria-label="Total budget in rupees" type="number" min="1" max="100000000" placeholder="Budget ₹"></form><p id="message" role="status"></p>'+
+ '<div id="costBasis" hidden></div><div id="results" aria-live="polite">Loading verified profiles…</div>'+
  '<div id="request" class="actions"><button id="post">Send your requirement →</button><a class="btn alt" href="/event-budget.html">Plan my budget</a>'+call+'</div>';
 const fields=$('filters').elements,search=$('ask').querySelector('input'),tiles=[...app.querySelectorAll('[data-tile]')];
 let guests=/^[1-9][0-9]{0,4}$/.test(args.get('guests'))?Number(args.get('guests')):0,group=[],items,issue=false,keyword='',seq=0;
 for(const key of ['category','event','city','budget'])if(args.get(key))fields[key].value=args.get(key);
+fields.guests.value=guests||'';
 if(!fields.category.value&&/^[0-5]$/.test(args.get('group')))selectGroup(Number(args.get('group')));
 $('need').onclick=$('post').onclick=()=>askForVendor({...filters(),guests},group);
 if(location.hash==='#request')$('post').click();
@@ -31,10 +32,13 @@ function render(){
  if(!items)return;
  const found=items.filter(v=>(!city||city===v.city)&&(!category||v.category===category)&&(!group.length||group.includes(v.category))&&
  (!event||v.events.includes(event))&&(!budget||v.packages.some(p=>p.price*(p.unit==="guest"&&guests?guests:1)<=+budget))&&(!keyword||[v.name,v.category,v.area,v.city,v.about].join(' ').toLowerCase().includes(keyword)));
+ const priced=found.some(v=>v.packages.some(p=>p.unit==='guest'));
+ $('costBasis').hidden=!priced;
+ if(priced)$('costBasis').textContent=guests?'Per-guest estimates use '+guests+' guests. Confirm minimum numbers, taxes and extras with the vendor.':'Enter guests to compare per-guest packages against your total budget.';
  const featured=found.filter(v=>v.sponsored);
  const first=featured[Math.floor(Date.now()/3600000)%featured.length];
  if(first)found.unshift(...found.splice(found.indexOf(first),1));
- $('results').innerHTML=found.length?'<div class="cards">'+found.map(card).join('')+'</div>':
+ $('results').innerHTML=found.length?'<div class="cards">'+found.map(v=>card(v,guests)).join('')+'</div>':
  '<div class="box empty"><h3>'+(issue?'Profiles are temporarily unavailable':category?esc(category)+(city?' in '+esc(city):''):'Looking for a specific vendor?')+'</h3><p>'+(issue?'Refresh the page or call our team.':items.length?'No published profiles match these filters yet. Share your requirements or try a different filter.':'No published profiles yet. Let us know your event date, location and budget so our team can help.')+'</p></div>';
 }
 function selectGroup(index){
@@ -43,7 +47,7 @@ function selectGroup(index){
  $('sub').innerHTML=group.map(s=>'<button class="chip">'+esc(s)+'</button>').join('');
 }
 function manual(){
- seq++;guests=0;keyword='';$('message').textContent='';search.value='';$('ask').querySelector('button').disabled=false;
+ seq++;guests=fields.guests.validity.valid?+fields.guests.value:0;keyword='';$('message').textContent='';search.value='';$('ask').querySelector('button').disabled=false;
 }
 tiles.forEach((b,i)=>b.onclick=()=>{
  manual();selectGroup(b.getAttribute('aria-pressed')==='true'?-1:i);fields.category.value='';render();
@@ -51,12 +55,12 @@ tiles.forEach((b,i)=>b.onclick=()=>{
 $('sub').onclick=e=>{if(e.target.tagName==='BUTTON'){manual();fields.category.value=e.target.textContent;selectGroup(-1);render()}};
 $('filters').oninput=e=>{manual();if(e.target.name==='category')selectGroup(-1);render()};
 $('filters').onsubmit=e=>e.preventDefault();
-$('clear').onclick=()=>{manual();selectGroup(-1);$('filters').reset();render()};
+$('clear').onclick=()=>{manual();selectGroup(-1);$('filters').reset();guests=0;render()};
 $('ask').onsubmit=async e=>{
  e.preventDefault();const query=search.value.trim(),ticket=++seq,btn=$('ask').querySelector('button');btn.disabled=true;
  $('message').textContent='Finding relevant filters…';
  const x=await api('discover',{query}).catch(()=>matchLocal(query));if(ticket!==seq)return;
- btn.disabled=false;guests=x.guests||0;selectGroup(-1);keyword='';
+ btn.disabled=false;guests=x.guests||0;fields.guests.value=guests||'';selectGroup(-1);keyword='';
  for(const k of ['city','category','event','budget'])fields[k].value=x[k]||'';
  if(!Object.values(filters()).some(Boolean))keyword=query.toLowerCase();
  $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+[...Object.values(filters()),guests?guests+' guests':''].filter(Boolean).join(' · ')+'. Adjust any filter above.';

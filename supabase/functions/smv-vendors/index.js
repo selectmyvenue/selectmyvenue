@@ -66,6 +66,8 @@ async function apply(form){
     check(name.length>=2&&Number.isSafeInteger(p.price)&&p.price>0&&p.price<=100000000&&info.length>=3,'Enter the name, price and inclusions of each package.');
     check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit}
   });
+  const verification_address=portal.address(b);
+  portal.publicCopy(plan.id,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],verification_address.line);
   const price=plan[b.term],method=price?'callback':'free';
   const profile={area,about,packages,events:[...new Set(b.events)],instagram:price?url(clean(b.instagram,250),['instagram.com']):'',
     video:plan.photos>=25?url(clean(b.video,250),['youtube.com','youtu.be']):''};
@@ -82,7 +84,7 @@ async function apply(form){
   const access_hash=await digest(b.access);
   const prior=result(await vendors().select('id').eq('access_hash',access_hash).maybeSingle());
   if(prior)return prior;
-  const v={id,account_id:owner.id,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
+  const v={id,account_id:owner.id,verification_address,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
     term:price?b.term:'monthly',price,method,profile,payment:price?'pending':'free',photo_paths:paths,access_hash};
   for(let i=0;i<photos.length;i+=5) {
     const batch=await Promise.allSettled(photos.slice(i,i+5).map(async(f,j)=>bucket.upload(paths[i+j],await f.arrayBuffer(),{contentType:'image/jpeg',upsert:false})));
@@ -120,6 +122,7 @@ async function portfolioSubmit(req,form){
     check(name.length>=2&&info.length>=3&&Number.isSafeInteger(p.price)&&p.price>0&&p.price<=100000000&&['guest','event','day'].includes(p.unit),'Check each package.');
     return {name,info,price:p.price,unit:p.unit};
   });
+  portal.publicCopy(v.plan,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],v.verification_address?.line);
   const photos=form.getAll('photo');
   check(photos.length<=plan.photos&&photos.reduce((sum,f)=>sum+f.size,0)<=10500000,'Choose photos within your plan limit.');
   for(const f of photos){
@@ -177,13 +180,13 @@ async function interpret(query){
   if(!r.ok){console.log('Vendor search provider',r.status,(await r.json()).error?.code);return fallback;}
   const x=JSON.parse((await r.json()).output.flatMap(i=>i.content||[]).find(a=>a.type==='output_text').text);
   return {ai:true,guests:fallback.guests||(Number.isSafeInteger(x.guests)&&x.guests>0&&x.guests<=100000?x.guests:0),city:cities.includes(x.city)?x.city:fallback.city,category:categories.includes(x.category)?x.category:fallback.category,
-   event:events.includes(x.event)?x.event:fallback.event,budget:Number.isSafeInteger(x.budget)&&x.budget>0?x.budget:fallback.budget};
+   event:events.includes(x.event)?x.event:fallback.event,budget:Number.isSafeInteger(x.budget)&&x.budget>0&&x.budget<=100000000?x.budget:fallback.budget};
  }catch{return fallback}
 }
 
 async function serve(req,action,b){
  if(['signup','login','recover'].includes(action))return portal.login(req,action,b);
- if(['desk','logout','subscribe','block','prices','profile-details','lead','utr','notification-prefs','portfolio-withdraw','cancel-plan-request'].includes(action))return portal.owner(req,action,b);
+ if(['desk','logout','business-address','subscribe','block','prices','profile-details','lead','utr','notification-prefs','portfolio-withdraw','cancel-plan-request'].includes(action))return portal.owner(req,action,b);
  if(['track','withdraw'].includes(action))return portal.track(req,action,b);
  if(['list','profile','spotlight','suggest'].includes(action)){
    let q=vendors().select('id,business,category,city,profile,plan,phone,photo_paths,review,payment,expires_at')
@@ -199,7 +202,9 @@ async function serve(req,action,b){
    }
    const paths=rows.flatMap(v=>action!=='profile'?v.photo_paths.slice(0,1):v.photo_paths);
    const photos=await signed(paths);
-   return {items:rows.map((v,i)=>({id:v.id,name:v.business,category:v.category,city:v.city,...v.profile,
+   return {items:rows.map((v,i)=>({id:v.id,name:v.business,category:v.category,city:v.city,
+     area:v.profile.area,about:v.profile.about,events:v.profile.events,packages:v.profile.packages,
+     instagram:v.plan!=='free'?v.profile.instagram:'',video:['premium','platinum'].includes(v.plan)?v.profile.video:'',
      photos:action!=='profile'?[photos[i]]:photos,phone:v.plan==='free'?'':v.phone,sponsored:v.plan==='platinum'}))};
  }
  if(action==='portfolio-submit')return portfolioSubmit(req,b);
@@ -225,7 +230,13 @@ async function serve(req,action,b){
      check(categories.includes(b.category)&&cities.includes(b.city)&&(!b.event||events.includes(b.event)),'Choose your service and city.');
      details={category:b.category,city:b.city,occasion:b.event||null};
    }
-   if(b.kind==='quote')check(live(await find(b.id)),'This listing is unavailable.');
+   if(b.kind==='quote'){
+     const target=await find(b.id);
+     check(live(target),'This listing is unavailable.');
+     check((!b.city||cities.includes(b.city))&&(!b.event||events.includes(b.event)),'Choose a valid city and event.');
+     details={category:target.category,city:b.city||null,occasion:b.event||null};
+   }
+   if(b.kind!=='callback'&&(b.locationForm||b.locality))check(clean(b.locality,75).length>=2,'Enter your event area or preferred locality.');
    const routing=await portal.route(b);
    const row=result(await db.from('smv_vendor_requests').insert({...routing,...details,vendor_id:b.kind==='quote'?b.id:null,kind:b.kind,name:clean(b.name,75),phone:b.phone,brief:clean(b.brief,800)}).select('id').single());
    return {ok:true,tracked:Boolean(row&&routing.tracking_hash)};
@@ -265,7 +276,7 @@ async function serve(req,action,b){
  const actor=await admin(req);
  if(action==='upiSettings')return portal.adminSettings(actor,b);
  if(action==='queue'){
-   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref,portfolio_state').order('created_at',{ascending:false}).limit(1000));
+   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref,portfolio_state,address_submitted:verification_address->>submitted_at,address_checked:verification_address->>verified_at').order('created_at',{ascending:false}).limit(1000));
    const queue=result(await db.from('smv_vendor_requests').select('*,smv_vendor_inbox(vendor_id,stage)').order('created_at',{ascending:false}).limit(1000));
    const requests=queue.map(({tracking_hash,smv_vendor_inbox:assigned,...r})=>{
      const active=assigned.filter(x=>!['declined','lost'].includes(x.stage));
@@ -280,6 +291,15 @@ async function serve(req,action,b){
    return {ok:true};
  }
  const v=await find(b.id);
+ if(action==='verify-address'){
+   check(b.checked===true&&b.revision===v.revision&&v.review!=='declined','Verify the address and reopen the application if it changed.');
+   const next=portal.address(b,actor),old=v.verification_address;
+   if(old&&['line','city','pin'].every(k=>old[k]===next[k])){
+     next.submitted_at=old.submitted_at;next.source=old.source;
+   }
+   check(result(await vendors().update({verification_address:next,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle()),'Reopen the latest application before checking the address.');
+   return {ok:true};
+ }
  if(action==='admin-plan')return savePlan({db,check,clean},actor,v,b);
  if(action==='portfolio-decision')return portfolioDecision(v,actor,b);
  if(action==='review'){
