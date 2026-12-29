@@ -1,3 +1,4 @@
+import {validBankReference} from './bank-reference.js';
 // Vendor credentials are independent of CRM authentication. One session per account.
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -101,12 +102,14 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      await update({next_plan:{plan:b.plan,term:b.term,price:plan[b.term],submitted:new Date().toISOString()}});return {ok:true};
    }
    if(action==='cancel-plan-request'){
+     check(b.revision===undefined||b.revision===v.revision,'This request changed. Refresh and try again.');
      check(v.review==='approved'&&v.next_plan&&!v.next_plan.reported&&b.notPaid===true,'Only an unpaid request without a bank reference can be cancelled. Contact SMV if any funds were sent.');
      await update({next_plan:null});return {ok:true};
    }
    if(action==='utr'){
      const reference=clean(b.reference,65).toUpperCase();
-     check(purchase&&(v.next_plan?v.review==='approved':!!v.cleared_by)&&!purchase.reported&&/^[A-Z0-9_-]{6,64}$/.test(reference),'Check payment eligibility and bank reference.');
+     check(b.revision===undefined||b.revision===v.revision,'This plan changed. Refresh and confirm the plan and amount before reporting payment.');
+     check(purchase&&(v.next_plan?v.review==='approved':!!v.cleared_by)&&!purchase.reported&&validBankReference(reference),'Check payment eligibility and enter the transaction reference from your bank. Placeholder zeros are invalid.');
      await update(v.next_plan?{next_plan:{...purchase,reported:reference}}:{payment:'reported',reported_ref:reference});return {ok:true};
    }
    if(action==='desk'){

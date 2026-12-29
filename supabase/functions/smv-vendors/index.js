@@ -1,6 +1,8 @@
+import {validBankReference} from './bank-reference.js';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { categories, cities, events, planFor, publicKey, live, matchLocal } from '../../../vendors/catalog.js';
 
+import {choicesFor,savePlan} from './plan-choice.js';
 import {workspace} from './workspace.js';
 const env = key => Deno.env.get(key);
 const service = env('SUPABASE_SERVICE_ROLE_KEY');
@@ -244,8 +246,9 @@ async function serve(req,action,b){
 
    if(action==='report'){
       check(!v.account_id,'Use your vendor dashboard to report a payment.');
+      check(!v.reported_ref,'A bank reference is already awaiting verification. Contact SMV for changes.');
       const ref=clean(b.reference,70).toUpperCase();
-      check(v.price>0&&v.review==='pending'&&/^[A-Z0-9_-]{6,64}$/.test(ref),'Provide a valid bank transaction reference.');
+      check(v.price>0&&v.review==='pending'&&validBankReference(ref),'Provide a valid bank transaction reference.');
       result(await vendors().update({reported_ref:ref,payment:'reported',revision:v.revision+1}).eq('revision',v.revision).eq('id',v.id).eq('review','pending').select('id').single());
       return {ok:true};
    }
@@ -277,6 +280,7 @@ async function serve(req,action,b){
    return {ok:true};
  }
  const v=await find(b.id);
+ if(action==='admin-plan')return savePlan({db,check,clean},actor,v,b);
  if(action==='portfolio-decision')return portfolioDecision(v,actor,b);
  if(action==='review'){
    const photos=await signed(v.photo_paths);
@@ -284,7 +288,7 @@ async function serve(req,action,b){
    const {access_hash,photo_paths,checkout_url,...card}=v;
    const draft=v.portfolio_draft;
    delete card.portfolio_draft;
-   return {card,photos,receipts,portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
+   return {card,photos,receipts,choices:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
  }
  if(action==='decide'){
    check(b.revision===v.revision,'This record has changed. Reopen the application.');
@@ -296,7 +300,7 @@ async function serve(req,action,b){
    if(['activate','cancel'].includes(b.decision)){
      const cancel=b.decision==='cancel',ref=cancel?'':clean(b.reference,70).toUpperCase();
      check(v.next_plan&&v.review==='approved'&&(cancel?clean(b.note,400).length>=3:
-       b.received===true&&b.checked===true&&Number(b.amount)===v.next_plan.price&&/^[A-Z0-9_-]{6,64}$/.test(ref)),'Verify this payment first.');
+       b.received===true&&b.checked===true&&Number(b.amount)===v.next_plan.price&&validBankReference(ref)),'Verify this payment first.');
      const saved=await db.rpc('smv_vendor_change_plan',{p_id:v.id,p_actor:actor,p_revision:v.revision,p_price:v.next_plan.price,p_ref:ref,p_note:clean(b.note,400)});
      check(!saved.error,saved.error?.code==='23505'?'This reference has already been used.':'Refresh the application and recheck the payment.');
      return {review:saved.data};
@@ -307,7 +311,7 @@ async function serve(req,action,b){
       check(b.checked===true,'Verify ownership, service details and photo rights first.');
       if(v.price>0&&(v.payment!=='verified'||b.decision==='renew')){
           ref=clean(b.reference,70).toUpperCase();
-          check(b.received===true&&Number(b.amount)===v.price&&/^[A-Z0-9_-]{6,64}$/.test(ref),'Confirm the full amount against the bank statement and enter its reference.');
+          check(b.received===true&&Number(b.amount)===v.price&&validBankReference(ref),'Confirm the full amount against the bank statement and enter its reference.');
       }
    }else check(clean(b.note,400).length>=3,'Enter a reason for this decision.');
    const r=await db.rpc('smv_vendor_review',{p_id:v.id,p_revision:v.revision,p_actor:actor,p_action:b.decision,p_ref:ref,p_note:clean(b.note,400)});

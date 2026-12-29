@@ -4,7 +4,7 @@ const plan=planFor(args.get('plan'))||planFor('free');
 const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
 const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-const block='<div class="package stack"><div class="row"><b>Service package</b><button type="button" class="link remove">Remove</button></div><div class="pair"><label>Package name<input required minlength="2" maxlength="70" name="package" placeholder="Classic setup"></label><label>Price (₹)<input name="price" type="number" required min="1" max="100000000"></label></div><label>Price applies to<select name="unit" required><option value="event">Per event</option><option value="guest">Per guest</option><option value="day">Per day</option></select></label><label>Inclusions<textarea maxlength="400" minlength="3" name="info" required rows="2" placeholder="What is included? Specify per event, day or guest."></textarea></label></div>';
+const block='<div class="package stack"><div class="row"><b>Service package</b><button type="button" class="link remove">Remove</button></div><div class="pair"><label>Package name<input required minlength="2" maxlength="70" name="package" placeholder="Classic setup"></label><label>Price (₹)<input name="price" type="number" required min="1" max="100000000"></label></div><label>Price applies to<select name="unit" required><option value="event">Per event</option><option value="guest">Per guest</option><option value="day">Per day</option></select></label><label>Inclusions<textarea maxlength="400" minlength="3" name="info" required rows="2" placeholder="Specify hours, team size, inclusions, travel and any extra charges."></textarea></label></div>';
 const readPackages=()=>[...app.querySelectorAll('.package')].map(p=>{
  const [a,b,c]=p.querySelectorAll('input,textarea');return {name:a.value,price:+b.value,info:c.value,unit:p.querySelector('select').value};
 });
@@ -31,8 +31,8 @@ function register(){
  '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
  '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div>'+
  '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
- '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Locality<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67"></label></div>'+
- '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Describe your experience and what you offer in at least 30 characters."></textarea></label>'+
+ '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Locality<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67, Gurgaon"></label></div>'+
+ '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Tell customers what you do, where you work and what makes your team different."></textarea></label>'+
  '<b>Events you cover</b><div class="actions">'+events.map(x=>'<label class="chip"><input type="checkbox" name="events" value="'+x+'"> '+x+'</label>').join('')+'</div></section>'+
  '<section class="stack" hidden><div id="packs">'+block+'</div><button type="button" id="add" class="alt">+ Add package</button>'+
  '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div>'+
@@ -111,7 +111,7 @@ async function status(access,id){
    (v.live?'<a class="btn" href="'+profileURL(v.id)+'">Open published profile ↗</a>':'')+
    (v.expires?'<p>Plan end date · '+new Date(v.expires).toLocaleDateString('en-IN')+'. Call us to renew.</p>':'')+
    (m.view!=null?'<p>'+m.view+' views · '+m.call+' call clicks · '+m.whatsapp+' WhatsApp clicks</p>':'')+
-   (pending&&v.price?(v.payment==='reported'?'<b>Reference submitted for payment verification</b>':'<form class="stack"><label>Already paid? Enter your bank reference<input name="ref" required minlength="6" maxlength="64" autocomplete="off"></label><button>Submit reference</button><span role="alert"></span></form>'):'')+
+   (pending&&v.price?(v.payment==='reported'?'<b>Reference submitted for payment verification</b>':'<form class="stack"><label>Already paid? Enter your bank reference<input name="ref" required pattern="(?![0_\\-]+$)[A-Za-z0-9_\\-]{6,64}" title="Enter 6 to 64 letters, numbers, underscores or hyphens from the bank receipt. Placeholder zeros are invalid." minlength="6" maxlength="64" autocomplete="off"></label><button>Submit reference</button><span role="alert"></span></form>'):'')+
    '<div class="notice">Bookmark this private page to check your status. Do not share its link.</div><div class="actions"><button id="reload">Refresh status</button>'+call+'</div>';
   $('reload').onclick=()=>status(access);
   const f=$('status').querySelector('form');
