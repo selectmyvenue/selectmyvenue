@@ -19,6 +19,27 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
  const requests=()=>db.from('smv_vendor_requests');
  const calendar=()=>db.from('smv_vendor_calendar');
  const settings=async()=>result(await db.from('smv_vendor_settings').select('upi,payee').eq('id',1).maybeSingle())||{};
+ // Private business premises are never part of the public service profile.
+ function address(b,actor){
+   const line=clean(b.street,241),city=clean(b.addressCity,81),pin=clean(b.pin,7);
+   check(line.length>=10&&line.length<=240&&/\p{L}/u.test(line)&&line.split(/\s+/).length>=2&&
+     city.length>=2&&city.length<=80&&/\p{L}/u.test(city)&&/^[1-9]\d{5}$/.test(pin),
+     'Enter your building or shop, street and locality, city and 6-digit postal PIN. Use the latest registration page.');
+   const now=new Date().toISOString();
+   return {line,city,pin,submitted_at:now,source:actor?'staff':'vendor',...(actor?{verified_at:now,verified_by:actor}:{})};
+ }
+ function ownerAddress(a){
+   if(!a)return null;
+   const {line,city,pin,verified_at}=a;return {line,city,pin,verified_at};
+ }
+ function publicCopy(plan,fields,privateLine){
+   const fold=x=>String(x||'').toLowerCase().replace(/[\s,.-]/g,'');
+   for(const field of fields){
+     if(privateLine)check(!fold(field).includes(fold(privateLine)),'Keep your private street address out of the public listing.');
+     if(plan==='free')check(!/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(field),
+       'Remove phone numbers, email and contact links from your public text. Customers can request quotes on Free. For Call and WhatsApp, choose a paid plan.');
+   }
+ }
  async function account(session){
    check(code(session),'Sign in to your vendor account.');
    const a=result(await accounts().select('id,handle').eq('session_hash',await digest(session)).gt('valid_until',new Date().toISOString()).maybeSingle());
@@ -80,7 +101,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    result(await db.from('smv_vendor_settings').upsert({id:1,upi:upi||null,payee:payee||null,updated_by:actor,updated_at:new Date().toISOString()}));
    return {ok:true};
  }
- const activeReq='smv_vendor_requests!inner(name,phone,brief,kind,occasion,locality,event_day,guests,budget,slot,share_with)';
+ const activeReq='smv_vendor_requests!inner(name,phone,brief,kind,occasion,city,locality,event_day,guests,budget,slot,share_with)';
  const relevant=q=>q.in('smv_vendor_requests.share_with',['selected','matches']).gt('created_at',old());
  async function owner(req,action,b){
    const a=await account(b.session);
@@ -94,6 +115,12 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    const active=live(v),paid=active&&v.price>0,pro=paid&&['premium','platinum'].includes(v.plan),top=pro&&v.plan==='platinum';
    const purchase=v.next_plan||(v.review==='pending'&&v.price?{plan:v.plan,price:v.price,term:v.term,reported:v.reported_ref}:null);
    const update=async patch=>check(result(await vendors().update({...patch,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle()),'Refresh to see the latest details.');
+   if(action==='business-address'){
+     check(v.review!=='declined'&&b.revision===v.revision,'Refresh your account and check your listing status.');
+     const next=address(b);
+     check(!v.verification_address||['line','city','pin'].some(k=>v.verification_address[k]!==next[k]),'This address is already saved.');
+     await update({verification_address:next});return {ok:true};
+   }
    if(action==='subscribe'){
      const plan=planFor(b.plan);
      check(v.review==='approved'&&!v.next_plan&&plan?.monthly&&b.publish===true&&['monthly','yearly'].includes(b.term)&&
@@ -116,7 +143,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      const {id,business,category,city,plan,term,price,review,payment,expires_at,profile}=v;
      const ready=Boolean(purchase&&(v.next_plan?review==='approved':v.cleared_by));
      const out={handle:a.handle,card:{id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,purchase,
-      upi:ready&&!purchase.reported?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
+      address:ownerAddress(v.verification_address),upi:ready&&!purchase.reported?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
       receipts:result(await db.from('smv_vendor_payments').select('price,reference,confirmed_at').eq('vendor_id',id).order('confirmed_at',{ascending:false}).limit(20))};
      if(!active)return out;
      out.leads=result(await relevant(inbox().select('request_id,stage,note,follow_up,quote_amount,offer,valid_to,created_at,updated_at,'+activeReq).eq('vendor_id',id)).order('created_at',{ascending:false}).limit(500));
@@ -157,6 +184,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      check(v.portfolio_state!=='pending','Withdraw or wait for the pending portfolio review.');
      const area=clean(b.area,90),about=clean(b.about,1800);
      check(area.length>=2&&about.length>=30,'Enter your area and an introduction of at least 30 characters.');
+     publicCopy(v.plan,[area,about],v.verification_address?.line);
      // Non-identity copy only. Business name, contact, category, city and photos remain staff-reviewed.
      await update({profile:{...v.profile,area,about}});
      return {ok:true};
@@ -185,7 +213,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    result(await inbox().update(patch).eq('vendor_id',v.id).eq('request_id',b.id).select('request_id').single());
    return {ok:true};
  }
- return {login,account,route,track,adminSettings,settings,owner};
+ return {login,account,address,publicCopy,route,track,adminSettings,settings,owner};
 }
 
 

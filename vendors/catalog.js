@@ -23,13 +23,15 @@ export const publicKey='sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7';
 export const live=v=>v.review==='approved' && (v.payment==='free' ||
  (v.payment==='verified' && Date.parse(v.expires_at)>Date.now()));
 export function matchLocal(q) {
- const words=q.toLowerCase().replace(/gurugram|\bggn\b/g,'gurgaon').replace(/new delhi|dilli/g,'delhi');
+ const words=q.toLowerCase().replace(/gurugram|\bggn\b/g,'gurgaon').replace(/new delhi|dilli/g,'delhi')
+   .replace(/\b(?:lakhs?|lacs?|lakhon)\b/g,'lakh').replace(/\b(?:hazaar|hajar|thousand)\b/g,'hazar')
+   .replace(/\b(?:mehmaan|mehman|logo|logon)\b/g,'guests');
  const city=[...cities].sort((a,b)=>b.length-a.length).find(c=>words.includes(c.toLowerCase()));
  const event=events.find(c=>words.includes(c.toLowerCase()))||(/shaadi|shadi|marriage/.test(words)?'Wedding':/bday/.test(words)?'Birthday':'');
  const hints=[[/photo|camera|shoot/,event==='Birthday'?'Birthday photography':'Wedding photography'],[/make.?up|mua/,'Bridal makeup'],[/balloon|gubbare/,'Balloon decoration'],[/mehndi|mehendi/,'Mehendi artists'],[/cater|khana/,'Event catering'],[/cake/,'Birthday cakes'],[/\bdj\b/,'DJ & sound'],[/decor|sajawat/,event==='Birthday'?'Balloon decoration':'Wedding decoration']];
  const category=categories.find(c=>words.includes(c.toLowerCase()))||hints.find(([re])=>re.test(words))?.[1];
- const n=words.replace(/,/g,'').match(/(?:₹|rs\.?\s*|budget\s*|under\s*|up to\s*|below\s*|tak\s*)(\d+(?:\.\d+)?)\s*(k|lakh|hazar)?\b|\b(\d+(?:\.\d+)?)\s*(k|lakh|hazar)\b/);
+ const n=words.replace(/,/g,'').match(/(?:₹\s*|rs\.?\s*|budget\s*|under\s*|up to\s*|below\s*|tak\s*)(\d+(?:\.\d+)?)\s*(k|lakh|hazar)?\b|\b(\d+(?:\.\d+)?)\s*(k|lakh|hazar)\b|\b(\d{3,8})\s*(?:rupees|rs|inr|rupaye|ka budget|tak)\b/);
  const unit=n?.[2]||n?.[4];
  const guests=Number(words.replace(/,/g,'').match(/\b(\d{1,6})\s*(?:guests?|people|pax|logon|log|persons?|members?)\b/)?.[1]||0);
- return {guests,city:city||'',category:category||'',event:event||'',budget:n?Math.round(Number(n[1]||n[3])*(unit==='lakh'?100000:unit?1000:1)):0};
+ return {guests,city:city||'',category:category||'',event:event||'',budget:n?Math.round(Number(n[1]||n[3]||n[5])*(unit==='lakh'?100000:unit?1000:1)):0};
 }

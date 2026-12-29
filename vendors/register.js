@@ -1,5 +1,6 @@
+import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {cities,events,planFor,money} from './catalog.js?v=vendor2412c';
-import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20261227-ga4';
+import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20261229-verify-2';
 const plan=planFor(args.get('plan'))||planFor('free');
 const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
 const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');
@@ -31,7 +32,8 @@ function register(){
  '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
  '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div>'+
  '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
- '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Locality<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67, Gurgaon"></label></div>'+
+ '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Public service area<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67, Gurgaon"></label></div>'+
+ addressFields()+
  '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Tell customers what you do, where you work and what makes your team different."></textarea></label>'+
  '<b>Events you cover</b><div class="actions">'+events.map(x=>'<label class="chip"><input type="checkbox" name="events" value="'+x+'"> '+x+'</label>').join('')+'</div></section>'+
  '<section class="stack" hidden><div id="packs">'+block+'</div><button type="button" id="add" class="alt">+ Add package</button>'+
@@ -42,6 +44,10 @@ function register(){
  consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
  '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
  const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
+ form.elements.city.onchange=()=>{
+   const input=form.elements.addressCity;
+   if(!input.value||input.value===input.dataset.suggested)input.value=input.dataset.suggested=form.elements.city.value;
+ };
  function go(n){
    step=n;err.textContent='';panels.forEach((p,i)=>p.hidden=i!==step);
    app.querySelectorAll('.steps b').forEach((b,i)=>b.classList.toggle('on',i<=step));
@@ -49,7 +55,7 @@ function register(){
    if(step===2){
      const v=data();
      $('preview').innerHTML='<img class="cover" alt="Cover preview" src="'+photos[0].url+'"><h2>'+e(v.business)+'</h2><strong>'+e(v.category)+' · '+e(v.area)+', '+e(v.city)+'</strong><p>'+e(v.about)+'</p><p>'+e(v.events.join(' · '))+'</p>'+
-     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+' / '+p.unit+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+' photos · Contact '+e(v.phone)+(fee?' (public)':' (private)')+'</p>';
+     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+' / '+p.unit+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+(photos.length===1?' photo':' photos')+' · Contact '+e(v.phone)+(fee?' (public after activation)':' (private)')+'</p><div class="private-address"><b>Private · For SMV verification</b><p>'+e(v.owner)+' · '+e(v.street)+', '+e(v.addressCity)+' – '+e(v.pin)+'</p></div>';
    }
    scrollTo(0,0);
  }
@@ -87,6 +93,12 @@ function register(){
    ev.preventDefault();if(next.disabled)return;
    for(const x of panels[step].querySelectorAll('input,textarea,select'))if(!x.reportValidity())return;
    const b=data();
+   if(!step&&(!/\p{L}/u.test(b.street)||b.street.trim().split(/\s+/).length<2||!/\p{L}/u.test(b.addressCity)||b.street.trim().length<10)){
+     err.textContent='Check your full business address and city.';form.elements.street.focus();return;
+   }
+   if(!step&&!fee&&[b.business,b.area,b.about].some(t=>/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(t))){
+     err.textContent='Keep contact details out of your public text. Choose a paid plan for direct phone and WhatsApp.';return;
+   }
    if(!step&&!b.events.length){err.textContent='Select an event you cover.';return}
    if(step===1&&!photos.length){err.textContent='Choose at least one photo.';return}
    if(step<2){go(step+1);return}
@@ -107,7 +119,8 @@ async function status(access,id){
   const v=await api('status',{access}),pending=v.review==='pending',m=v.metrics;
   const state=v.live?'Published':pending?'Awaiting review':v.review==='approved'?'Plan expired':v.review;
   $('status').innerHTML='<small>PRIVATE APPLICATION &nbsp; / &nbsp; '+e(state)+'</small><h2>'+e(v.business)+'</h2><span>Application ID &nbsp; '+e(v.id)+'</span><strong>'+e(planFor(v.plan).title)+' · '+money(v.price)+(v.price?' / '+e(v.term):'')+'</strong>'+
-   (pending?'<p>We will call you to verify your listing.'+(v.price?' Confirm payment instructions directly with SMV. Your profile goes live after our team checks payment and approves the listing.':'')+'</p>':'')+
+   contactNotice(v.plan!=='free',v.live)+
+   (pending?'<p>We will call you to verify your listing.'+(v.price?' Use the payment instructions in your dashboard or contact SMV. Your profile goes live after our team checks payment and approves the listing.':'')+'</p>':'')+
    (v.live?'<a class="btn" href="'+profileURL(v.id)+'">Open published profile ↗</a>':'')+
    (v.expires?'<p>Plan end date · '+new Date(v.expires).toLocaleDateString('en-IN')+'. Call us to renew.</p>':'')+
    (m.view!=null?'<p>'+m.view+' views · '+m.call+' call clicks · '+m.whatsapp+' WhatsApp clicks</p>':'')+
@@ -131,7 +144,7 @@ async function start(){
    const x=await api('desk',{session});
    if(x.card)return location.replace('/vendor-account.html?plan='+plan.id+'&term='+term);
    register();
-   $('signup').insertAdjacentHTML('beforebegin','<div class="notice">Signed in as '+e(x.handle)+' · <a href="/vendor-account.html">My account</a><p>'+e(plan.benefits.join(' · '))+' · '+plan.photos+' photos · '+plan.packages+' package(s)</p></div>');
+   $('signup').insertAdjacentHTML('beforebegin','<div class="notice">Signed in as '+e(x.handle)+' · <a href="/vendor-account.html">My account</a>'+contactNotice(!!fee)+'<p>'+e(plan.benefits.join(' · '))+' · '+plan.photos+' photos · '+plan.packages+(plan.packages===1?' package':' packages')+'</p></div>');
  }catch{signIn()}
 }
 start();

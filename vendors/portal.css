@@ -110,3 +110,14 @@
 .vd .workspace .subscription .current-plan>div{flex:1 1 280px;min-width:0}
 .vd .workspace .subscription .current-plan .current-plan-badge{max-width:100%}
 @media(max-width:410px){.vd .workspace .subscription .current-plan>div{flex:0 1 auto}}
+
+.vd .contact-scope,.vd .private-address,.vd .address-reminder{border:1px solid #cce1d8;background:#f1f8f4;color:#133e36;border-radius:14px;padding:16px 18px;overflow-wrap:anywhere}
+.vd .contact-scope p,.vd .private-address p{font-size:14px;line-height:1.55;margin:4px 0 0}
+.vd .contact-scope b,.vd .private-address b{font-size:16px;line-height:1.4}
+.vd .vendor-demand-benefit .contact-scope{border:0;background:transparent;padding:0}
+.vd .address-reminder{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;background:#fff8e9;border-color:#efdfb6;margin:10px 0}
+.vd .address-reminder .link{padding:6px 0}
+.vd .private-address input{background:white}
+.vd .plan-readiness>p{margin:10px 0 0}.vd .plan-readiness .contact-scope{border:0;background:transparent;padding:0}
+.vd .notice .contact-scope{margin-top:10px}
+@media(max-width:520px){.vd .private-address,.vd .contact-scope,.vd .address-reminder{padding:13px}.vd .private-address .pair{grid-template-columns:minmax(0,1fr)}}
