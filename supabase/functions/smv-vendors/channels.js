@@ -3,11 +3,40 @@ const iso=()=>new Date().toISOString();
 const dashboard='https://selectmyvenue.com/vendor-account.html';
 export function channels({env,db,check,result,digest,limit,live,request=fetch}){
  const val=k=>(env(k)||'').trim(),ready=(feature,...keys)=>val(feature)==='on'&&keys.every(k=>val(k));
- const sms=ready('SMV_VENDOR_SMS','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_VERIFY_SERVICE_SID');
+ const msg91=val('SMV_VENDOR_SMS_PROVIDER')==='msg91'&&ready('SMV_VENDOR_SMS','MSG91_WIDGET_ID','MSG91_AUTH_KEY');
+ const sms=msg91||['','twilio'].includes(val('SMV_VENDOR_SMS_PROVIDER'))&&ready('SMV_VENDOR_SMS','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_VERIFY_SERVICE_SID');
  const email=ready('SMV_VENDOR_EMAIL','RESEND_API_KEY','SMV_ALERT_FROM','SMV_EMAIL_OTP_SECRET')&&val('SMV_EMAIL_OTP_SECRET').length>=32;
- const whatsapp=sms&&ready('SMV_VENDOR_WHATSAPP','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','SMV_VENDOR_ALERT_LANGUAGE')&&
-   val('SMV_VENDOR_ALERT_TEMPLATE')==='smv_vendor_new_quote_v1';
+ const official=val('SUPABASE_URL')==='https://uajqwyoqbbswkfiwosyw.supabase.co';
+ const whatsapp=!!(val('WHATSAPP_ACCESS_TOKEN')&&val('WHATSAPP_PHONE_NUMBER_ID')&&
+   (official?val('WHATSAPP_PHONE_NUMBER_ID')==='1363213136867195'&&val('SMV_VENDOR_WHATSAPP')!=='off':
+   val('SMV_VENDOR_WHATSAPP')==='on'&&val('SMV_VENDOR_ALERT_TEMPLATE')==='smv_vendor_new_quote_v1'));
  const features={sms,email,whatsapp};
+ // No alerts while Meta is reviewing the template. Cache approval only briefly.
+ let lastCheck;
+ async function templateReady(){
+   if(!official)return true;
+   if(lastCheck&&lastCheck.until>Date.now())return lastCheck.ready;
+   let ready=false;
+   try{
+     const r=await request('https://graph.facebook.com/v27.0/1601760301596196/message_templates?name=smv_vendor_new_quote_v1&fields=name,status,language,category,components',
+       {redirect:'error',signal:AbortSignal.timeout(3000),headers:{Authorization:'Bearer '+val('WHATSAPP_ACCESS_TOKEN')}});
+     if(r.ok)ready=(await r.json()).data?.some(t=>t.name==='smv_vendor_new_quote_v1'&&t.language==='en_US'&&t.status==='APPROVED'&&
+       t.category==='UTILITY'&&t.components?.length===2&&t.components.some(x=>x.type==='BODY'&&x.text==='You have a new enquiry in your Select My Venue vendor inbox. Sign in to view the request and check availability. You can turn off these alerts in Notifications.')&&
+       t.components.some(x=>x.type==='BUTTONS'&&x.buttons?.length===1&&x.buttons[0].type==='URL'&&x.buttons[0].url===dashboard))===true;
+   }catch{}
+   lastCheck={ready,until:Date.now()+120000};
+   return ready;
+ }
+ async function publicFeatures(){
+   if(!whatsapp)return {...features,whatsappOtp:false};
+   try{
+     const caps=result(await table('message_limits').select('kind,daily_cap'));
+     const enabled=kind=>caps.some(c=>c.kind===kind&&c.daily_cap>0);
+     const active=enabled('enquiry')&&await templateReady();
+     return {...features,whatsapp:active,whatsappPending:enabled('enquiry')&&!active,whatsappOtp:enabled('otp')};
+   }catch{return {...features,whatsapp:false,whatsappOtp:false}}
+ }
+ const reserve=async kind=>whatsapp&&result(await db.rpc('smv_vendor_reserve_message',{p_kind:kind}))===true;
  const table=name=>db.from('smv_vendor_'+name);
  async function send(url,options){
    const r=await request(url,{...options,method:'POST',redirect:'error',signal:AbortSignal.timeout(8500)});
@@ -23,29 +52,51 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
      headers:{Authorization:'Basic '+btoa(val('TWILIO_ACCOUNT_SID')+':'+val('TWILIO_AUTH_TOKEN')),'Content-Type':'application/x-www-form-urlencoded'},
      body:new URLSearchParams(values).toString()});
  }
+ async function widget(path,values){
+   return send('https://api.msg91.com/api/v5/widget/'+path,{
+     headers:{authkey:val('MSG91_AUTH_KEY'),'Content-Type':'application/json'},
+     body:JSON.stringify(values)});
+ }
+ async function meta(target,name,components){
+   return send('https://graph.facebook.com/v27.0/'+encodeURIComponent(val('WHATSAPP_PHONE_NUMBER_ID'))+'/messages',
+     json(val('WHATSAPP_ACCESS_TOKEN'),{messaging_product:'whatsapp',to:'91'+target,type:'template',template:{name,language:{code:'en_US'},...(components?{components}:{})}}));
+ }
+ const whatsappHash=(id,code)=>digest('wa:'+id+':'+code+':'+val('SUPABASE_SERVICE_ROLE_KEY'));
  async function quota(key,max){
    check(result(await db.rpc('smv_vendor_limit',{p_scope:await digest('vendor-contact:'+key),p_max:max})),'Verification limit reached. Try again later.');
  }
  const hashTarget=(channel,value)=>digest(channel+':'+value+':'+val('SUPABASE_SERVICE_ROLE_KEY'));
- async function mobileProof(session,target,accountId){
+ async function mobileProof(session,target,accountId,optional=false){
    const item=result(await table('challenges').select('verified_at').eq('account_id',accountId).eq('session_hash',await digest(session))
-     .eq('channel','mobile').eq('target_hash',await hashTarget('mobile',target)).gt('expires_at',iso()).maybeSingle());
+     .eq('channel','mobile').eq('target_hash',await hashTarget(optional?'whatsapp':'mobile',target)).gt('expires_at',iso()).maybeSingle());
+   if(optional)return item?.verified_at||null;
    check(item?.verified_at,'Verify your current mobile number before submitting.');
    return item.verified_at;
  }
  // A code only attests to this contact in this signed-in session. It never logs anyone in.
  async function verify(req,action,b,account,v){
-   const channel=b.channel,mobile=channel==='mobile',target=String(b.target||'').trim().toLowerCase();
-   check(mobile?sms&&/^[6-9]\d{9}$/.test(target):channel==='email'&&email&&v?.notification_preferences?.emailEnabled===true&&
+   const wa=b.channel==='whatsapp',channel=wa?'mobile':b.channel,mobile=channel==='mobile',target=String(b.target||'').trim().toLowerCase();
+   check(mobile?(wa?whatsapp&&target!=='8368322256':sms)&&/^[6-9]\d{9}$/.test(target):channel==='email'&&email&&v?.notification_preferences?.emailEnabled===true&&
      target===v.notification_preferences.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target),'Check verification availability and save the destination first.');
    await limit(req,'verify-contact',32);
-   const target_hash=await hashTarget(channel,target),session_hash=await digest(b.session),account_id=account.id;
+   const target_hash=await hashTarget(b.channel,target),session_hash=await digest(b.session),account_id=account.id;
    if(action==='send-code'){
      await quota('send:'+account_id,6);await quota('send:'+target_hash,4);
      await quota('burst:'+target_hash+':'+Math.floor(Date.now()/60000),1);await quota('all:'+channel,100);
      const id=crypto.randomUUID(),expires_at=new Date(Date.now()+600000).toISOString();
      let proof;
-     if(mobile){
+     if(wa){
+       check(await reserve('otp'),'WhatsApp codes are unavailable or the daily limit has been reached. Try again tomorrow.');
+       const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+       proof=await whatsappHash(id,code);
+       const parameters=[{type:'text',text:code}];
+       const r=await meta(target,'smv_vendor_contact_code_v1',[{type:'body',parameters},{type:'button',sub_type:'url',index:'0',parameters}]);
+       check(r.ok&&r.data.messages?.[0]?.id,'WhatsApp code could not be sent. Please check this number.');
+     }else if(mobile&&msg91){
+       const r=await widget('sendOtp',{widgetId:val('MSG91_WIDGET_ID'),identifier:'91'+target});
+       check(r.ok&&r.data.type==='success'&&typeof r.data.message==='string'&&r.data.message.length>0,'SMS unavailable. Please contact SMV.');
+       proof='msg91:'+r.data.message;
+     }else if(mobile){
        const r=await twilio('Verifications',{To:'+91'+target,Channel:'sms'});
        check(r.ok&&r.data.status==='pending'&&r.data.sid,'SMS could not be sent. Check the number or contact SMV.');
        proof=r.data.sid;
@@ -65,7 +116,16 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
    check(row?.proof&&!row.verified_at,'Request a new code for this contact.');
    await quota('attempt:'+row.id,5);await quota('attempts:'+account_id,15);
    let approved=false;
-   if(mobile){
+   if(wa)approved=(await whatsappHash(row.id,code))===row.proof;
+   else if(mobile&&msg91){
+     check(row.proof.startsWith('msg91:'),'Request a new SMS code.');
+     const r=await widget('verifyOtp',{widgetId:val('MSG91_WIDGET_ID'),reqId:row.proof.slice(6),otp:code});
+     if(r.ok&&r.data.type==='success'&&r.data.message){
+       const verified=await widget('verifyAccessToken',{'access-token':r.data.message});
+       approved=verified.ok&&verified.data.type==='success'&&String(verified.data.message)==='91'+target;
+     }
+   }else if(mobile){
+     check(!row.proof.startsWith('msg91:'),'Request a new SMS code.');
      const r=await twilio('VerificationCheck',{VerificationSid:row.proof,Code:code});
      approved=r.ok&&r.data.status==='approved'&&r.data.sid===row.proof&&r.data.to==='+91'+target;
    }else approved=(await digest(val('SMV_EMAIL_OTP_SECRET')+':'+row.id+':'+code))===row.proof;
@@ -96,9 +156,9 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
      !job.consent_stamp||n?.consent_at!==job.consent_stamp||
      !(wa?n.whatsapp===true&&v.phone_verified_at:n.emailEnabled===true&&n.email&&v.email_verified_at))return update('cancelled');
    // Send no customer data. Only signed-in vendors can view the current request.
-   const reply=wa?await send('https://graph.facebook.com/v27.0/'+encodeURIComponent(val('WHATSAPP_PHONE_NUMBER_ID'))+'/messages',
-     json(val('WHATSAPP_ACCESS_TOKEN'),{messaging_product:'whatsapp',to:'91'+v.phone,type:'template',template:{
-       name:val('SMV_VENDOR_ALERT_TEMPLATE'),language:{code:val('SMV_VENDOR_ALERT_LANGUAGE')}}})):
+   if(wa&&!await templateReady())return update('held',{last_error:'Template not confirmed'});
+   if(wa&&!(await reserve('enquiry')))return update('held',{last_error:'WhatsApp disabled or daily cap reached'});
+   const reply=wa?await meta(v.phone,'smv_vendor_new_quote_v1'):
       await mail(n.email,'New enquiry in your Select My Venue inbox','You have a new event enquiry. Sign in to review the request and availability: '+dashboard+
        '\nTurn off these alerts under Notifications in your vendor dashboard.','enquiry-'+job.id);
    const provider_message_id=wa?reply.data.messages?.[0]?.id:reply.data.id;
@@ -113,5 +173,5 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
    await Promise.allSettled(jobs.map(deliver));
    return new Response('OK');
  }
- return {features,verify,mobileProof,worker};
+ return {features,publicFeatures,verify,mobileProof,worker};
 }

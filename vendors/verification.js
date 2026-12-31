@@ -1,9 +1,9 @@
 // Contact checks only. Codes are never submitted with listing details.
 export function verifyContact(host,channel,contact,rpc,onVerified,original){
  if(!host)return ()=>true;
- const mobile=channel==='mobile',destination=()=>typeof contact==='string'?contact:contact.value.trim();
- host.innerHTML='<div class="notice stack"><strong>Verify your '+(mobile?'mobile number':'email address')+'</strong>'+
-   '<button class="alt" type="button" data-send>Send '+(mobile?'SMS':'email')+' code</button>'+
+ const wa=channel==='whatsapp',mobile=wa||channel==='mobile',destination=()=>typeof contact==='string'?contact:contact.value.trim();
+ host.innerHTML='<div class="notice stack"><strong>Verify your '+(wa?'mobile number via WhatsApp (optional)':mobile?'mobile number':'email address')+'</strong>'+
+   '<button class="alt" type="button" data-send>Send '+(wa?'WhatsApp':mobile?'SMS':'email')+' code</button>'+
    '<div hidden data-entry><label>Verification code<input inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>'+
    '<button type="button" data-check>Verify code</button></div><span role="status" aria-live="polite"></span></div>';
  const part=s=>host.querySelector(s),send=part('[data-send]'),entry=part('[data-entry]'),input=part('input'),check=part('[data-check]'),note=part('[role=status]');
@@ -13,7 +13,7 @@ export function verifyContact(host,channel,contact,rpc,onVerified,original){
    host.hidden=original!==undefined&&target===original;
    send.hidden=done;send.disabled=check.disabled=busy;
    entry.hidden=done||!sent||sent!==target;
-   if(!busy)note.textContent=done?'Verified.':entry.hidden?'Use only a code requested here. Never enter a bank OTP or PIN.':'Code sent. Enter it within 10 minutes.';
+   if(!busy)note.textContent=done?'Verified.':entry.hidden?(wa?'Request a code only for your own number. Verification is needed for WhatsApp alerts. Never enter a bank OTP or PIN.':'Use only a code requested here. Never enter a bank OTP or PIN.'):'Code sent. Enter it within 10 minutes.';
    return done||host.hidden;
  }
  async function run(confirm){

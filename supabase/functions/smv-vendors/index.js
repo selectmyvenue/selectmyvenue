@@ -54,6 +54,7 @@ async function find(id){
 const messaging=channels({db,env,check,result,limit,live,digest});
 const payments=checkout({db,env,check,result,planFor});
 const features={...messaging.features,razor:payments.enabled};
+const displayFeatures=async()=>({...await messaging.publicFeatures(),razor:payments.enabled});
 const portal=workspace({db,messaging,payments,features,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos:paths=>bucket.remove(paths)});
 async function apply(form){
   const b=JSON.parse(form.get('data')||'{}');
@@ -72,7 +73,7 @@ async function apply(form){
     check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit}
   });
   const verification_address=portal.address(b);
-  const phoneProof=features.sms?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id)}:{};
+  const phoneProof=features.sms||features.whatsapp?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id,!features.sms)}:{};
   portal.publicCopy(plan.id,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],verification_address.line);
   const price=plan[b.term],method=price?'callback':'free';
   const profile={area,about,packages,events:[...new Set(b.events)],instagram:price?url(clean(b.instagram,250),['instagram.com']):'',
@@ -139,7 +140,7 @@ async function portfolioSubmit(req,form){
   const submission=crypto.randomUUID(),paths=photos.map((_,i)=>v.id+'/review/'+submission+'/'+i+'.jpg');
   const existing=v.photo_paths||[];
   check(paths.length||existing.length,'Choose at least one portfolio photo.');
-  const changedProof=features.sms&&b.phone!==v.phone?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,account.id)}:{};
+  const changedProof=(features.sms||features.whatsapp)&&b.phone!==v.phone?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,account.id,!features.sms)}:{};
   const draft={...changedProof,submission,business,owner_name:owner,phone:b.phone,category:b.category,city:b.city,
     profile:{area,about,events:[...new Set(b.events)],packages,instagram:v.price?url(clean(b.instagram,250),['instagram.com']):'',
       video:plan.photos>=25?url(clean(b.video,250),['youtube.com','youtu.be']):''},
@@ -166,7 +167,7 @@ async function portfolioDecision(v,actor,b){
   if(approve){
     Object.assign(patch,{business:d.business,owner_name:d.owner_name,phone:d.phone,category:d.category,city:d.city,profile:d.profile,photo_paths:d.photo_paths});
     // A new number requires its own verification and alert consent.
-    if(d.phone!==v.phone&&features.sms){
+    if(d.phone!==v.phone&&(features.sms||d.phone_verified_at)){
       check(d.phone_verified_at,'Return these changes and ask the vendor to verify their new number.');
       patch.phone_verified_at=d.phone_verified_at;
     }
@@ -294,7 +295,7 @@ async function serve(req,action,b){
      const waiting=active.length&&active.every(x=>x.stage==='new')&&Date.parse(r.created_at)<Date.now()-86400000;
      return {...r,assigned,auto:!!active.length&&!waiting,waiting:!!waiting};
    });
-   return {rows,requests,features,exceptions:await payments.exceptions(),settings:await portal.settings()};
+   return {rows,requests,features:await displayFeatures(),exceptions:await payments.exceptions(),settings:await portal.settings()};
  }
  if(action==='handled'){
    check(validId(b.id));
@@ -320,7 +321,7 @@ async function serve(req,action,b){
    const {access_hash,photo_paths,checkout_url,...card}=v;
    const draft=v.portfolio_draft;
    delete card.portfolio_draft;
-   return {card,photos,receipts:await payments.history(v.id,receipts),features,choices:v.checkout_id?[]:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
+   return {card,photos,receipts:await payments.history(v.id,receipts),features:await displayFeatures(),choices:v.checkout_id?[]:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
  }
  if(action==='decide'){
    check(b.revision===v.revision,'This record has changed. Reopen the application.');

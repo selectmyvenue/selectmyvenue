@@ -1,4 +1,4 @@
-import {verifyContact} from './verification.js?v=20261231-ready';
+import {verifyContact} from './verification.js?v=20261231-notify';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {cities,events,planFor,money} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20261229-verify-2';
@@ -45,7 +45,7 @@ function register(features={}){
  consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
  '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
  const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
- const verified=features.sms?verifyContact($('reg-verify'),'mobile',form.elements.phone,(action,b)=>api(action,{...b,session:sessionStorage.getItem('smvVendor')})):()=>true;
+ const verified=features.sms||features.whatsappOtp?verifyContact($('reg-verify'),features.sms?'mobile':'whatsapp',form.elements.phone,(action,b)=>api(action,{...b,session:sessionStorage.getItem('smvVendor')})):()=>true;
  form.elements.city.onchange=()=>{
    const input=form.elements.addressCity;
    if(!input.value||input.value===input.dataset.suggested)input.value=input.dataset.suggested=form.elements.city.value;
@@ -101,7 +101,7 @@ function register(features={}){
    if(!step&&!fee&&[b.business,b.area,b.about].some(t=>/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(t))){
      err.textContent='Keep contact details out of your public text. Choose a paid plan for direct phone and WhatsApp.';return;
    }
-   if(!verified()){if(step)go(0);err.textContent='Verify your mobile number to continue.';return}
+   if(features.sms&&!verified()){if(step)go(0);err.textContent='Verify your mobile number to continue.';return}
    if(!step&&!b.events.length){err.textContent='Select an event you cover.';return}
    if(step===1&&!photos.length){err.textContent='Choose at least one photo.';return}
    if(step<2){go(step+1);return}
