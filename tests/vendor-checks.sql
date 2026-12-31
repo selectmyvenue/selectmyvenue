@@ -7,6 +7,14 @@ begin
     or has_function_privilege('anon','public.smv_claim_vendor_alerts(uuid)','execute')
     or has_function_privilege('authenticated','public.smv_gateway_result(text,uuid,text,text,integer)','execute') then
    raise exception 'Unexpected public access';end if;
+ if public.smv_vendor_reserve_message('otp') then raise exception 'Starts disabled';end if;
+ update public.smv_vendor_message_limits set daily_cap=20;
+ for i in 1..20 loop
+   if not public.smv_vendor_reserve_message('otp') or not public.smv_vendor_reserve_message('enquiry') then raise exception 'Early cap';end if;
+ end loop;
+ if public.smv_vendor_reserve_message('otp') or public.smv_vendor_reserve_message('enquiry') then raise exception 'Limit exceeded';end if;
+ update public.smv_vendor_message_limits set sent_day=current_date-2 where kind='otp';
+ if not public.smv_vendor_reserve_message('otp') or public.smv_vendor_reserve_message('enquiry') then raise exception 'Daily reset';end if;
  insert into public.smv_vendors(id,account_id,phone,review,payment,plan,term,price,revision,notification_preferences)
  values(v,gen_random_uuid(),'6000000000','approved','free','free','monthly',0,0,
   '{"email":"team@example.invalid","emailEnabled":true,"whatsapp":true,"consent_at":"fixture"}');

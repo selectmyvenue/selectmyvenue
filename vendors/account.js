@@ -1,4 +1,4 @@
-import {verifyContact} from './verification.js?v=20261231-ready';
+import {verifyContact} from './verification.js?v=20261231-notify';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {planFor,plans,money,cities,events,groups} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20261229-verify-2';
@@ -151,7 +151,7 @@ async function jpeg(file,limit){
 function bindPortfolio(v){
  const f=$('portfolio-form');
  if(!f)return;
- const verified=v.features?.sms?verifyContact($('new-phone'),'mobile',f.elements.phone,rpc,null,v.phone):()=>true;
+ const verified=v.features?.sms||v.features?.whatsappOtp?verifyContact($('new-phone'),v.features.sms?'mobile':'whatsapp',f.elements.phone,rpc,null,v.phone):()=>true;
  const p=planFor(v.plan),photos=[],input=$('portfolio-photos'),preview=$('portfolio-preview'),alert=f.querySelector('[role=alert]'),btn=$('portfolio-submit'),add=$('portfolio-add'),packages=$('portfolio-packages');
  const packageControls=()=>{add.hidden=packages.children.length>=p.packages;packages.querySelectorAll('button').forEach(x=>x.hidden=packages.children.length===1)};
  packageControls();
@@ -168,7 +168,7 @@ function bindPortfolio(v){
  };
  f.onsubmit=async ev=>{
    ev.preventDefault();if(btn.disabled)return;
-   if(!verified()){alert.textContent='Verify your new mobile number before submitting.';return}
+   if(v.features?.sms&&!verified()){alert.textContent='Verify your new mobile number before submitting.';return}
    const d=new FormData(f),payload={...Object.fromEntries(d),events:d.getAll('events'),consent:d.has('consent'),session:session(),revision:v.revision,
      packages:[...packages.children].map(x=>({name:x.querySelector('[name=package]').value,price:+x.querySelector('[name=price]').value,unit:x.querySelector('[name=unit]').value,info:x.querySelector('[name=info]').value}))};
    if(!payload.events.length){alert.textContent='Select at least one event.';return}
@@ -181,11 +181,11 @@ function bindPortfolio(v){
 function notifications(v){
  const n=v.notification_preferences||{},c=v.features||{};
  const state=(available,opt,verified)=>!available?'Off':!opt?'Not opted in':!verified?'Verification needed':v.active?'On':'After publication';
- return '<section class="box stack"><h2>Enquiry notifications</h2><div class="profile-tips"><strong>Dashboard inbox · '+(v.active?'Active':'Available after publication')+'</strong><p>New enquiries appear in your inbox. Enable browser alerts while the dashboard tab is open.</p></div><h3>Email and WhatsApp preferences</h3><p>'+(c.email||c.whatsapp?'Email · '+state(c.email,n.emailEnabled,v.emailVerified)+' / WhatsApp · '+state(c.whatsapp,n.whatsapp,v.phoneVerified):'Delivery is off. You can save your preferences for future verification.')+'</p>'+
+ return '<section class="box stack"><h2>Enquiry notifications</h2><div class="profile-tips"><strong>Dashboard inbox · '+(v.active?'Active':'Available after publication')+'</strong><p>New enquiries appear in your inbox. Enable browser alerts while the dashboard tab is open.</p></div><h3>Email and WhatsApp preferences</h3><p>'+(c.email||c.whatsapp||c.whatsappPending?'Email · '+state(c.email,n.emailEnabled,v.emailVerified)+' / WhatsApp · '+(c.whatsappPending?'Waiting for template confirmation':state(c.whatsapp,n.whatsapp,v.phoneVerified)):'Delivery is off. You can save your preferences for future verification.')+'</p>'+
  '<p>These alert preferences are separate from the customer-facing WhatsApp button on paid profiles.</p><form class="stack" data-form="notification-prefs"><label class="agree"><input type="checkbox" name="emailEnabled"'+(n.emailEnabled?' checked':'')+'> I want enquiry emails</label><label>Email address<input type="email" name="email" maxlength="254" value="'+e(n.email)+'"></label>'+
  '<label class="agree"><input type="checkbox" name="whatsapp"'+(n.whatsapp?' checked':'')+'> I want enquiry WhatsApp alerts at +91 '+e(v.phone)+'</label><p>Save your preferences and verify the contact details below when available. Alerts link to your private inbox. No marketing messages.</p><button>Save preferences</button><span role="alert"></span></form>'+
  (c.email&&n.emailEnabled&&!v.emailVerified?'<div id="verify-email"></div>':'')+
- (c.sms?v.phoneVerified?'<b>Mobile number verified</b>':'<div id="verify-mobile"></div>':'')+'</section>';
+ (c.sms||c.whatsappOtp?v.phoneVerified?'<b>Mobile number verified</b>':'<div id="verify-mobile"></div>':'')+'</section>';
 }
 function listingTips(v,p){
  const tips=[],packs=v.profile.packages,n=v.photo_count||0;
@@ -263,7 +263,7 @@ function draw(){
    }
    bindPortfolio(v);
    verifyContact($('verify-email'),'email',v.notification_preferences?.email,rpc,()=>load());
-   verifyContact($('verify-mobile'),'mobile',v.phone,rpc,()=>load());
+   verifyContact($('verify-mobile'),v.features?.sms?'mobile':'whatsapp',v.phone,rpc,()=>load());
    if($('startCheckout'))$('startCheckout').onclick=async ev=>{
      const button=ev.currentTarget,msg=$('checkoutStatus');
      button.disabled=true;msg.textContent='Opening secure checkout…';

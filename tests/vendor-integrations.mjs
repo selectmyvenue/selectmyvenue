@@ -9,9 +9,9 @@ const v={id:'vendor',account_id:account.id,phone:'6000000000',revision:1,review:
  notification_preferences:{email:'team@example.invalid',emailEnabled:true,whatsapp:true,consent_at:now}};
 const enquiry={id:'request',share_with:'selected',created_at:now,phone:'7999999999',name:'Private customer'};
 const out=[],gateway=[],proofs=[],sent=[];
-const tables={smv_vendors:[v],smv_vendor_challenges:proofs,smv_vendor_notification_outbox:out,
+const tables={smv_vendor_message_limits:[{kind:'otp',daily_cap:20},{kind:'enquiry',daily_cap:20}],smv_vendors:[v],smv_vendor_challenges:proofs,smv_vendor_notification_outbox:out,
  smv_vendor_requests:[enquiry],smv_vendor_inbox:[{request_id:enquiry.id,vendor_id:v.id,stage:'new'}],smv_vendor_gateway:gateway};
-let ticket,activations=0,charged=false,limited=false;
+let identity="916000000000",ticket,activations=0,charged=false,limited=false;
 const db={from(key){
  let rows=tables[key],data;
  assert(rows,key);
@@ -23,6 +23,7 @@ const db={from(key){
  return q;
 },rpc(name,p){
  switch(name){
+  case 'smv_vendor_reserve_message':return {data:tables.smv_vendor_message_limits.find(x=>x.kind===p.p_kind).daily_cap>0};
   case 'smv_vendor_limit':return {data:!limited};
   case 'smv_claim_vendor_alerts':
    if(p.p_ticket!==ticket)return {data:[]};
@@ -41,6 +42,9 @@ const config={SMV_VENDOR_SMS:'on',TWILIO_ACCOUNT_SID:'local',TWILIO_AUTH_TOKEN:'
 const charge={id:'pay_demo',order_id:'order_fixture',amount:99900,currency:'INR',amount_refunded:0};
 async function request(url,opts){
  sent.push({url,body:opts.body});
+ if(url.endsWith('/sendOtp'))return Response.json({type:'success',message:'widget-request'});
+ if(url.endsWith('/verifyOtp'))return Response.json({type:'success',message:'widget-token'});
+ if(url.endsWith('/verifyAccessToken'))return Response.json({type:'success',message:identity});
  if(url.endsWith('/Verifications'))return Response.json({sid:'local',status:'pending'});
  if(url.endsWith('/VerificationCheck'))return Response.json({sid:'local',to:'+91'+v.phone,status:new URLSearchParams(opts.body).get('Code')==='123456'?'approved':'pending'});
  if(url.endsWith('/emails'))return Response.json({id:'mail-id'});
@@ -98,9 +102,37 @@ async function run(...jobs){
  return sent.slice(start);
 }
 assert.equal((await ch.worker('invalid')).status,403);
+const withConfig=values=>channels({...setup,env:k=>values[k]??config[k]});
+const waService=withConfig({SMV_VENDOR_SMS:'off',SUPABASE_SERVICE_ROLE_KEY:'test-only'});
+assert((await waService.publicFeatures()).whatsappOtp);
+const waRequest={...mobile,channel:'whatsapp'};
+const requestWa=()=>verify(waService,'send-code',waRequest,null);
+tables.smv_vendor_message_limits[0].daily_cap=0;
+const before=sent.length;
+await assert.rejects(requestWa(),/daily limit/);assert.equal(sent.length,before);
+tables.smv_vendor_message_limits[0].daily_cap=20;
+await requestWa();
+const message=JSON.parse(sent.at(-1).body);
+assert.equal(message.to,'91'+mobile.target);
+assert.equal(message.template.name,'smv_vendor_contact_code_v1');
+const waCode=message.template.components[0].parameters[0].text;
+assert.equal(waCode,message.template.components[1].parameters[0].text);
+assert.match(waCode,/^[0-9]{6}$/);
+await assert.rejects(verify(waService,'check-code',{...waRequest,code:'000000'},null));
+await verify(waService,'check-code',{...waRequest,code:waCode},null);
+await assert.rejects(waService.mobileProof(session,v.phone,account.id));
+assert(await waService.mobileProof(session,v.phone,account.id,true));
+assert.equal(await waService.mobileProof(session,'6000000001',account.id,true),null);
+const cheap=withConfig({SMV_VENDOR_SMS_PROVIDER:'msg91',MSG91_WIDGET_ID:'local',MSG91_AUTH_KEY:'local'});
+await verify(cheap,'send-code',mobile);
+identity='916000000001';await assert.rejects(verify(cheap,'check-code',{...mobile,code:'123456'}));
+identity='91'+v.phone;await verify(cheap,'check-code',{...mobile,code:'123456'});
 const alerts=await run(alert('email'),alert('whatsapp'));
 assert.equal(alerts.length,2);assert.deepEqual(out.map(r=>r.provider_message_id),['mail-id','wa-id']);
 assert(!JSON.stringify(alerts).includes(enquiry.name)&&!JSON.stringify(alerts).includes(enquiry.phone));
+tables.smv_vendor_message_limits[1].daily_cap=0;
+assert.equal((await run(alert('whatsapp'))).length,0);assert.equal(out.pop().state,'held');
+tables.smv_vendor_message_limits[1].daily_cap=20;
 enquiry.share_with='withdrawn';assert.equal((await run(alert('email'))).length,0);
 enquiry.share_with='matches';v.notification_preferences.emailEnabled=false;v.phone_verified_at=null;
 assert.equal((await run(alert('whatsapp'),alert('email'))).length,0);
@@ -123,4 +155,4 @@ assert.equal(await notify({},false),401);assert.equal(await notify({amount_paid:
 assert.equal(await notify({order_id:'other'}),409);assert.equal(await notify(),409);
 charged=true;charge.amount_refunded=1;assert.equal(await notify(),409);assert.equal(activations,0);
 charge.amount_refunded=0;assert.equal(await notify(),200);assert.equal(await notify(),200);assert.equal(activations,1);
-console.log('PASS disabled services, phone and email OTP, consent, withdrawal, alert privacy, hosted checkout, signature, amount, capture and replay');
+console.log('PASS MSG91, WhatsApp OTP, caps, disabled services, phone and email OTP, consent, withdrawal, alert privacy, hosted checkout, signature, amount, capture and replay');
