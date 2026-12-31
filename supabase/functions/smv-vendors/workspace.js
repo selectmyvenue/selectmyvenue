@@ -13,7 +13,7 @@ const validDay=d=>/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&
 const slots=['morning','evening','full'];
 const code=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const old=()=>new Date(Date.now()-90*86400000).toISOString();
-export function workspace({db,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos}){
+export function workspace({db,messaging,payments,features={},check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos}){
  const accounts=()=>db.from('smv_vendor_accounts');
  const inbox=()=>db.from('smv_vendor_inbox');
  const requests=()=>db.from('smv_vendor_requests');
@@ -110,11 +110,17 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    }
    await limit(req,action==='desk'?'desk':'vendor-action',action==='desk'?360:180,a.id);
    const v=result(await vendors().select('*').eq('account_id',a.id).maybeSingle());
-   if(action==='desk'&&!v)return {handle:a.handle};
+   if(action==='desk'&&!v)return {handle:a.handle,features};
+   if(action==='send-code'||action==='check-code')return messaging.verify(req,action,b,a,v);
    check(v,'Finish your listing first.');
    const active=live(v),paid=active&&v.price>0,pro=paid&&['premium','platinum'].includes(v.plan),top=pro&&v.plan==='platinum';
    const purchase=v.next_plan||(v.review==='pending'&&v.price?{plan:v.plan,price:v.price,term:v.term,reported:v.reported_ref}:null);
    const update=async patch=>check(result(await vendors().update({...patch,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle()),'Refresh to see the latest details.');
+   if(action==='checkout'){
+     await limit(req,'vendor-checkout',8,a.id);
+     return payments.create(v,b,purchase);
+   }
+   if(v.checkout_id&&['utr','cancel-plan-request','subscribe'].includes(action))check(false,'Checkout is open. Check payment status and do not pay twice.');
    if(action==='business-address'){
      check(v.review!=='declined'&&b.revision===v.revision,'Refresh your account and check your listing status.');
      const next=address(b);
@@ -142,9 +148,10 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
    if(action==='desk'){
      const {id,business,category,city,plan,term,price,review,payment,expires_at,profile}=v;
      const ready=Boolean(purchase&&(v.next_plan?review==='approved':v.cleared_by));
-     const out={handle:a.handle,card:{id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,purchase,
-      address:ownerAddress(v.verification_address),upi:ready&&!purchase.reported?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
+     const out={handle:a.handle,features,card:{features,checkoutOpen:!!v.checkout_id,phoneVerified:!!v.phone_verified_at,emailVerified:!!v.email_verified_at,id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,purchase,
+      address:ownerAddress(v.verification_address),upi:ready&&!purchase.reported&&!v.checkout_id?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
       receipts:result(await db.from('smv_vendor_payments').select('price,reference,confirmed_at').eq('vendor_id',id).order('confirmed_at',{ascending:false}).limit(20))};
+     if(payments?.configured)out.receipts=(await payments.history(id,out.receipts)).slice(0,20);
      if(!active)return out;
      out.leads=result(await relevant(inbox().select('request_id,stage,note,follow_up,quote_amount,offer,valid_to,created_at,updated_at,'+activeReq).eq('vendor_id',id)).order('created_at',{ascending:false}).limit(500));
      out.blocks=result(await calendar().select('day,slot').eq('vendor_id',id).gte('day',today()).order('day'));
@@ -170,7 +177,7 @@ export function workspace({db,check,clean,digest,limit,result,vendors,planFor,li
      check(!b.emailEnabled||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'Enter a valid email address.');
      check(typeof b.emailEnabled==='boolean'&&typeof b.whatsapp==='boolean','Choose your notification preferences.');
      await update({notification_preferences:{email:b.emailEnabled?email:'',emailEnabled:b.emailEnabled,whatsapp:b.whatsapp,consent_at:new Date().toISOString()}});
-     // No dispatch: enrollment/verification and provider connections are still disabled.
+     // New inbox rows are eligible only after an independent contact check.
      return {ok:true};
    }
    check(active,'A live listing is required.');

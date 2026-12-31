@@ -1,0 +1,39 @@
+# SMV vendor integrations
+
+This release prepares optional services. All switches default to off. No provider account, live transaction, outbound delivery or database change is created by merging this code. The current flow uses the vendor dashboard and the existing Axis UPI settings. An SMV admin matches a submitted reference against the bank and confirms the full amount in Vendor Desk → Plan requests.
+
+## Deployment order
+
+1. Start with an isolated staging project with the existing SMV vendor schema. Use synthetic accounts, controlled recipients, and test credentials only. Keep production secrets out of source, HTML, browser storage, logs, support tickets and chat.
+2. Run `node tests/vendor-workspace.mjs`. The provider fixtures replace network I/O. On Linux with a local non-root PostgreSQL installation, a temporary private cluster also checks the scripts with stubbed cron and HTTP. Check the output for PASS or SKIP. Never run any test fixture SQL on an application database.
+3. For notifications or verification, enable pg_cron and pg_net, set the correct project host in `schema.sql` before executing it (the checked-in destination is SMV production). Install once in a transaction as a database administrator. This adds the private verification state, scheduler and service-only worker. For payments, install `razorpay.sql` once in its own transaction. These scripts are separate from automatic migrations. Never run them against production as a test.
+4. Deploy the full `smv-vendors` Edge Function from the repo with its imports, retaining the existing per-action authentication and gateway JWT setting. Confirm the public endpoints accept the anonymous client key, the dashboard requires a session, staff actions require an active admin, and unsigned provider callbacks fail. Use the same project for frontend test configuration and backend. Keep the four switches off and recheck UPI, manual verification and registration first.
+5. Put credentials in Supabase Edge Function secrets only. Check provider controls and charges with the owner. Enable the relevant switch only after staging passes and sender approvals are complete. Verify the service indicators in Master CRM → Event vendors and contact status in Applications → Open. Indicators report configuration, not guaranteed delivery.
+6. Roll out one service at a time. An authorised end-to-end test with owner-controlled recipients and a reconciled payment is required before advertising any live integration.
+
+## Contacts and alerts
+
+| Switch | Server-side configuration | What changes |
+| --- | --- | --- |
+| `SMV_VENDOR_SMS=on` | Twilio Verify service with Indian SMS delivery enabled. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`. Test registration, retries, failures, rate limits and number changes. | Verify at vendor registration and before submitting a different business number. Existing vendors can verify in Notifications. A new number requires fresh WhatsApp consent on approval. Customer enquiries and vendor login are unchanged. |
+| `SMV_VENDOR_EMAIL=on` | Resend verified sender and domain. Set `RESEND_API_KEY`, `SMV_ALERT_FROM`, and a unique random `SMV_EMAIL_OTP_SECRET` of at least 32 characters. | Vendor saves an opted-in email, requests a code, then verifies it. Address changes clear verification. |
+| `SMV_VENDOR_WHATSAPP=on` | SMS verification must be enabled. Confirm the production sender, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `SMV_VENDOR_ALERT_TEMPLATE=smv_vendor_new_quote_v1`, and `SMV_VENDOR_ALERT_LANGUAGE` matching the approved locale. | Alerts go to an opted-in vendor with a verified phone. Do not reuse an internal staff or assignment template. Changing shared sender secrets may affect existing automations. |
+
+Sample static WhatsApp utility template for submission to Meta, without placeholders or a dynamic URL
+
+> You have a new enquiry in your Select My Venue vendor inbox. Sign in to view the request and check availability. You can turn off these alerts in Notifications.
+
+Use a fixed URL button labelled **Open inbox** pointing to https://selectmyvenue.com/vendor-account.html . No customer data, access links or codes belong in an enquiry alert.
+
+The scheduler checks new requests once per minute. The worker consumes one-time tickets, rechecks the vendor, consent, request age, sharing and inbox stage, and leaves old held alerts untouched. Inspect `smv_vendor_notification_outbox` by state and check provider logs for accepted messages. Sent indicates provider acceptance. Reconcile ambiguous sends with the provider before retrying. Disable the channel switch to stop sending and inspect queued work before re-enabling it. Do not bulk replay held records. If suspending all messaging for maintenance, pause the cron job `smv-vendor-enquiry-alerts` as well. Disabling SMS removes the registration check and also switches off WhatsApp.
+
+## Razorpay hosted checkout
+
+Keep this feature off until a merchant account exists. Complete the business review before opening a checkout. Reconcile any outstanding direct UPI payments before cutover. A submitted manual reference stays with bank review.
+
+- Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and an independent `RAZORPAY_WEBHOOK_SECRET`. Use a dedicated webhook for `payment_link.paid`, `payment_link.expired` and `payment_link.cancelled` at `https://<project-ref>.supabase.co/functions/v1/smv-vendors?action=razorpay-webhook`.
+- Staging uses `SMV_RAZORPAY_LIVE=test`, `SMV_RAZORPAY_TEST_PROJECT` set to the exact staging project ref, and a test key. The SMV production project refuses this mode. Never load live credentials into a test project.
+- Test a new listing, an upgrade and a renewal. Test bad signatures, duplicate events, partial payments, failed captures, refunds before capture verification, cancellation, link expiry, and late payments. Confirm an active term extends only once. Keep the launch switch off until these checks and the settlement review pass.
+- To enable hosted payment links, set `SMV_RAZORPAY_LIVE=on` with live credentials. A signed event and a fresh provider check must match the stored link, order, INR amount and captured payment. A browser return cannot activate a plan. The business review and plan price remain controlled by SMV.
+- To stop opening new links while processing existing events, set `SMV_RAZORPAY_LIVE=drain` and retain the keys. Keep this mode until there are no unresolved links. Confirm expiry and retry missing signed events in the provider console. Never accept a second payment to resolve missing status. Reconcile exceptions in Vendor Desk against `smv_vendor_gateway`. Refunds or disputes after activation require manual review. Keep drain mode for receipt visibility. Removing the switch and secrets disables callbacks and hides gateway history without deleting records.
+
