@@ -3,6 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { categories, cities, events, planFor, publicKey, live, matchLocal } from '../../../vendors/catalog.js';
 
 import {choicesFor,savePlan} from './plan-choice.js';
+import {channels} from './channels.js';
+import {checkout} from './checkout.js';
 import {workspace} from './workspace.js';
 const env = key => Deno.env.get(key);
 const service = env('SUPABASE_SERVICE_ROLE_KEY');
@@ -49,7 +51,10 @@ async function find(id){
   check(v,'Profile unavailable.');
   return v;
 }
-const portal=workspace({db,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos:paths=>bucket.remove(paths)});
+const messaging=channels({db,env,check,result,limit,live,digest});
+const payments=checkout({db,env,check,result,planFor});
+const features={...messaging.features,razor:payments.enabled};
+const portal=workspace({db,messaging,payments,features,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos:paths=>bucket.remove(paths)});
 async function apply(form){
   const b=JSON.parse(form.get('data')||'{}');
   check(!b.website&&b.consent===true&&phone(b.phone)&&clean(b.owner,70).length>=2);
@@ -67,6 +72,7 @@ async function apply(form){
     check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit}
   });
   const verification_address=portal.address(b);
+  const phoneProof=features.sms?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id)}:{};
   portal.publicCopy(plan.id,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],verification_address.line);
   const price=plan[b.term],method=price?'callback':'free';
   const profile={area,about,packages,events:[...new Set(b.events)],instagram:price?url(clean(b.instagram,250),['instagram.com']):'',
@@ -84,7 +90,7 @@ async function apply(form){
   const access_hash=await digest(b.access);
   const prior=result(await vendors().select('id').eq('access_hash',access_hash).maybeSingle());
   if(prior)return prior;
-  const v={id,account_id:owner.id,verification_address,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
+  const v={id,account_id:owner.id,...phoneProof,verification_address,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
     term:price?b.term:'monthly',price,method,profile,payment:price?'pending':'free',photo_paths:paths,access_hash};
   for(let i=0;i<photos.length;i+=5) {
     const batch=await Promise.allSettled(photos.slice(i,i+5).map(async(f,j)=>bucket.upload(paths[i+j],await f.arrayBuffer(),{contentType:'image/jpeg',upsert:false})));
@@ -133,7 +139,8 @@ async function portfolioSubmit(req,form){
   const submission=crypto.randomUUID(),paths=photos.map((_,i)=>v.id+'/review/'+submission+'/'+i+'.jpg');
   const existing=v.photo_paths||[];
   check(paths.length||existing.length,'Choose at least one portfolio photo.');
-  const draft={submission,business,owner_name:owner,phone:b.phone,category:b.category,city:b.city,
+  const changedProof=features.sms&&b.phone!==v.phone?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,account.id)}:{};
+  const draft={...changedProof,submission,business,owner_name:owner,phone:b.phone,category:b.category,city:b.city,
     profile:{area,about,events:[...new Set(b.events)],packages,instagram:v.price?url(clean(b.instagram,250),['instagram.com']):'',
       video:plan.photos>=25?url(clean(b.video,250),['youtube.com','youtu.be']):''},
     photo_paths:paths.length?paths:existing,new_paths:paths,submitted_at:new Date().toISOString(),plan:v.plan};
@@ -158,7 +165,11 @@ async function portfolioDecision(v,actor,b){
   const patch={portfolio_state:approve?'approved':'declined',portfolio_draft:null,portfolio_note:note||null,portfolio_reviewed_by:actor,portfolio_reviewed_at:new Date().toISOString(),revision:v.revision+1};
   if(approve){
     Object.assign(patch,{business:d.business,owner_name:d.owner_name,phone:d.phone,category:d.category,city:d.city,profile:d.profile,photo_paths:d.photo_paths});
-    // A changed phone must be opted in again; email remains private and unverified.
+    // A new number requires its own verification and alert consent.
+    if(d.phone!==v.phone&&features.sms){
+      check(d.phone_verified_at,'Return these changes and ask the vendor to verify their new number.');
+      patch.phone_verified_at=d.phone_verified_at;
+    }
     if(d.phone!==v.phone)patch.notification_preferences={...v.notification_preferences,whatsapp:false};
   }
   const saved=await vendors().update(patch).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle();
@@ -186,7 +197,7 @@ async function interpret(query){
 
 async function serve(req,action,b){
  if(['signup','login','recover'].includes(action))return portal.login(req,action,b);
- if(['desk','logout','business-address','subscribe','block','prices','profile-details','lead','utr','notification-prefs','portfolio-withdraw','cancel-plan-request'].includes(action))return portal.owner(req,action,b);
+ if(['desk','logout','send-code','check-code','checkout','business-address','subscribe','block','prices','profile-details','lead','utr','notification-prefs','portfolio-withdraw','cancel-plan-request'].includes(action))return portal.owner(req,action,b);
  if(['track','withdraw'].includes(action))return portal.track(req,action,b);
  if(['list','profile','spotlight','suggest'].includes(action)){
    let q=vendors().select('id,business,category,city,profile,plan,phone,photo_paths,review,payment,expires_at')
@@ -276,14 +287,14 @@ async function serve(req,action,b){
  const actor=await admin(req);
  if(action==='upiSettings')return portal.adminSettings(actor,b);
  if(action==='queue'){
-   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref,portfolio_state,address_submitted:verification_address->>submitted_at,address_checked:verification_address->>verified_at').order('created_at',{ascending:false}).limit(1000));
+   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref,checkout_id,portfolio_state,address_submitted:verification_address->>submitted_at,address_checked:verification_address->>verified_at').order('created_at',{ascending:false}).limit(1000));
    const queue=result(await db.from('smv_vendor_requests').select('*,smv_vendor_inbox(vendor_id,stage)').order('created_at',{ascending:false}).limit(1000));
    const requests=queue.map(({tracking_hash,smv_vendor_inbox:assigned,...r})=>{
      const active=assigned.filter(x=>!['declined','lost'].includes(x.stage));
      const waiting=active.length&&active.every(x=>x.stage==='new')&&Date.parse(r.created_at)<Date.now()-86400000;
      return {...r,assigned,auto:!!active.length&&!waiting,waiting:!!waiting};
    });
-   return {rows,requests,settings:await portal.settings()};
+   return {rows,requests,features,exceptions:await payments.exceptions(),settings:await portal.settings()};
  }
  if(action==='handled'){
    check(validId(b.id));
@@ -300,6 +311,7 @@ async function serve(req,action,b){
    check(result(await vendors().update({verification_address:next,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle()),'Reopen the latest application before checking the address.');
    return {ok:true};
  }
+ if(v.checkout_id&&['admin-plan','decide'].includes(action))check(false,'A checkout is open. Check the gateway payment status first.');
  if(action==='admin-plan')return savePlan({db,check,clean},actor,v,b);
  if(action==='portfolio-decision')return portfolioDecision(v,actor,b);
  if(action==='review'){
@@ -308,7 +320,7 @@ async function serve(req,action,b){
    const {access_hash,photo_paths,checkout_url,...card}=v;
    const draft=v.portfolio_draft;
    delete card.portfolio_draft;
-   return {card,photos,receipts,choices:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
+   return {card,photos,receipts:await payments.history(v.id,receipts),features,choices:v.checkout_id?[]:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
  }
  if(action==='decide'){
    check(b.revision===v.revision,'This record has changed. Reopen the application.');
@@ -347,10 +359,17 @@ Deno.serve(async req=>{
    ...(origins.has(origin)?{'access-control-allow-origin':origin}:{})};
  const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
  if(req.method==='OPTIONS')return new Response('ok',{headers});
- if(req.method!=='POST'||!origins.has(origin)||req.headers.get('apikey')!==publicKey)return respond({error:'Access denied.'},403);
+ if(req.method!=='POST')return respond({error:'Access denied.'},403);
  const action=new URL(req.url).searchParams.get('action'),multi=['apply','portfolio-submit'].includes(action);
- if(Number(req.headers.get('content-length'))>(multi?11000000:32000))return respond({error:'Upload is too large.'},413);
+ if(Number(req.headers.get('content-length'))>(multi?11000000:action==='razorpay-webhook'?262144:32000))return respond({error:'Upload is too large.'},413);
  try{
+   // These two server endpoints authenticate independently of site CORS.
+   if(action==='razorpay-webhook')return await payments.webhook(req);
+   if(action==='deliver-alerts'){
+     if(!features.email&&!features.whatsapp)return respond({error:'Off'},403);
+     return await messaging.worker((await req.json()).ticket);
+   }
+   if(!origins.has(origin)||req.headers.get('apikey')!==publicKey)return respond({error:'Access denied.'},403);
    const body=multi?await req.formData():await req.json();
    return respond(await serve(req,action,body));
  }catch(err){

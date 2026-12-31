@@ -1,8 +1,12 @@
 // Standalone, in-memory integration checks. No calls to the production project.
+import './vendor-integrations.mjs';
+import './vendor-schema.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as catalog from '../vendors/catalog.js';
 import {choicesFor} from '../supabase/functions/smv-vendors/plan-choice.js';
+import {channels} from '../supabase/functions/smv-vendors/channels.js';
+import {checkout} from '../supabase/functions/smv-vendors/checkout.js';
 import {workspace} from '../supabase/functions/smv-vendors/workspace.js';
 export async function fixture(){
  const source=(await readFile(new URL('../supabase/functions/smv-vendors/index.js',import.meta.url),'utf8')).replace('err?.code||err?.name','err.stack').replace(/^import .*$/gm,'');
@@ -19,7 +23,7 @@ export async function fixture(){
  }};
  let handler;
  const deno={env:{get:k=>k==='OPENAI_API_KEY'?null:'local'},serve:f=>handler=f};
- new Function('Deno','createClient','workspace','choicesFor',...Object.keys(catalog),source)(deno,()=>db,workspace,choicesFor,...Object.values(catalog));
+ new Function('Deno','createClient','workspace','choicesFor','channels','checkout',...Object.keys(catalog),source)(deno,()=>db,workspace,choicesFor,channels,checkout,...Object.values(catalog));
  async function call(action,b,admin=false){
   const r=await handler(new Request(catalog.apiURL+'?action='+action,{method:'POST',headers:{origin:admin?'https://crm.selectmyvenue.com':'https://selectmyvenue.com',apikey:catalog.publicKey,authorization:admin?'Bearer admin':''},body:b instanceof FormData?b:JSON.stringify(b)}));
   return {status:r.status,json:await r.json()};

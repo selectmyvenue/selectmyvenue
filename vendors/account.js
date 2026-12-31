@@ -1,3 +1,4 @@
+import {verifyContact} from './verification.js?v=20261231-ready';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {planFor,plans,money,cities,events,groups} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20261229-verify-2';
@@ -86,6 +87,12 @@ function subscription(v){
      html+='<strong>Reference received · '+e(p.reported)+'</strong>'+
        (/^[0_-]+$/.test(p.reported)?'<p>We need the transaction reference from your bank. Contact SMV to correct this entry or close an unpaid request. Please do not pay again.</p>':'<p>SMV will check the credit against the bank statement. Please do not pay twice.</p>');
    }
+   else if(v.checkoutOpen||v.features?.razor){
+     html+='<p>Already paid? Refresh to check confirmation. Do not pay twice or submit a UTR for a Razorpay payment.</p>'+
+       (v.features?.razor?'<button id="startCheckout">'+(v.checkoutOpen?'Resume checkout':'Pay '+money(p.price)+' with Razorpay')+'</button>':'<p>Checkout pending. Please contact SMV.</p>')+
+       '<p id="checkoutStatus" role="status"></p>';
+     if(!v.checkoutOpen)html+='<details><summary>Already paid SMV by direct UPI?</summary><form class="stack" data-form="utr"><label>Bank reference<input name="reference" required maxlength="64" minlength="6"></label><button>Submit for verification</button><span role="alert"></span></form></details>';
+   }
    else{
      if(upi?.upi&&upi.payee){
        const pay='upi://pay?'+new URLSearchParams({pa:upi.upi,pn:upi.payee,am:p.price+'.00',cu:'INR',tn:'SMV '+p.plan+' '+p.term,tr:'SMV'+crypto.randomUUID().replaceAll('-','')}).toString().replaceAll('+','%20');
@@ -93,7 +100,7 @@ function subscription(v){
      }else html+='<p>UPI instructions are not active yet. Call SMV on +91 83683 22256 for verified payment instructions. Enter your bank reference only after paying.</p>';
      html+='<form data-form="utr" class="stack"><label>Already paid? Enter your bank UTR or transaction reference<input name="reference" required pattern="(?![0_\\-]+$)[A-Za-z0-9_\\-]{6,64}" title="Enter 6 to 64 letters, numbers, underscores or hyphens from the bank receipt. Placeholder zeros are invalid." autocomplete="off" maxlength="64"></label><p>Never enter a PIN or OTP here. Your paid term starts after SMV confirms the credit. Renewals extend from the later of expiry or verification.</p><button>Submit for verification</button><span role="alert"></span></form>';
    }
-   html+=(v.review==='approved'&&!p.reported?'<button class="link" data-cancel-plan type="button">Cancel unpaid plan request</button>':'')+'</div>';
+   html+=(v.review==='approved'&&!p.reported&&!v.checkoutOpen?'<button class="link" data-cancel-plan type="button">Cancel unpaid plan request</button>':'')+'</div>';
  }else if(!p&&v.review==='approved'){
    html+=upgradeCards(v);
  }
@@ -116,7 +123,7 @@ function portfolioForm(v,p){
  return (v.portfolio_state==='declined'?'<div class="notice">Review returned: '+e(v.portfolio_note||'Review your details and submit again.')+'</div>':v.portfolio_state==='approved'?'<div class="notice">Your latest reviewed changes are published.</div>':'')+
  '<details><summary>Edit full business profile & portfolio for review</summary><form id="portfolio-form" class="stack"><p>Only approved changes appear publicly. If you choose replacement photos, the first becomes the cover; otherwise the current '+v.photo_count+' photos are retained.</p>'+
  '<label>Business name<input required name="business" minlength="2" maxlength="100" value="'+e(v.business)+'"></label>'+
- '<div class="pair"><label>Contact person<input required name="owner" minlength="2" maxlength="70" value="'+e(v.owner)+'"></label><label>Business mobile<input required name="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" value="'+e(v.phone)+'"></label></div>'+
+ '<div class="pair"><label>Contact person<input required name="owner" minlength="2" maxlength="70" value="'+e(v.owner)+'"></label><label>Business mobile<input required name="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" value="'+e(v.phone)+'"></label></div><div id="new-phone" hidden></div>'+
  '<label>Service<select name="category">'+Object.entries(groups).map(([name,list])=>'<optgroup label="'+e(name)+'">'+selectOptions(list,v.category)+'</optgroup>').join('')+'</select></label>'+
  '<div class="pair"><label>City<select name="city">'+selectOptions(cities,v.city)+'</select></label><label>Service area<input required name="area" minlength="2" maxlength="90" value="'+e(v.profile.area)+'"></label></div>'+
  '<label>About your service<textarea required name="about" minlength="30" maxlength="1800">'+e(v.profile.about)+'</textarea></label>'+
@@ -144,6 +151,7 @@ async function jpeg(file,limit){
 function bindPortfolio(v){
  const f=$('portfolio-form');
  if(!f)return;
+ const verified=v.features?.sms?verifyContact($('new-phone'),'mobile',f.elements.phone,rpc,null,v.phone):()=>true;
  const p=planFor(v.plan),photos=[],input=$('portfolio-photos'),preview=$('portfolio-preview'),alert=f.querySelector('[role=alert]'),btn=$('portfolio-submit'),add=$('portfolio-add'),packages=$('portfolio-packages');
  const packageControls=()=>{add.hidden=packages.children.length>=p.packages;packages.querySelectorAll('button').forEach(x=>x.hidden=packages.children.length===1)};
  packageControls();
@@ -160,6 +168,7 @@ function bindPortfolio(v){
  };
  f.onsubmit=async ev=>{
    ev.preventDefault();if(btn.disabled)return;
+   if(!verified()){alert.textContent='Verify your new mobile number before submitting.';return}
    const d=new FormData(f),payload={...Object.fromEntries(d),events:d.getAll('events'),consent:d.has('consent'),session:session(),revision:v.revision,
      packages:[...packages.children].map(x=>({name:x.querySelector('[name=package]').value,price:+x.querySelector('[name=price]').value,unit:x.querySelector('[name=unit]').value,info:x.querySelector('[name=info]').value}))};
    if(!payload.events.length){alert.textContent='Select at least one event.';return}
@@ -170,10 +179,13 @@ function bindPortfolio(v){
  };
 }
 function notifications(v){
- const n=v.notification_preferences||{};
- return '<section class="box stack"><h2>Enquiry notifications</h2><div class="profile-tips"><strong>Dashboard inbox · '+(v.active?'Active':'Available after publication')+'</strong><p>New enquiries appear in your inbox. Enable browser alerts while the dashboard tab is open.</p></div><h3>Email and WhatsApp preferences</h3><p>Delivery is off. You can save your preferences for future verification.</p>'+
+ const n=v.notification_preferences||{},c=v.features||{};
+ const state=(available,opt,verified)=>!available?'Off':!opt?'Not opted in':!verified?'Verification needed':v.active?'On':'After publication';
+ return '<section class="box stack"><h2>Enquiry notifications</h2><div class="profile-tips"><strong>Dashboard inbox · '+(v.active?'Active':'Available after publication')+'</strong><p>New enquiries appear in your inbox. Enable browser alerts while the dashboard tab is open.</p></div><h3>Email and WhatsApp preferences</h3><p>'+(c.email||c.whatsapp?'Email · '+state(c.email,n.emailEnabled,v.emailVerified)+' / WhatsApp · '+state(c.whatsapp,n.whatsapp,v.phoneVerified):'Delivery is off. You can save your preferences for future verification.')+'</p>'+
  '<p>These alert preferences are separate from the customer-facing WhatsApp button on paid profiles.</p><form class="stack" data-form="notification-prefs"><label class="agree"><input type="checkbox" name="emailEnabled"'+(n.emailEnabled?' checked':'')+'> I want enquiry emails</label><label>Email address<input type="email" name="email" maxlength="254" value="'+e(n.email)+'"></label>'+
- '<label class="agree"><input type="checkbox" name="whatsapp"'+(n.whatsapp?' checked':'')+'> I want enquiry WhatsApp alerts at +91 '+e(v.phone)+'</label><p>External delivery remains off until sender and recipient verification. No marketing messages.</p><button>Save preferences</button><span role="alert"></span></form></section>';
+ '<label class="agree"><input type="checkbox" name="whatsapp"'+(n.whatsapp?' checked':'')+'> I want enquiry WhatsApp alerts at +91 '+e(v.phone)+'</label><p>Save your preferences and verify the contact details below when available. Alerts link to your private inbox. No marketing messages.</p><button>Save preferences</button><span role="alert"></span></form>'+
+ (c.email&&n.emailEnabled&&!v.emailVerified?'<div id="verify-email"></div>':'')+
+ (c.sms?v.phoneVerified?'<b>Mobile number verified</b>':'<div id="verify-mobile"></div>':'')+'</section>';
 }
 function listingTips(v,p){
  const tips=[],packs=v.profile.packages,n=v.photo_count||0;
@@ -250,6 +262,17 @@ function draw(){
      };
    }
    bindPortfolio(v);
+   verifyContact($('verify-email'),'email',v.notification_preferences?.email,rpc,()=>load());
+   verifyContact($('verify-mobile'),'mobile',v.phone,rpc,()=>load());
+   if($('startCheckout'))$('startCheckout').onclick=async ev=>{
+     const button=ev.currentTarget,msg=$('checkoutStatus');
+     button.disabled=true;msg.textContent='Opening secure checkout…';
+     try{
+       const x=await rpc('checkout',{revision:v.revision});
+       if(!/^https:\/\/rzp\.io\/[A-Za-z0-9_/-]+$/.test(x.url))throw Error('Checkout unavailable. Please refresh.');
+       location.assign(x.url);
+     }catch(err){msg.textContent=err.message;button.disabled=false}
+   };
    app.querySelector('[data-withdraw-portfolio]')?.addEventListener('click',ev=>{if(confirm('Withdraw your pending portfolio changes? Your live profile stays unchanged.'))save('portfolio-withdraw',{revision:v.revision},ev.target)});
    if($('filter'))$('filter').onchange=ev=>{stageFilter=ev.target.value;draw()};
    if($('callback'))$('callback').onclick=()=>request('callback',v.business+' · '+fmtPlan(v.purchase||v));

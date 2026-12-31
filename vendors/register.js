@@ -1,3 +1,4 @@
+import {verifyContact} from './verification.js?v=20261231-ready';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {cities,events,planFor,money} from './catalog.js?v=vendor2412c';
 import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20261229-verify-2';
@@ -24,13 +25,13 @@ async function jpeg(file){
   throw Error('Please use a smaller photo.');
  }finally{src.close()}
 }
-function register(){
+function register(features={}){
  const access=key(),photos=[];
  app.innerHTML='<div class="narrow"><div class="row over"><a href="/vendor-plans.html">← Change plan</a>'+call+'</div>'+
  '<div class="box wizard"><small>'+label+'</small><h1>List your business</h1><div class="steps"><b>1 &nbsp; Business</b><b>2 &nbsp; Portfolio</b><b>3 &nbsp; Review</b></div>'+
  '<aside class="vendor-demand-benefit"><strong>More ways for customers to discover your work</strong><p>SMV introduces event vendor discovery after website venue enquiries. Once approved, your listing can appear in relevant searches and quote requests. A venue enquiry is not automatically a vendor lead; customers choose whether to contact you or request a quote.</p></aside><form id="signup" novalidate>'+trap+'<section class="stack">'+
  '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
- '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div>'+
+ '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div><div id="reg-verify" hidden></div>'+
  '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
  '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Public service area<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67, Gurgaon"></label></div>'+
  addressFields()+
@@ -40,10 +41,11 @@ function register(){
  '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div>'+
  (fee?'<label>Instagram link (optional)<input type="url" name="instagram" placeholder="https://www.instagram.com/…"></label>':'')+
  (plan.photos>=25?'<label>YouTube portfolio (optional)<input type="url" name="video" placeholder="https://youtu.be/…"></label>':'')+'</section>'+
- '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'We verify your business before payment. Open your dashboard for UPI instructions when available or request a call. Payment is confirmed by SMV. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
+ '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'We verify your business before payment. Open your dashboard for payment instructions when available or request a call. Payment is confirmed by SMV. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
  consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
  '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
  const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
+ const verified=features.sms?verifyContact($('reg-verify'),'mobile',form.elements.phone,(action,b)=>api(action,{...b,session:sessionStorage.getItem('smvVendor')})):()=>true;
  form.elements.city.onchange=()=>{
    const input=form.elements.addressCity;
    if(!input.value||input.value===input.dataset.suggested)input.value=input.dataset.suggested=form.elements.city.value;
@@ -99,6 +101,7 @@ function register(){
    if(!step&&!fee&&[b.business,b.area,b.about].some(t=>/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(t))){
      err.textContent='Keep contact details out of your public text. Choose a paid plan for direct phone and WhatsApp.';return;
    }
+   if(!verified()){if(step)go(0);err.textContent='Verify your mobile number to continue.';return}
    if(!step&&!b.events.length){err.textContent='Select an event you cover.';return}
    if(step===1&&!photos.length){err.textContent='Choose at least one photo.';return}
    if(step<2){go(step+1);return}
@@ -143,7 +146,7 @@ async function start(){
  try{
    const x=await api('desk',{session});
    if(x.card)return location.replace('/vendor-account.html?plan='+plan.id+'&term='+term);
-   register();
+   register(x.features);
    $('signup').insertAdjacentHTML('beforebegin','<div class="notice">Signed in as '+e(x.handle)+' · <a href="/vendor-account.html">My account</a>'+contactNotice(!!fee)+'<p>'+e(plan.benefits.join(' · '))+' · '+plan.photos+' photos · '+plan.packages+(plan.packages===1?' package':' packages')+'</p></div>');
  }catch{signIn()}
 }
