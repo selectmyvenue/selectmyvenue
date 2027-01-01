@@ -215,7 +215,8 @@ function listingTips(v,p){
  return '<div class="profile-summary"><small>'+e(p.title)+' · Published profile</small><h2>'+e(v.business)+'</h2><p>'+e(v.category)+' · '+e(v.profile.area)+', '+e(v.city)+'</p>'+
    '<div class="profile-progress"><b>Profile completeness · '+(100-20*tips.length)+'%</b><progress max="5" value="'+(5-tips.length)+'" aria-label="Profile completeness"></progress><span>Published listing, photos, service area, introduction and package details</span></div>'+
    '<div class="actions"><span class="chip">'+n+' / '+p.photos+' photos</span><span class="chip">'+packs.length+' / '+p.packages+' packages</span></div>'+
-   '<div class="actions">'+actionLink(profileURL(v.id),'View public profile')+'</div></div>'+
+   '<div class="actions">'+actionLink(profileURL(v.id),'View public profile')+
+   '<a class="btn alt" href="https://wa.me/?text='+encodeURIComponent('See our photos and packages on Select My Venue and request a quote here. https://selectmyvenue.com'+profileURL(v.id))+'" target="_blank" rel="noopener noreferrer">Share profile on WhatsApp</a></div></div>'+
    (tips.length?'<aside class="profile-tips"><strong>Help customers choose your business</strong><ul>'+tips.map(t=>'<li>'+e(t)+'</li>').join('')+'</ul></aside>':'');
 }
 function profile(v){
@@ -280,6 +281,11 @@ function draw(){
        if(watching){btn.remove();$('hint').textContent='Alerts on for this tab.'}
        else btn.textContent='Alerts unavailable. Check your inbox for updates.';
      };
+   }
+   if((v.active&&tab==='Profile')||(v.review==='pending'&&tab==='Plan & payment')){
+     app.querySelector('.workspace').insertAdjacentHTML('beforeend',
+       '<aside class="alert-prompt"><div><strong>Work with other venues or vendors?</strong><p>Share a registration link in English or Hindi. No account details are included.</p></div>'+
+       '<a class="btn alt" href="/join/#invite" target="_blank" rel="noopener noreferrer">Invite a business →</a></aside>');
    }
    bindPortfolio(v);
    verifyContact($('verify-email'),'email',v.notification_preferences?.email,rpc,()=>load());

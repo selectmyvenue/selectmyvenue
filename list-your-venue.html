@@ -188,6 +188,13 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
 @media(max-width:950px){html body .partner-wrap .partner-hero{grid-template-columns:1fr!important;gap:16px!important}html body .partner-wrap .partner-hero>.hero-copy{padding:0!important}}
 @media(max-width:620px){html body .partner-wrap .partner-hero{padding:16px 12px!important}html body .partner-wrap .apply-card{padding:14px!important}html body .partner-wrap #venueApplication .field :is(input,select){font-size:16px!important}html body .partner-wrap .smv-partner-form-heading{padding:12px}}
 </style>
+<style>
+#applyTitle{scroll-margin-top:112px}
+#partnerThanks,.switch-listing{font:14px/1.5 system-ui;color:#244d42;margin:12px 0 0}
+#partnerThanks{padding:16px;background:#eaf6f1;border-radius:14px}
+#partnerThanks p{margin:6px 0}
+#partnerThanks a,.switch-listing a{color:#075949;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
 </head>
 <body>
 <div class="partner-page">
@@ -243,7 +250,7 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
               </div>
               <div class="field">
                 <label for="mobile">WHATSAPP / MOBILE *</label>
-                <input id="mobile" inputmode="tel" autocomplete="tel" placeholder="10-digit number" required>
+                <input id="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit number" required>
               </div>
               <div class="field">
                 <label for="venueType">VENUE TYPE *</label>
@@ -274,6 +281,12 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
             <div id="formMessage" class="form-message" role="alert" aria-live="polite"></div>
             <div class="apply-trust"><span>Secure submission</span><span>Team support</span></div>
           </form>
+          <aside id="partnerThanks" hidden>
+            <strong>Know another venue or event professional?</strong>
+            <p>Share a separate invitation. Your application details stay private.</p>
+            <a href="/join/#invite" target="_blank" rel="noopener noreferrer">Invite a business →</a>
+          </aside>
+          <p class="switch-listing">Photographer, caterer or decorator? <a href="/vendor-plans.html">List your services →</a></p>
         </section>
       </section>
     </div>
@@ -332,11 +345,14 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
   const form=document.getElementById("venueApplication"),message=document.getElementById("formMessage"),button=document.getElementById("applyButton");
   const value=id=>(document.getElementById(id)?.value||"").trim();
   if(!form)return;
+  document.querySelector("#partnerThanks a").addEventListener("click",()=>window.smvAnalytics?.track("venue_invite"));
   form.addEventListener("submit",async event=>{
     event.preventDefault();
+    if(button.disabled)return;
     message.className="form-message";message.textContent="";
     if(!form.checkValidity()){form.reportValidity();message.textContent="Please complete the required fields.";message.classList.add("error");return}
-    const mobile=value("mobile").replace(/\D/g,"");
+    const entered=value("mobile").replace(/[\s()-]/g,"");
+    const mobile=entered.replace(/^(?:\+?91|0)(?=[6-9]\d{9}$)/,"");
     if(!/^[6-9]\d{9}$/.test(mobile)){message.textContent="Please enter a valid 10-digit Indian mobile number.";message.classList.add("error");document.getElementById("mobile").focus();return}
     if(document.getElementById("website")?.value.trim())return;
     const payload={
@@ -367,6 +383,7 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
       message.className="form-message success";
       message.innerHTML='<strong>✓ '+(result.duplicate?"We already have your application.":"Your Venue Application Has Been Submitted!")+'</strong><p>Thank you for choosing Select My Venue. We\'ve received your details and our team will contact you shortly for verification and next steps.</p><div class="application-next-actions"><a class="button" href="tel:+918368322256">Call SMV</a><a class="button button-secondary" href="'+whatsapp+'" target="_blank" rel="noopener">WhatsApp SMV</a></div>';
       form.reset();
+      document.getElementById("partnerThanks").hidden=false;
       const trustItems=form.querySelectorAll(".apply-trust span");
       if(trustItems[0])trustItems[0].textContent="Application received";
       button.textContent="Application Received ✓";
@@ -379,7 +396,7 @@ html body .partner-wrap #venueApplication .consent,html body .partner-wrap #venu
   });
 })();
 </script>
-<script src="public-header.js?v=20261227-ga4"></script>
+<script src="public-header.js?v=20270102-join"></script>
 <script src="quick-enquiry.js?v=20261227-ga4"></script>
 <script src="website-mobile-app-20261002.js?v=20261001-mobile-fix"></script>
 </body>

@@ -40,7 +40,23 @@ async function start(){
    const brief=document.querySelector('dialog[open] textarea[name=brief]');
    if(brief)brief.value='Interested in '+pack.name+'. ';
  });
- $('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:v.name,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied ✓'}}catch{}};
+ const shareURL='https://selectmyvenue.com/vendor.html?id='+encodeURIComponent(v.id);
+ $('share').onclick=async()=>{
+   if(navigator.share){
+     try{await navigator.share({title:v.name,url:shareURL});return}
+     catch(error){if(error.name==='AbortError')return}
+   }
+   try{await navigator.clipboard.writeText(shareURL);$('share').textContent='Copied ✓'}
+   catch{
+     if(!$('profileLink')){
+       const field=document.createElement('input');
+       field.id='profileLink';field.readOnly=true;field.value=shareURL;
+       field.setAttribute('aria-label','Copy public profile link');
+       $('share').parentElement.after(field);
+     }
+     $('profileLink').select();
+   }
+ };
  $('quote').onclick=()=>request('quote',v.name,v.id,v.city,v.packages);
  if($('tel')){$('tel').onclick=()=>track('call');$('wa').onclick=()=>track('whatsapp')}
  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
