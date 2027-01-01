@@ -22,16 +22,41 @@ export const apiURL='https://uajqwyoqbbswkfiwosyw.supabase.co/functions/v1/smv-v
 export const publicKey='sb_publishable_hfiuO4ZRn4VZmEkrN2RV-A_lZX_R3z7';
 export const live=v=>v.review==='approved' && (v.payment==='free' ||
  (v.payment==='verified' && Date.parse(v.expires_at)>Date.now()));
+// Older packages stored an explicit minimum as their whole inclusion line.
+export function minimumGuests(p){
+ if(p.unit!=='guest')return 0;
+ const n=p.minGuests??Number(/^minimum\s+([1-9]\d{0,5})\s+(?:guests?|pax|people)\.?$/i.exec((p.info||'').trim())?.[1]);
+ return Number.isSafeInteger(n)&&n>0&&n<=100000?n:0;
+}
+export function packageEstimate(p,count){
+ if(p.unit!=='guest')return p.price;
+ const n=Number(count);
+ if(!Number.isSafeInteger(n)||n<1||n>100000||n<minimumGuests(p))return null;
+ return p.price*n;
+}
+// Distinguish per-plate and total INR amounts even if remote interpretation is unavailable.
+export function plateBudget(q,count){
+ const m=q.toLowerCase().replace(/[०-९]/g,x=>String('०१२३४५६७८९'.indexOf(x))).replace(/,/g,'').match(/(?:^|[^\d.])(?:₹|rs\.?|inr)?\s*(\d{1,8}(?:\.\d{1,2})?)\s*(k)?\s*(?:rs\.?|rupees?|rupaye)?\s*(?:per\s*|\/\s*)(?:plate|guest|head|person|pax)\b/);
+ if(!m)return null;
+ const rate=Math.round(Number(m[1])*(m[2]?1000:1)),total=count*rate;
+ return {rate,budget:Number.isSafeInteger(total)&&total>0&&total<=100000000?total:0};
+}
 export function matchLocal(q) {
- const words=q.toLowerCase().replace(/gurugram|\bggn\b/g,'gurgaon').replace(/new delhi|dilli/g,'delhi')
+ const words=q.toLowerCase().replace(/[०-९]/g,x=>String('०१२३४५६७८९'.indexOf(x)))
+   .replace(/दिल्ली/g,' delhi ').replace(/गुरुग्राम|गुड़गांव|गुड़गाँव/g,' gurgaon ').replace(/नोएडा/g,' noida ')
+   .replace(/शादी/g,' wedding ').replace(/जन्मदिन/g,' birthday ').replace(/लोग|मेहमान/g,' guests ')
+   .replace(/खाना|कैटरिंग/g,' catering ').replace(/सजावट/g,' decor ').replace(/फोटोग्राफर/g,' photographer ')
+   .replace(/लाख/g,' lakh ').replace(/हजार|हज़ार/g,' hazar ').replace(/बजट/g,' budget ')
+   .replace(/gurugram|\bggn\b/g,'gurgaon').replace(/new delhi|dilli/g,'delhi')
    .replace(/\b(?:lakhs?|lacs?|lakhon)\b/g,'lakh').replace(/\b(?:hazaar|hajar|thousand)\b/g,'hazar')
-   .replace(/\b(?:mehmaan|mehman|logo|logon)\b/g,'guests');
+   .replace(/\b(?:mehmaano?|mehman|logo|logon|log|ppl|plates)\b/g,'guests');
  const city=[...cities].sort((a,b)=>b.length-a.length).find(c=>words.includes(c.toLowerCase()));
- const event=events.find(c=>words.includes(c.toLowerCase()))||(/shaadi|shadi|marriage/.test(words)?'Wedding':/bday/.test(words)?'Birthday':'');
- const hints=[[/photo|camera|shoot/,event==='Birthday'?'Birthday photography':'Wedding photography'],[/make.?up|mua/,'Bridal makeup'],[/balloon|gubbare/,'Balloon decoration'],[/mehndi|mehendi/,'Mehendi artists'],[/cater|khana/,'Event catering'],[/cake/,'Birthday cakes'],[/\bdj\b/,'DJ & sound'],[/decor|sajawat/,event==='Birthday'?'Balloon decoration':'Wedding decoration']];
+ const event=events.find(c=>words.includes(c.toLowerCase()))||(/shaadi|shadi|marriage/.test(words)?'Wedding':/bday|birthday/.test(words)?'Birthday':'');
+ const hints=[[/pre[- ]?wedding.*(?:photo|shoot)/,'Pre-wedding shoots'],[/videogra|cinematogra/,'Video & cinematography'],[/photo|camera|shoot/,event==='Birthday'?'Birthday photography':'Wedding photography'],[/make.?up|\bmua\b/,event==='Birthday'||/party makeup/.test(words)?'Party makeup & hair':'Bridal makeup'],[/balloon|gubbare/,'Balloon decoration'],[/mehndi|mehendi/,'Mehendi artists'],[/cater|khana|buffet|khaana|per plate/,'Event catering'],[/dhol/,'Dhol & bands'],[/pandit/,'Pandit services'],[/florist|phool/,'Flowers & floral design'],[/wedding planner|shaadi planner/,'Wedding planners'],[/cake/,event==='Wedding'?'Wedding cakes':'Birthday cakes'],[/\bdj\b/,'DJ & sound'],[/decor|sajawat/,event==='Birthday'?'Balloon decoration':'Wedding decoration']];
  const category=categories.find(c=>words.includes(c.toLowerCase()))||hints.find(([re])=>re.test(words))?.[1];
  const n=words.replace(/,/g,'').match(/(?:₹\s*|rs\.?\s*|budget\s*|under\s*|up to\s*|below\s*|tak\s*)(\d+(?:\.\d+)?)\s*(k|lakh|hazar)?\b|\b(\d+(?:\.\d+)?)\s*(k|lakh|hazar)\b|\b(\d{3,8})\s*(?:rupees|rs|inr|rupaye|ka budget|tak)\b/);
  const unit=n?.[2]||n?.[4];
  const guests=Number(words.replace(/,/g,'').match(/\b(\d{1,6})\s*(?:guests?|people|pax|logon|log|persons?|members?)\b/)?.[1]||0);
- return {guests,city:city||'',category:category||'',event:event||'',budget:n?Math.round(Number(n[1]||n[3]||n[5])*(unit==='lakh'?100000:unit?1000:1)):0};
+ const plate=plateBudget(words,guests);
+ return {guests,city:city||'',category:category||'',event:event||'',...(plate?{plateRate:plate.rate}:{}),budget:plate?plate.budget:n?Math.round(Number(n[1]||n[3]||n[5])*(unit==='lakh'?100000:unit?1000:1)):0};
 }

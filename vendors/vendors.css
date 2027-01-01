@@ -187,3 +187,8 @@ footer.vd{border-top:1px solid var(--line);font-size:14px;padding:28px 5% 76px;j
  .vd .profile-packages article button{width:100%}
  .vd .profile-quote{gap:9px}
 }
+
+.vd .fit-line{font-size:13px;line-height:1.5;font-weight:650;color:#145946;margin:12px 0 0;padding:8px 10px;border-radius:8px;background:#ecf6ee}
+.vd .try-search{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.vd .try-search button{background:#073a32d9;border:1px solid #ffffff66;color:#fff;border-radius:16px;font:530 13px/1.4 system-ui;min-height:39px;padding:7px 13px;white-space:normal;text-align:left}
+.vd .try-search button:hover{background:#125440}

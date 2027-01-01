@@ -1,4 +1,4 @@
-import {apiURL,publicKey,groups,support,money,cities,events} from './catalog.js?v=vendor2412c';
+import {apiURL,publicKey,groups,support,money,cities,events,minimumGuests,packageEstimate} from './catalog.js?v=20270101-fit';
 export const $=id=>document.getElementById(id);
 export const app=$('vendorApp'),args=new URLSearchParams(location.search);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,7 +27,7 @@ export const eventFields=()=>'<div class="pair"><label>Event date<input type="da
  '<div class="pair"><label>Guests<input name="guests" type="number" min="1" max="100000"></label><label>Total budget ₹<input name="budget" type="number" min="1" max="100000000"></label></div><label>Event area or preferred locality<input name="locality" required minlength="2" maxlength="75" placeholder="e.g. Sector 67"></label><input type="hidden" name="locationForm" value="1"><span>Area only. Leave out house numbers and personal addresses. Add a date, guest count and budget if known.</span>';
 export const ticket=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 export const receipt=(x,key)=>x.tracked?'<p>Check who received your request and save your private link to see replies for 90 days. No booking has been made.</p><a class="btn" href="/vendor-quotes.html#'+key+'">See matches &amp; replies →</a>':'<p>Your request is with the SMV team. No booking has been made.</p>';
-export function request(kind,context,id,city){
+export function request(kind,context,id,city,packages=[]){
  const quote=kind==='quote';
  const d=modal('<small>'+(quote?'CUSTOMER ENQUIRY':'VENDOR PLANS')+'</small><h2>'+(quote?'Request a quote':'Request a call')+'</h2><p>'+esc(context)+'</p>'+
   '<form class="stack"><label>Your name<input name="name" autocomplete="name" required minlength="2" maxlength="75"></label>'+phone+trap+
@@ -36,6 +36,21 @@ export function request(kind,context,id,city){
   '<p role="alert"></p><button>Send request →</button></form>');
  const f=d.querySelector('form');
  if(quote&&cities.includes(city))f.elements.city.value=city;
+ if(quote&&packages.some(p=>p.unit==='guest')){
+   const guest=f.elements.guests;
+   const note=document.createElement('div');note.className='notice';note.setAttribute('role','status');
+   guest.closest('.pair').after(note);
+   guest.oninput=()=>{
+     const n=Number(guest.value);
+     const rates=packages.filter(p=>p.unit==='guest');
+     const min=Math.min(...rates.map(minimumGuests));
+     const totals=rates.map(p=>packageEstimate(p,n)).filter(Boolean);
+     note.textContent=!n||!guest.validity.valid?(min?'Per-guest packages start at '+min+' guests. ':'')+'Enter the guest count for an estimate.':
+       totals.length?'Per-guest packages from '+money(Math.min(...totals))+' for '+n+' guests. Confirm taxes and extras.':
+       'Below the '+min+'-guest minimum. Ask for a custom quote before booking.';
+   };
+   guest.oninput();
+ }
  f.onsubmit=async ev=>{
    ev.preventDefault();f.querySelector('button').disabled=true;
    const data=Object.fromEntries(new FormData(f));
@@ -51,7 +66,7 @@ export const listURL=(city='',category='')=>'/vendors.html?'+new URLSearchParams
 export const tag=v=>v.sponsored?'<span class="sponsor">Sponsored</span>':'';
 function estimate(v,guests){
  if(!Number.isSafeInteger(guests)||guests<1||guests>100000)return '';
- const rates=v.packages.filter(p=>p.unit==='guest').map(p=>p.price);
- return rates.length?'<p><strong>'+money(Math.min(...rates)*guests)+'</strong> for '+guests+' guests · starting estimate</p>':'';
+ const rates=v.packages.filter(p=>p.unit==='guest').map(p=>packageEstimate(p,guests)).filter(Boolean);
+ return rates.length?'<p><strong>'+money(Math.min(...rates))+'</strong> for '+guests+' guests · starting estimate</p>':'';
 }
-export const card=(v,guests=0)=>'<a href="'+esc(profileURL(v.id))+'" class="vcard"><div><img loading="lazy" src="'+esc(v.photos[0])+'" alt="'+esc(v.name)+'">'+tag(v)+'</div><div><small>'+esc(v.category)+'</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.area)+', '+esc(v.city)+'</p><div class="row"><b>From '+minPrice(v)+'</b><strong>View profile →</strong></div>'+estimate(v,guests)+'</div></a>';
+export const card=(v,guests=0,reason='')=>'<a href="'+esc(profileURL(v.id))+'" class="vcard"><div><img loading="lazy" src="'+esc(v.photos[0])+'" alt="'+esc(v.name)+'">'+tag(v)+'</div><div><small>'+esc(v.category)+'</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.area)+', '+esc(v.city)+'</p><div class="row"><b>From '+minPrice(v)+'</b><strong>View profile →</strong></div>'+estimate(v,guests)+(reason?'<div class="fit-line">'+esc(reason)+'</div>':'')+'</div></a>';

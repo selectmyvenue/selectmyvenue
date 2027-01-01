@@ -118,6 +118,7 @@ export function workspace({db,messaging,payments,features={},check,clean,digest,
    const purchase=v.next_plan||(v.review==='pending'&&v.price?{plan:v.plan,price:v.price,term:v.term,reported:v.reported_ref}:null);
    const update=async patch=>check(result(await vendors().update({...patch,revision:v.revision+1}).eq('id',v.id).eq('revision',v.revision).select('id').maybeSingle()),'Refresh to see the latest details.');
    if(action==='checkout'){
+     check(v.checkout_id||v.verification_address?.verified_at,'Verify the business address with SMV before starting checkout.');
      await limit(req,'vendor-checkout',8,a.id);
      return payments.create(v,b,purchase);
    }
@@ -148,8 +149,9 @@ export function workspace({db,messaging,payments,features={},check,clean,digest,
    }
    if(action==='desk'){
      const {id,business,category,city,plan,term,price,review,payment,expires_at,profile}=v;
-     const ready=Boolean(purchase&&(v.next_plan?review==='approved':v.cleared_by));
-     const out={handle:a.handle,features:visible,card:{features:visible,checkoutOpen:!!v.checkout_id,phoneVerified:!!v.phone_verified_at,emailVerified:!!v.email_verified_at,id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,purchase,
+     const addressHold=!!purchase&&!v.verification_address?.verified_at&&!purchase.reported&&!v.checkout_id;
+     const ready=Boolean(!addressHold&&purchase&&(v.next_plan?review==='approved':v.cleared_by));
+     const out={handle:a.handle,features:visible,card:{features:visible,checkoutOpen:!!v.checkout_id,phoneVerified:!!v.phone_verified_at,emailVerified:!!v.email_verified_at,id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,addressHold,purchase,
       address:ownerAddress(v.verification_address),upi:ready&&!purchase.reported&&!v.checkout_id?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
       receipts:result(await db.from('smv_vendor_payments').select('price,reference,confirmed_at').eq('vendor_id',id).order('confirmed_at',{ascending:false}).limit(20))};
      if(payments?.configured)out.receipts=(await payments.history(id,out.receipts)).slice(0,20);

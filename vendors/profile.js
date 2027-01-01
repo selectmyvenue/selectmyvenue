@@ -1,5 +1,5 @@
-import {money} from './catalog.js?v=vendor2412c';
-import {app,$,args,api,esc as e,request,tag,modal,minPrice,listURL} from './ui.js?v=20261229-verify-2';
+import {money,minimumGuests} from './catalog.js?v=20270101-fit';
+import {app,$,args,api,esc as e,request,tag,modal,minPrice,listURL} from './ui.js?v=20270101-fit';
 function publishMetadata(v){
  const url='https://selectmyvenue.com/vendor.html?id='+encodeURIComponent(v.id);
  const description=(v.name+' offers '+v.category+' in '+[v.area,v.city].filter(Boolean).join(', ')+
@@ -33,15 +33,15 @@ async function start(){
  '<div class="profile-about">'+(v.about?'<h2>About</h2><p>'+e(v.about)+'</p>':'')+(links?'<div class="actions">'+links+'</div>':'')+'</div>'+
  '<aside class="box stack profile-quote"><small>PACKAGES FROM</small><h2>'+minPrice(v)+'</h2><button id="quote">Request a quote →</button>'+
  (v.phone?'<a id="tel" href="tel:+91'+e(v.phone)+'" class="btn alt">Call +91 '+e(v.phone)+'</a><a class="btn alt" id="wa" target="_blank" rel="noopener" href="https://wa.me/91'+e(v.phone)+'?text='+encodeURIComponent('Hi, I found '+v.name+' on Select My Venue. Can you share availability and package details?')+'">WhatsApp vendor →</a>':'<span>Send a quote request here. The vendor can contact you using the number you share.</span>')+'<span>Confirm availability and final pricing with the vendor.</span></aside></section>'+
- '<section class="profile-packages"><small>PRICING &amp; INCLUSIONS</small><h2>Service packages</h2><div class="cards">'+v.packages.map((p,i)=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+(p.unit?' / '+e(p.unit):'')+'</strong>'+(p.info?'<p>'+e(p.info)+'</p>':'')+'<button type="button" class="alt" data-package="'+i+'">Enquire about this package →</button></article>').join('')+'</div></section>';
+ '<section class="profile-packages"><small>PRICING &amp; INCLUSIONS</small><h2>Service packages</h2><div class="cards">'+v.packages.map((p,i)=>'<article class="box"><h3>'+e(p.name)+'</h3><strong>'+money(p.price)+(p.unit?' / '+e(p.unit):'')+'</strong>'+(minimumGuests(p)?'<p class="fit-line">From '+minimumGuests(p)+' guests · '+money(p.price*minimumGuests(p))+' minimum</p>':'')+(p.info?'<p>'+e(p.info)+'</p>':'')+'<button type="button" class="alt" data-package="'+i+'">Enquire about this package →</button></article>').join('')+'</div></section>';
  app.querySelectorAll('[data-package]').forEach(button=>button.onclick=()=>{
    const pack=v.packages[Number(button.dataset.package)];
-   request('quote',v.name+' · '+pack.name,v.id,v.city);
+   request('quote',v.name+' · '+pack.name,v.id,v.city,[pack]);
    const brief=document.querySelector('dialog[open] textarea[name=brief]');
    if(brief)brief.value='Interested in '+pack.name+'. ';
  });
  $('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:v.name,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied ✓'}}catch{}};
- $('quote').onclick=()=>request('quote',v.name,v.id,v.city);
+ $('quote').onclick=()=>request('quote',v.name,v.id,v.city,v.packages);
  if($('tel')){$('tel').onclick=()=>track('call');$('wa').onclick=()=>track('whatsapp')}
  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
    const d=modal('<img class="large" alt="Portfolio">'+(photos.length>1?'<div class="row"><button aria-label="Previous">←</button><b aria-live="polite"></b><button aria-label="Next">→</button></div>':''));
