@@ -69,6 +69,21 @@ assert.equal((await owner('business-address',{...address,revision:v.revision-1})
 assert.equal((await owner('business-address',{...address,street:'Shop 5, Alternate Road',verified_at:'yesterday',revision:v.revision})).status,200);
 assert.equal(v.verification_address.verified_at,undefined);
 assert.equal(v.review,'pending');
+for(const [action,body] of [['decide',{decision:'approve'}],['admin-plan',{plan:'free',step:'publish'}]]){
+ const blocked=await call(action,{id,revision:v.revision,checked:true,...body},true);
+ assert.equal(blocked.status,400);assert.match(blocked.json.error,/private business address/);
+}
+const cater={price:1500,unit:'guest',info:'Minimum 100 guests'};
+assert.equal(catalog.packageEstimate(cater,50),null);
+assert.equal(catalog.packageEstimate(cater,100),150000);
+assert.equal(catalog.packageEstimate({...cater,minGuests:120},100),null);
+assert.equal(catalog.minimumGuests({...cater,info:'Served 100 guests last time'}),0);
+assert.equal(catalog.minimumGuests({...cater,unit:'event'}),0);
+for(const query of ['GGN shaadi ka khana 100 log ₹1500 per plate','Gurgaon catering 100 guests 1.5k/plate','गुरुग्राम शादी का खाना १०० लोग ₹१५०० per plate']){
+ const m=catalog.matchLocal(query);
+ assert.equal(m.category,'Event catering');assert.equal(m.city,'Gurgaon');assert.equal(m.guests,100);assert.equal(m.budget,150000);
+}
+assert.equal(catalog.matchLocal('catering at ₹1500 per plate').budget,0);
 v.review='approved';v.activated_at=new Date().toISOString();
 for(const action of ['list','profile','suggest']){
  const item=(await call(action,{id,city:v.city})).json.items[0];
@@ -130,6 +145,9 @@ assert.equal((await owner('lead',quote)).status,400);
 assert.equal((await owner('lead',{id:r.id,stage:'contacted',note:'paid'})).status,400);
 assert.equal((await owner('subscribe',{plan:'basic',term:'yearly',price:1,publish:true})).status,200);
 assert.equal(v.next_plan.price,2999);assert.equal(v.plan,'free');
+const held=(await owner('desk')).json.card;
+assert.equal(held.addressHold,true);assert.equal(held.ready,false);assert.equal(held.upi,null);
+assert.match((await owner('checkout')).json.error,/business address/);
 assert.equal((await owner('cancel-plan-request',{notPaid:false})).status,400);
 assert.equal((await call('cancel-plan-request',{session:'invalid',notPaid:true})).status,400);
 assert.equal((await owner('cancel-plan-request',{notPaid:true})).status,200);

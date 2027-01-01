@@ -117,3 +117,11 @@ html body #home .smv-match-line a.vs-list{font:680 14px/1.25 system-ui;color:#ff
 .vs-block .vs-faq details p{margin:10px 0 2px;max-width:780px}
 .vs-block .vs-search-trust{font-size:14px;padding-top:10px;border-top:1px solid #dfeae2}
 @media(max-width:650px){.vs-block .vs-search-guide{margin:24px 0;padding:18px 14px}.vs-block .vs-search-guide h2{font-size:25px}.vs-block .vs-faq details{padding:12px}}
+
+html:not(.smv-customer) body #home .smv-match-line a.vs-list{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px!important;border:1px solid #ffe4aaab;background:#103d34ed;border-radius:24px;text-decoration:none;color:#fff7e1!important}
+html:not(.smv-customer) body #home .smv-match-line a.vs-list:hover{background:#116550}
+html body #home .smv-match-line{flex-wrap:wrap}
+@media(max-width:480px){
+ html body #home .smv-match-line{gap:7px!important}
+ html:not(.smv-customer) body #home .smv-match-line a.vs-list,html body #home .smv-match-line a.vs-find{padding:0 10px!important;font-size:12px!important}
+}

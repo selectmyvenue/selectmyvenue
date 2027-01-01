@@ -1,6 +1,6 @@
 import {validBankReference} from './bank-reference.js';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
-import { categories, cities, events, planFor, publicKey, live, matchLocal } from '../../../vendors/catalog.js';
+import { categories, cities, events, planFor, publicKey, live, matchLocal, minimumGuests, plateBudget } from '../../../vendors/catalog.js';
 
 import {choicesFor,savePlan} from './plan-choice.js';
 import {channels} from './channels.js';
@@ -56,6 +56,14 @@ const payments=checkout({db,env,check,result,planFor});
 const features={...messaging.features,razor:payments.enabled};
 const displayFeatures=async()=>({...await messaging.publicFeatures(),razor:payments.enabled});
 const portal=workspace({db,messaging,payments,features,check,clean,digest,limit,result,vendors,planFor,live,validId,signed,removePhotos:paths=>bucket.remove(paths)});
+function packageMinimum(p,info){
+ if(p.unit!=='guest')return {};
+ if(p.minGuests!=null)check(Number.isSafeInteger(p.minGuests)&&p.minGuests>0&&p.minGuests<=100000,'Minimum guests must be a whole number from 1 to 100,000.');
+ const legacy=minimumGuests({unit:'guest',info});
+ check(!legacy||!p.minGuests||p.minGuests===legacy,'Check the minimum guest count against your package description.');
+ const n=p.minGuests||legacy;
+ return n?{minGuests:n}:{};
+}
 async function apply(form){
   const b=JSON.parse(form.get('data')||'{}');
   check(!b.website&&b.consent===true&&phone(b.phone)&&clean(b.owner,70).length>=2);
@@ -70,7 +78,7 @@ async function apply(form){
   const packages=b.packages.map(p=>{
     const name=clean(p.name,70),info=clean(p.info,400);
     check(name.length>=2&&Number.isSafeInteger(p.price)&&p.price>0&&p.price<=100000000&&info.length>=3,'Enter the name, price and inclusions of each package.');
-    check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit}
+    check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit,...packageMinimum(p,info)}
   });
   const verification_address=portal.address(b);
   const phoneProof=features.sms||features.whatsapp?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id,!features.sms)}:{};
@@ -127,7 +135,7 @@ async function portfolioSubmit(req,form){
   const packages=b.packages.map(p=>{
     const name=clean(p.name,70),info=clean(p.info,400);
     check(name.length>=2&&info.length>=3&&Number.isSafeInteger(p.price)&&p.price>0&&p.price<=100000000&&['guest','event','day'].includes(p.unit),'Check each package.');
-    return {name,info,price:p.price,unit:p.unit};
+    return {name,info,price:p.price,unit:p.unit,...packageMinimum(p,info)};
   });
   portal.publicCopy(v.plan,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],v.verification_address?.line);
   const photos=form.getAll('photo');
@@ -187,12 +195,14 @@ async function interpret(query){
   const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(8500),
    headers:{Authorization:'Bearer '+env('OPENAI_API_KEY'),'Content-Type':'application/json'},
    body:JSON.stringify({model:'gpt-4.1-mini',store:false,max_output_tokens:480,
-    instructions:'Extract a single event vendor request in English or Hinglish. Output JSON fields city, category, event, guests (explicit number of people only) and budget (maximum total INR integer, never guest count). Missing = empty string or zero. Never invent a match. Gurugram or GGN means Gurgaon. Categories: '+categories.join(', ')+'. Cities: '+cities.join(', ')+'. Events: '+events.join(', '),
+    instructions:'Extract a single event vendor request in English or Hinglish. Output JSON fields city, category, event, guests (explicit number of people only) and budget (maximum total INR integer, never guest count. Multiply per-plate rates by the explicit guest count, or use zero for an unknown headcount). Missing = empty string or zero. Never invent a match. Gurugram or GGN means Gurgaon. Categories: '+categories.join(', ')+'. Cities: '+cities.join(', ')+'. Events: '+events.join(', '),
     input:'Extract JSON for this search: '+raw,text:{format:{type:'json_object'}}})});
   if(!r.ok){console.log('Vendor search provider',r.status,(await r.json()).error?.code);return fallback;}
   const x=JSON.parse((await r.json()).output.flatMap(i=>i.content||[]).find(a=>a.type==='output_text').text);
-  return {ai:true,guests:fallback.guests||(Number.isSafeInteger(x.guests)&&x.guests>0&&x.guests<=100000?x.guests:0),city:cities.includes(x.city)?x.city:fallback.city,category:categories.includes(x.category)?x.category:fallback.category,
-   event:events.includes(x.event)?x.event:fallback.event,budget:Number.isSafeInteger(x.budget)&&x.budget>0&&x.budget<=100000000?x.budget:fallback.budget};
+  const guests=fallback.guests||(Number.isSafeInteger(x.guests)&&x.guests>0&&x.guests<=100000?x.guests:0);
+  const plate=plateBudget(raw,guests);
+  return {ai:true,guests,...(plate?{plateRate:plate.rate}:{}),city:cities.includes(x.city)?x.city:fallback.city,category:categories.includes(x.category)?x.category:fallback.category,
+   event:events.includes(x.event)?x.event:fallback.event,budget:plate?plate.budget:Number.isSafeInteger(x.budget)&&x.budget>0&&x.budget<=100000000?x.budget:fallback.budget};
  }catch{return fallback}
 }
 
@@ -313,6 +323,9 @@ async function serve(req,action,b){
    return {ok:true};
  }
  if(v.checkout_id&&['admin-plan','decide'].includes(action))check(false,'A checkout is open. Check the gateway payment status first.');
+ // Keep cancellation and review available even if an older record has no address.
+ if((action==='admin-plan'||(action==='decide'&&['approve','clear','activate','renew'].includes(b.decision)))&&!v.verification_address?.verified_at)
+   throw new InputError('Verify the private business address in this application first.');
  if(action==='admin-plan')return savePlan({db,check,clean},actor,v,b);
  if(action==='portfolio-decision')return portfolioDecision(v,actor,b);
  if(action==='review'){

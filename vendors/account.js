@@ -1,7 +1,7 @@
 import {verifyContact} from './verification.js?v=20261231-notify';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
-import {planFor,plans,money,cities,events,groups} from './catalog.js?v=vendor2412c';
-import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20261229-verify-2';
+import {planFor,plans,money,cities,events,groups,minimumGuests,packageEstimate} from './catalog.js?v=20270101-fit';
+import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20270101-fit';
 const key='smvVendor',session=()=>sessionStorage.getItem(key);
 const rpc=(action,b={})=>api(action,{...b,session:session()});
 const selected=planFor(args.get('plan')),term=args.get('term')==='yearly'?'yearly':'monthly';
@@ -68,6 +68,7 @@ function currentTerm(v){
 function paymentNotice(v){
  const p=v.purchase;
  if(!p)return '';
+ if(v.addressHold)return '<div class="free-plan-callout payment-notice"><div><strong>Address review before payment</strong><p>'+e(fmtPlan(p))+' · Your current listing is unchanged. Wait for SMV verification before paying.</p></div><button type="button" data-plan-jump class="alt">View request</button></div>';
  const invalid=/^[0_-]+$/.test(p.reported||'');
  const message=invalid?'Contact SMV to correct the reference. Please do not pay again.':
    p.reported?'SMV will check your bank reference. Please do not pay twice.':'Open the request for payment instructions.';
@@ -80,7 +81,10 @@ function subscription(v){
  (v.review==='paused'||v.review==='declined'?'<p>Contact SMV to review the next steps.</p>':'');
  const p=v.purchase;
  if(v.portfolio_state==='pending'&&!v.active)html+='<div class="notice stack"><p>Portfolio review is pending. Renew your plan for approval or withdraw the request.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
- if(p&&v.ready){
+ if(p&&v.addressHold){
+   html+='<div class="uppay stack"><b>'+e(fmtPlan(p))+'</b><p>'+(v.address?'SMV will verify your private business address.':'Add your private business address so SMV can verify your listing.')+' Please wait for payment instructions. If you have already paid, call SMV with the reference. Do not pay again.</p><button type="button" class="alt" data-address-jump>Review business address</button>'+
+     (v.review==='approved'?'<button type="button" class="link" data-cancel-plan>Cancel unpaid plan request</button>':'')+'</div>';
+ }else if(p&&v.ready){
    const upi=v.upi;
    html+='<div class="uppay stack"><small>'+paymentStage(p)+'</small><h3>'+fmtPlan(p)+'</h3>'+(v.active?'<p>'+currentTerm(v)+'</p>':'');
    if(p.reported){
@@ -96,9 +100,12 @@ function subscription(v){
    else{
      if(upi?.upi&&upi.payee){
        const pay='upi://pay?'+new URLSearchParams({pa:upi.upi,pn:upi.payee,am:p.price+'.00',cu:'INR',tn:'SMV '+p.plan+' '+p.term,tr:'SMV'+crypto.randomUUID().replaceAll('-','')}).toString().replaceAll('+','%20');
-       html+='<strong>'+e(upi.payee)+' · '+e(upi.upi)+'</strong><p>Check that your UPI app shows this business name and exactly '+money(p.price)+'. Stop if either differs. You can also copy the UPI ID into your app.</p>'+actionLink(pay,'Pay '+money(p.price)+' by UPI');
+       html+='<div><b>1. Pay once in your UPI app</b><p>Check the name and amount before paying. Stop if either differs.</p></div>'+
+         '<div class="payee-row"><div><strong>'+e(upi.payee)+' · '+money(p.price)+'</strong><br><span id="payeeId">'+e(upi.upi)+'</span></div><button type="button" class="alt" id="copyUpi">Copy UPI ID</button></div>'+
+         actionLink(pay,'Pay '+money(p.price)+' by UPI')+
+         '<div><b>2. Return here with the UTR</b><p>Open the successful payment receipt in your UPI app. Copy its UTR or bank reference below. If debited, do not pay again.</p></div>';
      }else html+='<p>UPI instructions are not active yet. Call SMV on +91 83683 22256 for verified payment instructions. Enter your bank reference only after paying.</p>';
-     html+='<form data-form="utr" class="stack"><label>Already paid? Enter your bank UTR or transaction reference<input name="reference" required pattern="(?![0_\\-]+$)[A-Za-z0-9_\\-]{6,64}" title="Enter 6 to 64 letters, numbers, underscores or hyphens from the bank receipt. Placeholder zeros are invalid." autocomplete="off" maxlength="64"></label><p>Never enter a PIN or OTP here. Your paid term starts after SMV confirms the credit. Renewals extend from the later of expiry or verification.</p><button>Submit for verification</button><span role="alert"></span></form>';
+     html+='<form data-form="utr" class="stack"><label>Already paid? Enter your bank UTR or transaction reference<input name="reference" required pattern="(?![0_\\-]+$)[A-Za-z0-9_\\-]{6,64}" title="Enter 6 to 64 letters, numbers, underscores or hyphens from the bank receipt. Placeholder zeros are invalid." autocomplete="off" maxlength="64"></label><p>Never enter a PIN or OTP here. SMV checks the bank credit manually before activation. Renewals extend from the later of expiry or verification.</p><button>Submit for verification</button><span role="alert"></span></form>';
    }
    html+=(v.review==='approved'&&!p.reported&&!v.checkoutOpen?'<button class="link" data-cancel-plan type="button">Cancel unpaid plan request</button>':'')+'</div>';
  }else if(!p&&v.review==='approved'){
@@ -116,7 +123,7 @@ const selectOptions=(values,value)=>values.map(x=>'<option'+(x===value?' selecte
 function packageFields(k={}){
  return '<div class="box stack portfolio-package"><div class="row"><b>Service package</b><button type="button" class="link portfolio-remove">Remove</button></div>'+
  '<label>Name<input required name="package" minlength="2" maxlength="70" value="'+e(k.name)+'"></label><div class="pair"><label>Price ₹<input required type="number" name="price" min="1" max="100000000" value="'+e(k.price)+'"></label>'+
- '<label>Pricing unit<select name="unit">'+selectOptions(['event','guest','day'],k.unit)+'</select></label></div><label>Inclusions<textarea required name="info" minlength="3" maxlength="400">'+e(k.info)+'</textarea></label></div>';
+ '<label>Pricing unit<select name="unit">'+selectOptions(['event','guest','day'],k.unit)+'</select></label></div><label>Inclusions<textarea required name="info" minlength="3" maxlength="400">'+e(k.info)+'</textarea></label><label'+(k.unit==='guest'?'':' hidden')+'>Minimum guests (optional)<input type="number" min="1" max="100000" step="1" name="minGuests" value="'+(minimumGuests(k)||'')+'"'+(k.unit==='guest'?'':' disabled')+'></label></div>';
 }
 function portfolioForm(v,p){
  if(v.portfolio_state==='pending')return '<div class="notice stack"><h3>Portfolio review pending</h3><p>Your existing public profile remains unchanged while SMV verifies your proposal.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
@@ -156,6 +163,11 @@ function bindPortfolio(v){
  const packageControls=()=>{add.hidden=packages.children.length>=p.packages;packages.querySelectorAll('button').forEach(x=>x.hidden=packages.children.length===1)};
  packageControls();
  add.onclick=()=>{if(packages.children.length<p.packages)packages.insertAdjacentHTML('beforeend',packageFields());packageControls()};
+ packages.onchange=ev=>{
+   if(ev.target.name!=='unit')return;
+   const m=ev.target.closest('.portfolio-package').querySelector('[name=minGuests]');
+   m.disabled=m.parentElement.hidden=ev.target.value!=='guest';
+ };
  packages.onclick=ev=>{if(ev.target.classList.contains('portfolio-remove')&&packages.children.length>1){ev.target.closest('.portfolio-package').remove();packageControls()}};
  const thumbs=()=>{preview.innerHTML=photos.map((x,i)=>'<div class="row"><img style="width:100px;height:75px;object-fit:cover" alt="Replacement photo '+(i+1)+'" src="'+e(x.url)+'"><button type="button" data-cover="'+i+'" class="alt">'+(i?'Set cover':'Cover selected')+'</button><button type="button" data-remove="'+i+'" class="link">Remove</button></div>').join('')};
  preview.onclick=ev=>{const {cover,remove}=ev.target.dataset;if(cover!==undefined)photos.unshift(...photos.splice(+cover,1));if(remove!==undefined)URL.revokeObjectURL(photos.splice(+remove,1)[0].url);thumbs()};
@@ -170,7 +182,7 @@ function bindPortfolio(v){
    ev.preventDefault();if(btn.disabled)return;
    if(v.features?.sms&&!verified()){alert.textContent='Verify your new mobile number before submitting.';return}
    const d=new FormData(f),payload={...Object.fromEntries(d),events:d.getAll('events'),consent:d.has('consent'),session:session(),revision:v.revision,
-     packages:[...packages.children].map(x=>({name:x.querySelector('[name=package]').value,price:+x.querySelector('[name=price]').value,unit:x.querySelector('[name=unit]').value,info:x.querySelector('[name=info]').value}))};
+     packages:[...packages.children].map(x=>({name:x.querySelector('[name=package]').value,price:+x.querySelector('[name=price]').value,unit:x.querySelector('[name=unit]').value,info:x.querySelector('[name=info]').value,...(x.querySelector('[name=minGuests]:enabled')?.value?{minGuests:+x.querySelector('[name=minGuests]').value}:{})}))};
    if(!payload.events.length){alert.textContent='Select at least one event.';return}
    const body=new FormData();body.set('data',JSON.stringify(payload));photos.forEach(x=>body.append('photo',x.blob,'portfolio.jpg'));
    btn.disabled=input.disabled=true;alert.textContent='Submitting for review…';
@@ -187,6 +199,13 @@ function notifications(v){
  (c.email&&n.emailEnabled&&!v.emailVerified?'<div id="verify-email"></div>':'')+
  (c.sms||c.whatsappOtp?v.phoneVerified?'<b>Mobile number verified</b>':'<div id="verify-mobile"></div>':'')+'</section>';
 }
+function alertPrompt(v){
+ const n=v.notification_preferences||{},ch=v.features||{};
+ if((ch.email&&n.emailEnabled&&v.emailVerified)||(ch.whatsapp&&n.whatsapp&&v.phoneVerified))return '';
+ const available=[ch.email&&'email',ch.whatsapp&&'WhatsApp'].filter(Boolean);
+ if(!available.length)return '';
+ return '<div class="alert-prompt"><div><strong>Get alerts even when this tab is closed</strong><p>Choose '+available.join(' or ')+' and verify your contact. Alerts start after publication. Customer details stay in your inbox.</p></div><button class="alt" type="button" data-alert-jump>Set up alerts →</button></div>';
+}
 function listingTips(v,p){
  const tips=[],packs=v.profile.packages,n=v.photo_count||0;
  if(n<Math.min(3,p.photos))tips.push('Show a complete setup and a close-up. Select all the photos you want to keep when replacing your portfolio.');
@@ -194,6 +213,7 @@ function listingTips(v,p){
  if((v.profile.about||'').replace(/[.\s]/g,'').length<70)tips.push('Introduce your team, specialities and the events you cover.');
  if(packs.some(x=>(x.info||'').trim().length<28))tips.push('List package inclusions, hours, team size and any extra charges.');
  return '<div class="profile-summary"><small>'+e(p.title)+' · Published profile</small><h2>'+e(v.business)+'</h2><p>'+e(v.category)+' · '+e(v.profile.area)+', '+e(v.city)+'</p>'+
+   '<div class="profile-progress"><b>Profile completeness · '+(100-20*tips.length)+'%</b><progress max="5" value="'+(5-tips.length)+'" aria-label="Profile completeness"></progress><span>Published listing, photos, service area, introduction and package details</span></div>'+
    '<div class="actions"><span class="chip">'+n+' / '+p.photos+' photos</span><span class="chip">'+packs.length+' / '+p.packages+' packages</span></div>'+
    '<div class="actions">'+actionLink(profileURL(v.id),'View public profile')+'</div></div>'+
    (tips.length?'<aside class="profile-tips"><strong>Help customers choose your business</strong><ul>'+tips.map(t=>'<li>'+e(t)+'</li>').join('')+'</ul></aside>':'');
@@ -210,9 +230,9 @@ function lead(x,v){
  const r=x.smv_vendor_requests;
  const summary=[r.occasion,[r.locality,r.city].filter(Boolean).join(', ')||'Confirm event area',date(r.event_day),r.event_day&&r.slot,r.guests&&r.guests+' guests',r.budget&&money(r.budget)].filter(Boolean).join(' · ');
  const stages=['contacted','quoted',...(v.paid?['follow-up']:[]),'booked','lost','declined'];
- const price=p=>p.unit==='guest'?(r.guests?p.price*r.guests:null):p.price;
+ const price=p=>packageEstimate(p,r.guests);
  const fits=v.profile.packages.filter(p=>price(p)&&(!r.budget||price(p)<=r.budget)).sort((a,b)=>price(a)-price(b));
- const tip=!r.event_day?'Confirm the date and slot first.':!r.guests?'Check guest count before quoting.':!fits.length?'Clarify the budget and inclusions.':'Check availability before committing.';
+ const tip=!r.event_day?'Confirm the date and slot first.':!r.guests?'Check guest count before quoting.':v.profile.packages.every(p=>minimumGuests(p)>r.guests)?'Below your package minimum. Discuss a custom quote before quoting.':!fits.length?'Clarify the budget and inclusions.':'Check availability before committing.';
  return '<article class="box stack lead"><div class="row"><small>'+date(x.created_at)+' · '+(r.kind==='quote'?'Profile request':'Matched enquiry')+'</small><span class="stage '+(x.stage==='new'?'new':'')+'">'+e(x.stage)+'</span></div><div><h3>'+e(r.name)+'</h3><p>'+e(summary)+'</p><p>'+e(r.brief)+'</p></div>'+
  '<div class="actions"><a class="mobile-link" href="tel:+91'+e(r.phone)+'">+91 '+e(r.phone)+'</a>'+(v.paid?'<a class="btn alt" rel="noopener noreferrer" target="_blank" href="https://wa.me/91'+e(r.phone)+'">WhatsApp</a>':'')+'</div>'+
  (open(x)?'<div class="tally"><b>Suggested next step</b><p>'+e(tip)+' '+(fits.length?'Check '+e(fits[0].name)+' from '+money(price(fits[0]))+' for this request.':'')+'</p></div>':'')+
@@ -251,7 +271,7 @@ function draw(){
    app.innerHTML='<div class="workspace">'+nav+'<div class="example tabhead"><small>'+e(planFor(v.plan).title)+' &nbsp; / &nbsp; '+e(status(v))+'</small><strong>'+e(v.business)+'</strong><p>'+e(v.category)+' · '+e(v.city)+'</p></div>'+
     '<aside class="vendor-demand-benefit">'+contactNotice(v.plan!=='free',v.active)+'<p>Customers choose who receives a quote request. Their venue enquiries are not automatically shared with vendors. <a href="/vendors.html" target="_blank" rel="noopener">View directory →</a></p></aside>'+
     (!v.address&&v.review!=='declined'&&tab!=='Business address'?'<div class="address-reminder"><b>SMV needs your private business address for verification.</b><button type="button" data-tab="Business address" class="link">Add address →</button></div>':'')+
-    '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+tabs[tab](v)+'</div>';
+    '<div class="tabs">'+Object.keys(tabs).map(s=>'<button data-tab="'+e(s)+'" class="'+(tab===s?'':'alt')+'">'+e(s)+'</button>').join('')+'</div><div id="hint" role="status"></div>'+(tab==='Inbox'||(v.review==='pending'&&tab==='Plan & payment')?alertPrompt(v):'')+tabs[tab](v)+'</div>';
    if(v.active&&'Notification' in window&&Notification.permission!=='denied'&&!watching){
      $('hint').insertAdjacentHTML('beforebegin','<button class="link" id="alerts">Get new enquiry alerts while this tab is open</button>');
      $('alerts').onclick=async ev=>{
@@ -264,6 +284,11 @@ function draw(){
    bindPortfolio(v);
    verifyContact($('verify-email'),'email',v.notification_preferences?.email,rpc,()=>load());
    verifyContact($('verify-mobile'),v.features?.sms?'mobile':'whatsapp',v.phone,rpc,()=>load());
+   if($('copyUpi'))$('copyUpi').onclick=async ev=>{
+     const btn=ev.currentTarget,upi=$('payeeId');
+     try{await navigator.clipboard.writeText(upi.textContent);btn.textContent='Copied ✓'}
+     catch{const r=document.createRange();r.selectNodeContents(upi);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Copy selected ID'}
+   };
    if($('startCheckout'))$('startCheckout').onclick=async ev=>{
      const button=ev.currentTarget,msg=$('checkoutStatus');
      button.disabled=true;msg.textContent='Opening secure checkout…';
@@ -277,6 +302,8 @@ function draw(){
    if($('filter'))$('filter').onchange=ev=>{stageFilter=ev.target.value;draw()};
    if($('callback'))$('callback').onclick=()=>request('callback',v.business+' · '+fmtPlan(v.purchase||v));
    app.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{tab=x.dataset.tab;draw()});
+   app.querySelector('[data-address-jump]')?.addEventListener('click',()=>{tab='Business address';draw()});
+   app.querySelector('[data-alert-jump]')?.addEventListener('click',()=>{tab='Notifications';draw()});
    app.querySelector('[data-plan-jump]')?.addEventListener('click',()=>{tab='Plan & payment';draw()});
    app.querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>save('block',{remove:true,day:x.dataset.open,slot:x.dataset.slot},x));
    app.querySelectorAll('[data-plan-help]').forEach(x=>x.onclick=()=>request('callback',v.business+' · change to '+planFor(x.dataset.planHelp).title));
@@ -293,7 +320,7 @@ function draw(){
        if(publish.checked){
          f.elements.stage.value='quoted';
          const r=current.leads.find(x=>x.request_id===f.elements.id.value)?.smv_vendor_requests;
-         const choices=v.profile.packages.map(p=>({...p,total:p.unit==='guest'?p.price*(r?.guests||0):p.price})).filter(p=>p.total>0&&(!r?.budget||p.total<=r.budget)).sort((a,b)=>a.total-b.total);
+         const choices=v.profile.packages.map(p=>({...p,total:packageEstimate(p,r?.guests)})).filter(p=>p.total>0&&(!r?.budget||p.total<=r.budget)).sort((a,b)=>a.total-b.total);
          const pick=choices[0];
          if(pick&&!f.elements.offer.value&&!f.elements.amount.value){
            f.elements.amount.value=pick.total;
@@ -311,7 +338,9 @@ function draw(){
      };
    });
  }
- $('exit').onclick=async()=>{clearInterval(timer);const token=session();sessionStorage.removeItem(key);current=null;watching=false;auth();await api('logout',{session:token}).catch(()=>{})};
+ $('exit').onclick=async()=>{clearInterval(timer);const token=session();sessionStorage.removeItem(key);
+   for(const k of Object.keys(sessionStorage))if(k.startsWith('smvListingDraft:'))sessionStorage.removeItem(k);
+   current=null;watching=false;auth();await api('logout',{session:token}).catch(()=>{})};
  $('refresh').onclick=()=>load();
 }
 async function save(action,b,button){
