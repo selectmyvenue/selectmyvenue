@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#062f26">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true ||
+        new URLSearchParams(location.search).get('smv_app') === 'customer') {
+      location.replace('/?smv_app=customer');
+    }
+  </script>
+<title>List your venue or event business in Delhi NCR | Select My Venue</title>
+<meta name="description" content="Own a venue or provide event services in Delhi NCR? Apply for a venue listing or start a free vendor profile. See what to prepare and invite a business you recommend.">
+<link rel="canonical" href="https://selectmyvenue.com/join/">
+<link rel="icon" href="/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://selectmyvenue.com/join/">
+<meta property="og:title" content="List your venue or event services in Delhi NCR">
+<meta property="og:description" content="Start free with Select My Venue. Choose your listing, get reviewed and help customers discover your work. Zero booking commission.">
+<meta property="og:image" content="https://selectmyvenue.com/join/delhi-ncr.jpg">
+<meta property="og:image:alt" content="Select My Venue invitation for Delhi NCR venues and event vendors. Illustrative wedding photographer and ceremony setup.">
+<meta property="og:site_name" content="Select My Venue">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/join/join.css?v=1">
+<script defer src="/smv-analytics.js?v=20270102-join" data-smv-analytics></script>
+<script defer src="/join/join.js?v=1"></script>
+</head>
+<body>
+<header>
+ <div class="shell bar"><a href="/" aria-label="Select My Venue home"><img src="/logo.png" width="488" height="83" alt="Select My Venue"></a>
+ <button id="lang" type="button" hidden>हिंदी</button></div>
+ <div class="shell intro">
+   <span class="kicker" data-hi="दिल्ली एनसीआर  ·  वैन्यू और इवेंट सर्विसेज़">DELHI NCR &nbsp; / &nbsp; BUSINESS LISTINGS</span>
+   <h1 data-hi="आप क्या लिस्ट करना चाहते हैं?">What would you like to list?</h1>
+   <p data-hi="शुरुआत मुफ़्त है। बुकिंग पर कोई कमीशन नहीं।">Start free. Zero booking commission.</p>
+ </div>
+</header>
+<main class="shell">
+ <section class="routes" aria-label="Registration options">
+  <article>
+   <div class="photo space" aria-hidden="true"></div>
+   <div class="copy">
+     <h2 data-hi="मेरा वैन्यू">My venue</h2>
+     <p data-hi="बैंक्वेट, फार्महाउस, होटल, रेस्टोरेंट या पार्टी लॉन।">Banquet hall, farmhouse, hotel, restaurant or lawn.</p>
+     <p class="details" data-hi="नाम, इलाका और मेहमानों की क्षमता बताएं। फ़ोटो बाद में दे सकते हैं। पार्टनर प्लान अलग हैं।">Share your location and guest capacity. Photos can wait. Venue partner plans are separate.</p>
+     <a class="cta" data-track="join_venue" href="/list-your-venue.html#applyTitle" data-hi="मुफ़्त आवेदन करें →">Apply for free →</a>
+   </div>
+  </article>
+  <article>
+   <div class="photo service" aria-hidden="true"></div>
+   <div class="copy">
+     <h2 data-hi="मेरी इवेंट सर्विस">My event services</h2>
+     <p data-hi="फ़ोटोग्राफ़ी, कैटरिंग, डेकोर, मेकअप, डीजे और अन्य सेवाएं।">Photography, catering, décor, makeup, DJs and more.</p>
+     <p class="details" data-hi="मुफ़्त प्रोफ़ाइल पर 3 फ़ोटो, 1 पैकेज और कोटेशन अनुरोध मिलते हैं। सीधे कॉल और WhatsApp पेड प्लान पर हैं।">Free includes 3 photos, 1 package and a quote inbox. Direct calls and WhatsApp need a paid plan.</p>
+     <a class="cta" data-track="join_vendor" href="/vendor-register.html?plan=free" data-hi="मुफ़्त प्रोफ़ाइल बनाएं →">Create free profile →</a>
+   </div>
+  </article>
+ </section>
+ <div class="notes">
+  <p data-hi="प्रोफ़ाइल जाँच के बाद प्रकाशित होती है। पूछताछ या बुकिंग की गारंटी नहीं है।">Listings go live after review. Enquiries and bookings depend on customer demand.</p>
+  <nav><a href="/vendor-plans.html" data-track="join_plans" data-hi="वेंडर प्लान देखें">Compare vendor plans</a><a href="/vendor-account.html" data-hi="वेंडर लॉगिन">Vendor login</a><a href="tel:+918368322256" data-hi="कॉल करें +91 83683 22256">Call +91 83683 22256</a></nav>
+ </div>
+ <section class="invite" id="invite">
+   <div>
+    <span class="kicker" data-hi="किसी अच्छे बिज़नेस को सुझाएं">SHARE A RECOMMENDATION</span>
+    <h2 data-hi="किसके काम से आपका इवेंट ख़ास बना?">Who made your event special?</h2>
+    <p data-hi="उन्हें सीधे रजिस्ट्रेशन लिंक भेजें। यहाँ उनका नंबर डालने की ज़रूरत नहीं है।">Send them a registration link. No need to enter anyone’s phone number here.</p>
+    <div id="tools" hidden>
+     <label for="forWho" data-hi="निमंत्रण चुनें">Choose an invitation</label>
+     <select id="forWho">
+      <option value="both" data-hi="वैन्यू या वेंडर">Venue or event vendor</option>
+      <option value="venue" data-hi="वैन्यू मालिक">Venue owner</option>
+      <option value="vendor" data-hi="इवेंट वेंडर">Event vendor</option>
+     </select>
+     <p id="preview"></p>
+     <div class="actions"><a class="cta" id="send" rel="noopener noreferrer" target="_blank" data-hi="WhatsApp पर शेयर करें">Share on WhatsApp</a>
+     <button id="copy" type="button" data-hi="लिंक कॉपी करें">Copy link</button></div>
+     <div id="feedback" role="status"></div>
+    </div>
+   </div>
+   <div class="qr">
+    <img src="/join/registration-qr.png" alt="Scan for both registration options" width="180" height="180">
+    <strong>selectmyvenue.com/join</strong>
+    <a href="/join/registration-qr.png" download="Select-My-Venue-Join.png" data-track="join_qr" data-hi="दोनों के लिए QR डाउनलोड करें">Download QR for both</a>
+   </div>
+ </section>
+ <p class="browse"><span data-hi="इवेंट प्लान कर रहे हैं?">Planning an event?</span> <a href="/venues.html" data-hi="वैन्यू देखें">Browse venues</a> · <a href="/vendors.html" data-hi="वेंडर खोजें">Find vendors</a></p>
+</main>
+<footer class="shell"><a href="/">Select My Venue</a> <a href="/privacy.html">Privacy</a> <a href="/terms.html">Terms</a></footer>
+</body></html>

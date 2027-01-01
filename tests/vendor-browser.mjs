@@ -14,6 +14,23 @@ export async function testVendors(browser,base){
    return route.fulfill({json:data[action]||{}});
  });
  try{
+   await p.goto(base+'/join/index.html?phone=6000000000#private');
+   assert.equal(await p.getAttribute('[data-track=join_venue]','href'),'/list-your-venue.html#applyTitle');
+   assert.equal(await p.getAttribute('[data-track=join_vendor]','href'),'/vendor-register.html?plan=free');
+   for(const [who,path] of Object.entries({both:'/join/',venue:'/list-your-venue.html',vendor:'/vendor-plans.html'})){
+     await p.selectOption('#forWho',who);
+     const target=new URL(await p.getAttribute('#send','href'));
+     assert.equal(target.origin,'https://wa.me');
+     const message=target.searchParams.get('text');
+     assert.doesNotMatch(message,/6000000000|private/);
+     const dest=new URL(message.split('\n').pop());
+     assert.equal(dest.origin,'https://selectmyvenue.com');
+     assert.equal(dest.pathname,path);
+     assert.equal(dest.searchParams.get('utm_source'),'whatsapp');
+   }
+   await p.click('#lang');
+   assert.match(await p.innerText('#preview'),/प्रोफ़ाइल/);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.goto(base+'/vendors.html');
    // Customers should be able to reach vendors without opening the phone menu.
    const header=p.locator('#smvSiteHeader');
@@ -106,6 +123,9 @@ export async function testVendors(browser,base){
    await p.getByRole('button',{name:'Compare paid plans',exact:true}).click();
    assert.equal(await p.locator('.upgrade-card').count(),3);
    await p.getByRole('button',{name:'Profile',exact:true}).click();
+   const publicInvite=decodeURIComponent(await p.locator('.profile-summary a[href^="https://wa.me/"]').getAttribute('href'));
+   assert(publicInvite.endsWith('https://selectmyvenue.com/vendor.html?id='+v.id));
+   assert.doesNotMatch(publicInvite,/6000000000|QA owner|qa-user/);
    await p.getByText('Edit full business profile & portfolio for review').click();
    await p.fill('#portfolio-form [name=business]','QA updated business');
    await p.locator('#portfolio-photos').setInputFiles('assets/hero/sangeet-engagement.webp');
