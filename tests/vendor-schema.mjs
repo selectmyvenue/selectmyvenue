@@ -18,7 +18,7 @@ if(!pg||process.getuid?.()===0){
    run('pg_ctl',['-D',data,'-l',join(root,'db.log'),'-o',"-F -c listen_addresses='' -k "+root,'-w','start']);
    started=true;
    run('psql',['-X','-h',root,'-U','postgres','-d','postgres','-q','-v','ON_ERROR_STOP=1','-f','-'],
-     [sql('vendor-fixture.sql'),sql('../supabase/vendor-alerts/schema.sql'),sql('../supabase/vendor-alerts/razorpay.sql'),sql('../supabase/vendor-alerts/message-limits.sql'),sql('vendor-checks.sql')].join('\n'));
+     [sql('vendor-fixture.sql'),sql('../supabase/vendor-alerts/schema.sql'),sql('../supabase/vendor-alerts/razorpay.sql'),sql('../supabase/vendor-alerts/message-limits.sql'),sql('../supabase/vendor-alerts/quick-start.sql'),sql('vendor-checks.sql')].join('\n'));
    console.log('PASS PostgreSQL contact reset, queue ticket, access grants, settlement, renewal, expired checkout and late payment review');
  }finally{
    if(started)run('pg_ctl',['-D',data,'-m','immediate','-w','stop']);

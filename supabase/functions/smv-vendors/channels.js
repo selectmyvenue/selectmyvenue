@@ -73,6 +73,41 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
    check(item?.verified_at,'Verify your current mobile number before submitting.');
    return item.verified_at;
  }
+ // Login and contact verification have independent proofs and storage.
+ // Returning the random challenge id binds redemption to the requesting flow.
+ async function loginCode(req,action,b){
+   const target=String(b.phone||'').trim();
+   check(whatsapp&&/^[6-9]\d{9}$/.test(target)&&target!=='8368322256'&&b.agreed===true,
+     'Check your WhatsApp number and consent, or use the password option.');
+   await limit(req,'vendor-mobile-login',24);
+   const target_hash=await hashTarget('sign-in',target);
+   const codes=()=>table('login_codes');
+   if(action==='login-send'){
+     const recipient=await hashTarget('whatsapp',target);
+     await quota('send:'+recipient,4);
+     await quota('burst:'+recipient+':'+Math.floor(Date.now()/60000),1);
+     check(await reserve('otp'),'WhatsApp limit reached. Use your password or try tomorrow.');
+     const id=crypto.randomUUID(),code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+     const proof=await whatsappHash('login:'+id,code);
+     const expires_at=new Date(Date.now()+600000).toISOString();
+     result(await codes().delete().lt('expires_at',iso()));
+     result(await codes().upsert({target_hash,id,proof,expires_at},{onConflict:'target_hash'}));
+     const parameters=[{type:'text',text:code}];
+     const r=await meta(target,'smv_vendor_contact_code_v1',[{type:'body',parameters},{type:'button',sub_type:'url',index:'0',parameters}]);
+     check(r.ok&&r.data.messages?.[0]?.id,'Could not send a WhatsApp code. Check the number or use your password.');
+     return {challenge:id};
+   }
+   const invalid='Use the latest six-digit code for this number or request another.';
+   check(action==='login-check'&&typeof b.challenge==='string'&&/^[a-f0-9-]{36}$/.test(b.challenge)&&/^\d{6}$/.test(b.code),invalid);
+   const current=result(await codes().select('id').eq('target_hash',target_hash).gt('expires_at',iso()).maybeSingle());
+   check(current?.id===b.challenge,invalid);
+   await quota('login-check:'+current.id,5);
+   const proof=await whatsappHash('login:'+current.id,b.code);
+   const consumed=result(await codes().delete().eq('id',current.id).eq('target_hash',target_hash)
+     .eq('proof',proof).gt('expires_at',iso()).select('id').maybeSingle());
+   check(consumed,invalid);
+   return target;
+ }
  // A code only attests to this contact in this signed-in session. It never logs anyone in.
  async function verify(req,action,b,account,v){
    const wa=b.channel==='whatsapp',channel=wa?'mobile':b.channel,mobile=channel==='mobile',target=String(b.target||'').trim().toLowerCase();
@@ -173,5 +208,5 @@ export function channels({env,db,check,result,digest,limit,live,request=fetch}){
    await Promise.allSettled(jobs.map(deliver));
    return new Response('OK');
  }
- return {features,publicFeatures,verify,mobileProof,worker};
+ return {features,publicFeatures,verify,mobileProof,worker,loginCode};
 }

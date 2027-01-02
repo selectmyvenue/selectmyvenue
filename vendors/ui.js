@@ -5,7 +5,14 @@ export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 export const call='<a class="btn alt" href="tel:+'+support+'">Call SMV</a>';
 export const options=(list,label)=> (label?'<option value="">'+esc(label)+'</option>':'')+list.map(s=>'<option>'+esc(s)+'</option>').join('');
 export const services=label=>'<option value="">'+label+'</option>'+Object.entries(groups).map(([name,list])=>'<optgroup label="'+esc(name)+'">'+options(list)+'</optgroup>').join('');
-export const phone='<label>Mobile number<input required name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" placeholder="10-digit Indian mobile"></label>';
+export const phone='<label>Mobile number<input required name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="22" autocomplete="tel" placeholder="10-digit Indian mobile"></label>';
+// Let mobile autofill and clipboard include the Indian country code.
+document.addEventListener('input',event=>{
+ const el=event.target;
+ if(el.name!=='phone'||el.type!=='tel')return;
+ const value=el.value.replace(/[\s()-]/g,'').replace(/^(?:\+?91|0)(?=[6-9]\d{9}$)/,'');
+ if(/^[6-9]\d{9}$/.test(value))el.value=value;
+},true);
 export const trap='<input hidden name="website" tabindex="-1" autocomplete="off">';
 export const consent=s=>'<label class="agree"><input type="checkbox" required name="consent"><span>'+s+' I agree to the <a href="/terms.html" target="_blank">terms</a> and <a href="/privacy.html" target="_blank">privacy policy</a>.</span></label>';
 export const minPrice=v=>{const p=v.packages.reduce((a,b)=>a.price<=b.price?a:b);return money(p.price)+(p.unit?' / '+esc(p.unit):'')};
@@ -31,11 +38,15 @@ export function request(kind,context,id,city,packages=[]){
  const quote=kind==='quote';
  const d=modal('<small>'+(quote?'CUSTOMER ENQUIRY':'VENDOR PLANS')+'</small><h2>'+(quote?'Request a quote':'Request a call')+'</h2><p>'+esc(context)+'</p>'+
   '<form class="stack"><label>Your name<input name="name" autocomplete="name" required minlength="2" maxlength="75"></label>'+phone+trap+
-  (quote?'<div class="pair"><label>Event city<select name="city" required>'+options(cities,'Choose city')+'</select></label><label>Occasion<select name="event">'+options(events,'Select if known')+'</select></label></div>'+eventFields():'')+'<label>'+(quote?'Event & requirements':'Category, city & best time to call')+'<textarea rows="3" name="brief" required minlength="3" maxlength="650"></textarea></label>'+
+  (quote?'<div class="pair"><label>Event city<select name="city" required>'+options(cities,'Choose city')+'</select></label><label>Occasion<select name="event">'+options(events,'Select if known')+'</select></label></div>'+eventFields():'')+'<label>'+(quote?'Additional requirements (optional)':'Message · add your service, city or preferred time')+'<textarea rows="3" name="brief" required minlength="3" maxlength="650"></textarea></label>'+
   consent(quote?'SMV can share my enquiry and contact with this vendor.':'SMV can call me about this listing.')+
   '<p role="alert"></p><button>Send request →</button></form>');
  const f=d.querySelector('form');
  if(quote&&cities.includes(city))f.elements.city.value=city;
+ if(quote){
+   f.elements.brief.required=false;f.elements.brief.placeholder='Please share availability, package details and pricing.';
+ }
+ else f.elements.brief.value='Please call me about this plan.';
  if(quote&&packages.some(p=>p.unit==='guest')){
    const guest=f.elements.guests;
    const note=document.createElement('div');note.className='notice';note.setAttribute('role','status');
@@ -52,10 +63,10 @@ export function request(kind,context,id,city,packages=[]){
    guest.oninput();
  }
  f.onsubmit=async ev=>{
-   ev.preventDefault();f.querySelector('button').disabled=true;
+   ev.preventDefault();if(f.querySelector('button').disabled)return;f.querySelector('button').disabled=true;
    const data=Object.fromEntries(new FormData(f));
    try{
-    const key=ticket();const x=await api('request',{...data,consent:true,kind,id,share:quote,ticket:key,brief:(quote?'':context+' · ')+data.brief});
+    const key=ticket();const x=await api('request',{...data,consent:true,kind,id,share:quote,ticket:key,brief:quote?data.brief.trim()||f.elements.brief.placeholder:context+' · '+data.brief});
     window.smvAnalytics?.track(quote?'vendor_quote':'vendor_callback');
     f.innerHTML='<strong>Request received.</strong>'+receipt(x,key);d.querySelector('.close').focus();
    }catch(err){f.querySelector('button').disabled=false;f.querySelector('p').textContent=err.message}

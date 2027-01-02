@@ -1,7 +1,9 @@
+import {indianNumber} from './quick.js?v=20270102-quick';
+import {profileHelper,photoHint,reviewPlan} from './starter.js?v=20270102-quick';
 import {verifyContact} from './verification.js?v=20261231-notify';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {cities,events,planFor,money} from './catalog.js?v=20270101-fit';
-import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20270101-fit';
+import {app,$,args,esc as e,call,services,options,phone,trap,consent,api,profileURL} from './ui.js?v=20270102-quick';
 const plan=planFor(args.get('plan'))||planFor('free');
 const term=plan.monthly&&args.get('term')==='yearly'?'yearly':'monthly';
 const fee=plan[term],label=plan.title+' · '+money(fee)+(fee?' / '+term:'');
@@ -25,39 +27,52 @@ async function jpeg(file){
   throw Error('Please use a smaller photo.');
  }finally{src.close()}
 }
-function register(features={},handle){
+function register(features={},handle,loginMobile){
  const access=key(),photos=[];
  app.innerHTML='<div class="narrow"><div class="row over"><a href="/vendor-plans.html">← Change plan</a>'+call+'</div>'+
- '<div class="box wizard"><small>'+label+'</small><h1>List your business</h1><div class="steps"><b>1 &nbsp; Business</b><b>2 &nbsp; Portfolio</b><b>3 &nbsp; Review</b></div>'+
- '<aside class="vendor-demand-benefit"><strong>More ways for customers to discover your work</strong><p>SMV introduces event vendor discovery after website venue enquiries. Once approved, your listing can appear in relevant searches and quote requests. A venue enquiry is not automatically a vendor lead; customers choose whether to contact you or request a quote.</p></aside><form id="signup" novalidate>'+trap+'<section class="stack">'+
+ '<div class="box wizard"><small>'+label+'</small><h1>List your business</h1><div class="steps"><b>1 &nbsp; Business</b><b>2 &nbsp; Price & photo</b><b>3 &nbsp; Review</b></div>'+
+ '<aside class="vendor-demand-benefit">Zero booking commission. A venue enquiry is not automatically a vendor lead. Customers choose who to contact.</aside><form id="signup" novalidate>'+trap+'<section class="stack">'+
  '<label>Business name<input required minlength="2" maxlength="100" name="business" autocomplete="organization"></label>'+
  '<div class="pair"><label>Contact person<input required minlength="2" maxlength="70" name="owner" autocomplete="name"></label>'+phone+'</div><div id="reg-verify" hidden></div>'+
  '<label>Primary service<select name="category" required>'+services('Choose your service')+'</select></label>'+
  '<div class="pair"><label>City<select name="city" required>'+options(cities,'Select city')+'</select></label><label>Public service area<input name="area" required minlength="2" maxlength="90" placeholder="Sector 67, Gurgaon"></label></div>'+
+ '<div class="stack quick-box"><strong>Need help writing your profile?</strong><p>Only your service and city go to the AI assistant. You choose what gets published.</p><button type="button" class="alt" id="draftHelp">Suggest profile & first package →</button><span role="status" id="suggestionNote"></span></div>'+
  addressFields()+
- '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Tell customers what you do, where you work and what makes your team different."></textarea></label>'+
+ '<label>About your business<textarea required minlength="30" rows="3" maxlength="1800" name="about" placeholder="Use the writing assistant above or introduce your work in 30 characters or more."></textarea></label>'+
  '<b>Events you cover</b><div class="actions">'+events.map(x=>'<label class="chip"><input type="checkbox" name="events" value="'+x+'"> '+x+'</label>').join('')+'</div></section>'+
  '<section class="stack" hidden><div id="packs">'+block+'</div><button type="button" id="add" class="alt">+ Add package</button>'+
- '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div>'+
+ '<label class="upload">Add portfolio photos · 1 to '+plan.photos+'<input type="file" id="images" accept="image/jpeg,image/png,image/webp" multiple><span>Choose your best photo as the cover. JPG, PNG or WebP.</span></label><div id="photos"></div><p id="photoAdvice" role="status"></p>'+
  (fee?'<label>Instagram link (optional)<input type="url" name="instagram" placeholder="https://www.instagram.com/…"></label>':'')+
  (plan.photos>=25?'<label>YouTube portfolio (optional)<input type="url" name="video" placeholder="https://youtu.be/…"></label>':'')+'</section>'+
- '<section class="stack" hidden><div id="preview"></div><div class="notice"><b>'+label+'</b><p>'+(fee?'We verify your business before payment. Open your dashboard for payment instructions when available or request a call. Payment is confirmed by SMV. Your term starts at publication. No auto-renewal.':'No payment required. The team will verify your business before publication.')+'</p></div>'+
- consent('I can publish this work, including all photos. SMV may call me and publish these service details'+(fee?', business phone and WhatsApp':'')+' after review.')+'</section>'+
+ '<section class="stack" hidden><div id="preview"></div><div class="stack" id="submitPlan"><label>Choose your plan<select id="choosePlan"></select></label><p id="planDetail"></p>'+
+ '<label class="agree" id="launchOption" hidden><input type="checkbox" id="startFree"><span><b>Publish on Free while I arrange payment</b><br>After SMV review, show my profile on Free and request <b id="chosenUpgrade"></b>. Hide my number until activation.</span></label>'+
+ '<p id="launchReason" hidden>To go live on Free before paying, keep up to 3 photos, 1 package and no social links. You can add more after upgrading.</p></div>'+
+ consent('I can publish this work and all photos. SMV may call me and publish my service details after review. <span id="visibility"></span>')+'</section>'+
  '<p id="error" role="alert"></p><div class="row"><button type="button" class="link" id="back">← Back</button><button id="next">Continue →</button></div></form></div></div>';
  const form=$('signup'),panels=[...form.querySelectorAll('section')],next=$('next'),err=$('error');let step=0;
- const verified=features.sms||features.whatsappOtp?verifyContact($('reg-verify'),features.sms?'mobile':'whatsapp',form.elements.phone,(action,b)=>api(action,{...b,session:sessionStorage.getItem('smvVendor')})):()=>true;
+ profileHelper(form);
+ const chooser=reviewPlan(form,plan,term,photos,readPackages);
+ if(loginMobile){form.elements.phone.value=loginMobile;form.elements.phone.readOnly=true;
+   const label=form.elements.phone.parentElement;
+   label.firstChild.textContent='✓ Verified via WhatsApp';
+   label.classList.add('verified-number');
+ }
+ else form.elements.phone.onchange=()=>{form.elements.phone.value=indianNumber(form.elements.phone.value)};
+ const verified=!loginMobile&&(features.sms||features.whatsappOtp)?verifyContact($('reg-verify'),features.sms?'mobile':'whatsapp',form.elements.phone,(action,b)=>api(action,{...b,session:sessionStorage.getItem('smvVendor')})):()=>true;
  form.elements.city.onchange=()=>{
    const input=form.elements.addressCity;
    if(!input.value||input.value===input.dataset.suggested)input.value=input.dataset.suggested=form.elements.city.value;
  };
  function go(n){
+   app.querySelector('.vendor-demand-benefit').hidden=n!==0;
    step=n;err.textContent='';panels.forEach((p,i)=>p.hidden=i!==step);
    app.querySelectorAll('.steps b').forEach((b,i)=>b.classList.toggle('on',i<=step));
-   $('back').hidden=!step;next.textContent=step!==2?'Continue →':fee?'Submit for business review':'Submit for verification';
+   $('back').hidden=!step;next.textContent=step===0?'Add price & photo →':step===1?'Review & choose plan →':'Submit for SMV review';
    if(step===2){
      const v=data();
      $('preview').innerHTML='<img class="cover" alt="Cover preview" src="'+photos[0].url+'"><h2>'+e(v.business)+'</h2><strong>'+e(v.category)+' · '+e(v.area)+', '+e(v.city)+'</strong><p>'+e(v.about)+'</p><p>'+e(v.events.join(' · '))+'</p>'+
-     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+' / '+p.unit+(p.minGuests?' · minimum '+p.minGuests+' guests':'')+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+(photos.length===1?' photo':' photos')+' · Contact '+e(v.phone)+(fee?' (public after activation)':' (private)')+'</p><div class="private-address"><b>Private · For SMV verification</b><p>'+e(v.owner)+' · '+e(v.street)+', '+e(v.addressCity)+' – '+e(v.pin)+'</p></div>';
+     v.packages.map(p=>'<p><b>'+e(p.name)+' · '+money(p.price)+' / '+p.unit+(p.minGuests?' · minimum '+p.minGuests+' guests':'')+'</b><br>'+e(p.info)+'</p>').join('')+'<p>'+photos.length+(photos.length===1?' photo':' photos')+' · Contact '+e(v.phone)+' · <span id="phoneScope"></span></p><div class="private-address"><b>Private · For SMV verification</b><p>'+e(v.owner)+' · '+e(v.street)+', '+e(v.addressCity)+' – '+e(v.pin)+'</p></div>';
+     chooser.build();
    }
    scrollTo(0,0);
  }
@@ -78,6 +93,9 @@ function register(features={},handle){
  $('add').onclick=()=>{if(readPackages().length<plan.packages)$('packs').insertAdjacentHTML('beforeend',block);packages()};
  $('packs').onclick=ev=>{if(ev.target.classList.contains('remove')){ev.target.closest('.package').remove();packages()}};
  function thumbs(){
+   const best=photos.reduce((best,p,i)=>p.quality.score>photos[best].quality.score?i:best,0);
+   $('photoAdvice').textContent=photos.length?[(photos.length>1?'Suggested cover · Photo '+(best+1)+' based on lighting and detail. ':''),
+     ...photos.map((p,i)=>p.quality.tip?'Photo '+(i+1)+' · '+p.quality.tip:'')].filter(Boolean).join(' '):'';
   $('photos').innerHTML=photos.map((p,i)=>'<div><img src="'+p.url+'" alt="Portfolio '+(i+1)+'"><button type="button" data-cover="'+i+'">'+(i?'Set cover':'✓ Cover')+'</button><button class="link" type="button" data-drop="'+i+'">Remove</button></div>').join('');
  }
  $('photos').onclick=ev=>{
@@ -90,7 +108,7 @@ function register(features={},handle){
    if(files.length+photos.length>plan.photos){err.textContent='Choose up to '+plan.photos+' photos in total.';return}
    next.disabled=input.disabled=$('back').disabled=true;
    try{
-     for(const file of files){err.textContent='Preparing photo '+(photos.length+1)+'…';const blob=await jpeg(file);photos.push({blob,url:URL.createObjectURL(blob)});thumbs()}
+     for(const file of files){err.textContent='Preparing photo '+(photos.length+1)+'…';const blob=await jpeg(file);photos.push({blob,url:URL.createObjectURL(blob),quality:await photoHint(blob).catch(()=>({score:0,tip:''}))});thumbs()}
      err.textContent='';
    }catch(ex){err.textContent=ex.message}
    finally{next.disabled=input.disabled=$('back').disabled=false}
@@ -100,25 +118,29 @@ function register(features={},handle){
    ev.preventDefault();if(next.disabled)return;
    for(const x of panels[step].querySelectorAll('input,textarea,select'))if(!x.reportValidity())return;
    const b=data();
+   if(step===2){
+     Object.assign(b,chooser.selection());
+     if((b.plan==='free'||b.startFree)&&[b.business,b.area,b.about,...b.packages.flatMap(p=>[p.name,p.info])].some(t=>/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(t))){
+       err.textContent='Remove contact details from your public text to publish on Free.';return;
+     }
+   }
    if(!step&&(!/\p{L}/u.test(b.street)||b.street.trim().split(/\s+/).length<2||!/\p{L}/u.test(b.addressCity)||b.street.trim().length<10)){
      err.textContent='Check your full business address and city.';form.elements.street.focus();return;
    }
-   if(!step&&!fee&&[b.business,b.area,b.about].some(t=>/(?:\d[\s().-]*){10}|(?:https?:\/\/|www\.|wa\.me\/|instagram\.com\/)|[\w.+-]+@[\w.-]+\.\w+/i.test(t))){
-     err.textContent='Keep contact details out of your public text. Choose a paid plan for direct phone and WhatsApp.';return;
-   }
-   if(features.sms&&!verified()){if(step)go(0);err.textContent='Verify your mobile number to continue.';return}
+   if(!loginMobile&&features.sms&&!verified()){if(step)go(0);err.textContent='Verify your mobile number to continue.';return}
    if(!step&&!b.events.length){err.textContent='Select an event you cover.';return}
    if(step===1&&!photos.length){err.textContent='Choose at least one photo.';return}
    if(step<2){go(step+1);return}
    const payload=new FormData();payload.append('data',JSON.stringify(b));photos.forEach(p=>payload.append('photo',p.blob,'portfolio.jpg'));
-   next.disabled=$('back').disabled=true;err.textContent='Uploading your application…';
+   const controls=[...form.querySelectorAll('input,textarea,button,select')].filter(el=>!el.disabled);
+   controls.forEach(el=>el.disabled=true);err.textContent='Uploading your application…';
    try{
      const {id}=await api('apply',payload);
      if(id)forgetDraft();
      if(id)window.smvAnalytics?.track('vendor_registered');
      photos.forEach(p=>URL.revokeObjectURL(p.url));
      location.replace('/vendor-account.html');
-   }catch(err2){err.textContent=err2.message;next.disabled=$('back').disabled=false}
+   }catch(err2){err.textContent=err2.message;controls.forEach(el=>el.disabled=false)}
  };
  // Only restore public listing fields for this account and tier in this tab.
  const draftKey='smvListingDraft:'+handle+':'+plan.id;
@@ -134,7 +156,7 @@ function register(features={},handle){
      }
    }
  }
- form.insertAdjacentHTML('afterbegin','<div class="draft-bar" hidden><p id="draftNote"></p><button id="forgetDraft" type="button" class="link">Remove draft</button></div>');
+ form.insertAdjacentHTML('beforeend','<div class="draft-bar" hidden><p id="draftNote"></p><button id="forgetDraft" type="button" class="link">Remove draft</button></div>');
  const note=$('draftNote'),bar=note.parentElement;
  let saveDraft=true;
  function forgetDraft(){
@@ -161,7 +183,7 @@ function register(features={},handle){
      packs:Array.from($('packs').children,p=>getFields(p,packNames))};
    try{
      sessionStorage.setItem(draftKey,JSON.stringify(d));
-     if(bar.hidden){bar.hidden=false;note.textContent='Public listing details saved in this tab. Contact, address and photos are excluded.'}
+     if(bar.hidden){bar.hidden=false;note.textContent='Public draft saved in this tab.'}
    }catch{forgetDraft();bar.hidden=false;note.textContent='Auto-save unavailable. Keep this tab open until you submit.';$('forgetDraft').hidden=true}
  }
  form.addEventListener('input',save);
@@ -199,8 +221,12 @@ async function start(){
  try{
    const x=await api('desk',{session});
    if(x.card)return location.replace('/vendor-account.html?plan='+plan.id+'&term='+term);
-   register(x.features,x.handle);
-   $('signup').insertAdjacentHTML('beforebegin','<div class="notice">Signed in as '+e(x.handle)+' · <a href="/vendor-account.html">My account</a>'+contactNotice(!!fee)+'<p>'+e(plan.benefits.join(' · '))+' · '+plan.photos+' photos · '+plan.packages+(plan.packages===1?' package':' packages')+'</p></div>');
- }catch{signIn()}
+   register(x.features,x.handle,x.loginMobile);
+
+ }catch(err){
+    if(/sign in|session expired/i.test(err.message)){sessionStorage.removeItem('smvVendor');return signIn()}
+    app.innerHTML='<section class="box"><h2>Could not load your application</h2><p>Your account is unchanged. Please retry.</p><button id="retry">Try again</button></section>';
+    $('retry').onclick=start;
+ }
 }
 start();

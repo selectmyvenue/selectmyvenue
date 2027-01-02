@@ -1,0 +1,46 @@
+.vd .quick-box,.vd .reply-box{border-radius:16px;padding:16px 18px;background:#edf6f1;border:1px solid #cfe3d9;overflow-wrap:anywhere;color:#123d33}
+.vd .quick-box p,.vd .reply-box small,.vd .quick-box [role=status],.vd #photoAdvice{font:14px/1.5 system-ui;color:#365e51;letter-spacing:0;margin:0}
+.vd .quick-box label{color:#113f32}
+.vd .quick-box .agree{font-size:14px;line-height:1.46}
+.vd .quick-box .agree input{flex:0 0 18px;width:18px;height:18px;margin-top:2px}
+.vd .quick-box button:not(.link){min-height:46px}
+.vd .quick-box [role=status]:empty{display:none}
+.vd .quick-box strong{font-size:16px}
+.vd .reply-box{display:grid;gap:7px}
+.vd .reply-box textarea{background:white}
+.vd .reply-box button{justify-self:start}
+.vd #mobileStart{gap:12px}
+.vd .quick-box .link{text-align:left}
+.vd .wizard .steps{margin:12px 0}
+.vd .wizard h1{margin:8px 0}
+.vd .wizard .vendor-demand-benefit{font-size:14px;padding:12px;margin:10px 0}
+.vd .wizard .vendor-demand-benefit summary{font-weight:700;cursor:pointer}
+.vd .wizard .photos img{border-radius:12px}
+.vd .wizard .price-line{padding:12px 0;border-bottom:1px solid #cee4db}
+.vd #draftHelp{margin:4px 0}
+.vd #submitPlan{padding:16px;border-radius:14px;background:#fff8e9;border:1px solid #efddaf}
+.vd #submitPlan label{font-size:15px;line-height:1.5}
+.vd #launchOption{padding-top:8px}
+.vd #submitPlan p{margin:3px 0;font-size:14px}
+.vd .quick-box input:not([type=checkbox]),.vd .wizard input:not([type=checkbox]),.vd .wizard textarea,.vd .wizard select{font-size:16px;min-width:0}
+.vd .wizard label,.vd .quick-box label,.vd .quick-box>*,.vd .wizard section,.vd .wizard .pair>*{min-width:0;overflow-wrap:anywhere}
+.vd [hidden]{display:none!important}
+@media(max-width:620px){.vd .quick-box{padding:14px}.vd #mobileStart{gap:10px}.vd .auth .box h2{font-size:28px;margin:0}.vd .wizard .pair{gap:12px}.vd .auth>.box{padding:14px}.vd .wizard{padding:15px}.vd .wizard .steps b{font-size:12px}.vd .wizard .actions .chip{font-size:13px}}
+
+.vd .wizard .draft-bar{flex-direction:row;align-items:center;padding:5px 0;gap:10px;margin:0;background:transparent;border:none}
+.vd .wizard .draft-bar p,.vd .wizard .draft-bar button{font-size:13px}
+.vd .verified-number{color:#10644b}
+.vd .verified-number input{background:#edf6f1}
+.vd .wizard #preview img.cover{height:clamp(140px,36vw,230px);object-fit:cover}
+.vd .wizard .private-address{padding:14px}
+.vd .wizard .private-address p{font-size:14px}
+.vd .wizard #signup .quick-box{gap:8px}
+.vd .wizard #signup .quick-box [role=status]{font-weight:500}
+.vd .wizard #signup .quick-box button{width:100%}
+@media(max-width:620px){
+ .vd .wizard #signup section.stack{gap:14px}
+ .vd .wizard #signup .verified-number input{border:0;padding:6px 10px;min-height:34px}
+ .vd .wizard .vendor-demand-benefit{padding:9px 12px;font-size:13px}
+ .vd .wizard .steps{gap:4px}
+ .vd .wizard #signup .private-address>.pair{display:grid;grid-template-columns:1fr 1fr}
+}

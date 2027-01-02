@@ -1,5 +1,14 @@
 # SMV vendor integrations
 
+## Quick registration
+
+Apply `quick-start.sql` before releasing the new vendor edge function. Deploy the CRM review controls before enabling the new application UI. Both the function and the migration preserve old sign-in and review paths. The passwordless sign-in number is set only after a fresh WhatsApp challenge. Login and contact verification use separate proofs and share the daily OTP cap. Existing username accounts stay separate. If the cap is reached, use the previous credentials or wait until midnight IST for a new code.
+
+At review, `launch_plan` is a consented request on a pending Free listing. The combined review requires both confirmations and a current revision. It publishes Free and transfers the requested upgrade to `next_plan` atomically. For regular paid applications it only unlocks payment. Keep the address editor and plan review controls available for corrections. An incoming reference alone never changes the paid entitlement.
+
+The optional writing assistant accepts only catalogue labels. It excludes private details and uses a local starter if the provider is unavailable. The photo suggestion runs locally. AI cannot approve a listing, confirm payment or send a reply.
+
+
 This release prepares optional services. All new delivery limits and switches default to off. No provider account, live transaction, outbound delivery or database change is created by merging this code. The current flow uses the vendor dashboard and the existing Axis UPI settings. An SMV admin matches a submitted reference against the bank and confirms the full amount in Vendor Desk → Plan requests.
 
 ## Deployment order

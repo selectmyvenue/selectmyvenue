@@ -42,11 +42,29 @@ export function workspace({db,messaging,payments,features={},check,clean,digest,
  }
  async function account(session){
    check(code(session),'Sign in to your vendor account.');
-   const a=result(await accounts().select('id,handle').eq('session_hash',await digest(session)).gt('valid_until',new Date().toISOString()).maybeSingle());
+   const a=result(await accounts().select('id,handle,login_mobile').eq('session_hash',await digest(session)).gt('valid_until',new Date().toISOString()).maybeSingle());
    check(a,'Session expired. Please sign in again.');return a;
  }
  async function login(req,action,b){
    await limit(req,'vendor-auth',35);
+   if(action==='login-send'||action==='login-check'){
+     const mobile=await messaging.loginCode(req,action,b);
+     if(action==='login-send')return mobile;
+     const session=random(),credentials={session_hash:await digest(session),valid_until:new Date(Date.now()+12*3600000).toISOString()};
+     const existing=result(await accounts().select('id').eq('login_mobile',mobile).maybeSingle());
+     if(existing){
+       check(result(await accounts().update(credentials).eq('id',existing.id).eq('login_mobile',mobile).select('id').maybeSingle()),'Please try again.');
+     }else{
+       // A legacy listing cannot be claimed or linked by an OTP for its contact.
+       const listed=result(await vendors().select('id').eq('phone',mobile).limit(1));
+       check(!listed.length,'This number already has a listing. Sign in with your vendor username or contact SMV.');
+       const salt=random();
+       const {error}=await accounts().insert({handle:'studio-'+random().slice(0,14),login_mobile:mobile,
+         salt,verifier:await verifier(random(),salt),recovery_hash:await digest(random()),...credentials});
+       check(!error,'Please request a new code and try again.');
+     }
+     return {session};
+   }
    const handle=clean(b.handle,50).toLowerCase();
    check(/^[a-z][a-z0-9._-]{3,39}$/.test(handle),'Use a 4–40 character username starting with a letter.');
    check(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,'Use a password with 12–128 characters.');
@@ -111,7 +129,7 @@ export function workspace({db,messaging,payments,features={},check,clean,digest,
    await limit(req,action==='desk'?'desk':'vendor-action',action==='desk'?360:180,a.id);
    const v=result(await vendors().select('*').eq('account_id',a.id).maybeSingle());
    const visible=action==='desk'&&messaging?.publicFeatures?{...features,...await messaging.publicFeatures()}:features;
-   if(action==='desk'&&!v)return {handle:a.handle,features:visible};
+   if(action==='desk'&&!v)return {handle:a.handle,features:visible,loginMobile:a.login_mobile||''};
    if(action==='send-code'||action==='check-code')return messaging.verify(req,action,b,a,v);
    check(v,'Finish your listing first.');
    const active=live(v),paid=active&&v.price>0,pro=paid&&['premium','platinum'].includes(v.plan),top=pro&&v.plan==='platinum';
@@ -151,7 +169,7 @@ export function workspace({db,messaging,payments,features={},check,clean,digest,
      const {id,business,category,city,plan,term,price,review,payment,expires_at,profile}=v;
      const addressHold=!!purchase&&!v.verification_address?.verified_at&&!purchase.reported&&!v.checkout_id;
      const ready=Boolean(!addressHold&&purchase&&(v.next_plan?review==='approved':v.cleared_by));
-     const out={handle:a.handle,features:visible,card:{features:visible,checkoutOpen:!!v.checkout_id,phoneVerified:!!v.phone_verified_at,emailVerified:!!v.email_verified_at,id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,addressHold,purchase,
+     const out={handle:a.handle,features:visible,card:{features:visible,mobileLogin:!!a.login_mobile,launchPlan:v.launch_plan||null,checkoutOpen:!!v.checkout_id,phoneVerified:!!v.phone_verified_at,emailVerified:!!v.email_verified_at,id,business,category,city,plan,term,price,review,payment,expires_at,profile,active,paid,pro,top,ready,addressHold,purchase,
       address:ownerAddress(v.verification_address),upi:ready&&!purchase.reported&&!v.checkout_id?await settings():null,revision:v.revision,owner:v.owner_name,phone:v.phone,portfolio_state:v.portfolio_state,portfolio_note:v.portfolio_note,photo_count:v.photo_paths?.length||0,notification_preferences:v.notification_preferences||{}},leads:[],blocks:[],metrics:{},
       receipts:result(await db.from('smv_vendor_payments').select('price,reference,confirmed_at').eq('vendor_id',id).order('confirmed_at',{ascending:false}).limit(20))};
      if(payments?.configured)out.receipts=(await payments.history(id,out.receipts)).slice(0,20);

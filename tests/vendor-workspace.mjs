@@ -8,22 +8,27 @@ import {choicesFor} from '../supabase/functions/smv-vendors/plan-choice.js';
 import {channels} from '../supabase/functions/smv-vendors/channels.js';
 import {checkout} from '../supabase/functions/smv-vendors/checkout.js';
 import {workspace} from '../supabase/functions/smv-vendors/workspace.js';
-export async function fixture(){
+export async function fixture(opts={}){
  const source=(await readFile(new URL('../supabase/functions/smv-vendors/index.js',import.meta.url),'utf8')).replace('err?.code||err?.name','err.stack').replace(/^import .*$/gm,'');
- const tables={smv_vendor_accounts:[],smv_vendors:[],smv_vendor_calendar:[],smv_vendor_inbox:[],smv_vendor_settings:[],smv_vendor_requests:[],smv_vendor_payments:[],smv_vendor_events:[],staff_profiles:[{user_id:'admin',role:'admin',is_active:true}]};
- const db={auth:{getUser:async t=>({data:{user:t==='admin'?{id:t}:null}})},rpc:async()=>({data:true}),storage:{from:()=>({upload:async()=>({}),remove:async()=>({}),createSignedUrls:async paths=>({data:paths.map(()=>({signedUrl:'/logo.png'}))})})},from(name){
+ const tables={smv_vendor_login_codes:[],smv_vendor_message_limits:[{kind:'otp',daily_cap:20}],smv_vendor_accounts:[],smv_vendors:[],smv_vendor_calendar:[],smv_vendor_inbox:[],smv_vendor_settings:[],smv_vendor_requests:[],smv_vendor_payments:[],smv_vendor_events:[],staff_profiles:[{user_id:'admin',role:'admin',is_active:true}]};
+ const db={auth:{getUser:async t=>({data:{user:t==='admin'?{id:t}:null}})},rpc:async n=>({data:n!=='smv_vendor_reserve_message'||!opts.cap}),storage:{from:()=>({upload:async()=>({}),remove:async()=>({}),createSignedUrls:async paths=>({data:paths.map(()=>({signedUrl:'/logo.png'}))})})},from(name){
    const table=tables[name];assert(table,name);let rows=table,change;
    const get=(x,k)=>k.split('.').reduce((o,i)=>o[i],x);
    function finish(single){if(change)rows.forEach(change);return {data:single?rows[0]:rows,count:rows.length}}
-   return {select(){return this},eq(k,v){rows=rows.filter(x=>get(x,k)===v);return this},gte(k,v){rows=rows.filter(x=>get(x,k)>=v);return this},gt(k,v){rows=rows.filter(x=>get(x,k)>v);return this},in(k,v){rows=rows.filter(x=>v.includes(get(x,k)));return this},
+   return {select(){return this},eq(k,v){rows=rows.filter(x=>get(x,k)===v);return this},lt(k,v){rows=rows.filter(x=>get(x,k)<v);return this},gte(k,v){rows=rows.filter(x=>get(x,k)>=v);return this},gt(k,v){rows=rows.filter(x=>get(x,k)>v);return this},in(k,v){rows=rows.filter(x=>v.includes(get(x,k)));return this},
     order(){return this},limit(){return this},update(p){change=x=>Object.assign(x,p);return this},
     insert(p){const row={id:crypto.randomUUID(),revision:0,review:'pending',created_at:new Date().toISOString(),...p};table.push(row);rows=[row];return this},
-    upsert(p){return this.insert(p)},delete(){change=x=>table.splice(table.indexOf(x),1);return this},
+    upsert(p){const old=p.target_hash&&rows.find(x=>x.target_hash===p.target_hash);if(old){Object.assign(old,p);return this}return this.insert(p)},delete(){change=x=>table.splice(table.indexOf(x),1);return this},
     single(){return finish(true)},maybeSingle(){return finish(true)},then(resolve){return resolve(finish(false))}};
  }};
  let handler;
- const deno={env:{get:k=>k==='OPENAI_API_KEY'?null:'local'},serve:f=>handler=f};
- new Function('Deno','createClient','workspace','choicesFor','channels','checkout',...Object.keys(catalog),source)(deno,()=>db,workspace,choicesFor,channels,checkout,...Object.values(catalog));
+ const deno={env:{get:k=>({OPENAI_API_KEY:opts.writer?'fixture':null,SMV_VENDOR_WHATSAPP:opts.wa?'on':'off',SMV_VENDOR_ALERT_TEMPLATE:'smv_vendor_new_quote_v1'})[k]??(k==='OPENAI_API_KEY'?null:'local')},serve:f=>handler=f};
+ const stub=async(url,options)=>{
+   if(url.startsWith('https://graph.facebook.com/')){opts.code=JSON.parse(options.body).template.components[0].parameters[0].text;return Response.json({messages:[{id:'test'}]})}
+   if(url.startsWith('https://api.openai.com/')){opts.input=JSON.parse(options.body).input;return Response.json({output:[{content:[{type:'output_text',text:JSON.stringify(opts.writer)}]}]})}
+   throw Error('Network disabled');
+ };
+ new Function('fetch','Deno','createClient','workspace','choicesFor','channels','checkout',...Object.keys(catalog),source)(stub,deno,()=>db,workspace,choicesFor,params=>channels({...params,request:stub}),checkout,...Object.values(catalog));
  async function call(action,b,admin=false){
   const r=await handler(new Request(catalog.apiURL+'?action='+action,{method:'POST',headers:{origin:admin?'https://crm.selectmyvenue.com':'https://selectmyvenue.com',apikey:catalog.publicKey,authorization:admin?'Bearer admin':''},body:b instanceof FormData?b:JSON.stringify(b)}));
   return {status:r.status,json:await r.json()};
@@ -181,3 +186,67 @@ assert.equal(catalog.matchLocal('Delhi mein 200 logon ke liye wedding decorator'
 console.log('PASS registration, recovery, isolation, portfolio moderation, private notification preferences, pricing, safe plan selection/cancellation, expiry switching, quote limits, private replies, withdrawal, expiry and logout');
 
 
+
+// Quick registration uses a separate WhatsApp challenge and a Free listing
+// with explicit upgrade consent. Never send a real OTP in this test.
+{
+ const opts={wa:true,cap:true,writer:{about:'We provide event catering in Delhi. Tell us about your needs.',title:'Event catering',info:'Menu to be agreed',events:['Wedding','Unknown']}};
+ const {call,tables}=await fixture(opts);
+ const login={phone:'9000000001',agreed:true};
+ assert.equal((await call('login-options',{})).json.whatsapp,true);
+ assert.equal((await call('login-send',login)).status,400);
+ assert(!opts.code);
+ opts.cap=false;
+ assert.equal((await call('login-send',{...login,agreed:false})).status,400);
+ const {challenge}=(await call('login-send',login)).json;
+ const verify={...login,challenge,code:opts.code};
+ assert.equal((await call('login-check',{...verify,code:'000000'})).status,400);
+ assert.equal((await call('login-check',{...verify,phone:'9000000002'})).status,400);
+ assert.equal(tables.smv_vendor_accounts.length,0);
+ const {session}=(await call('login-check',verify)).json;
+ assert.equal(session.length,64);
+ assert.equal((await call('login-check',verify)).status,400);
+ assert.equal((await call('desk',{session})).json.loginMobile,login.phone);
+ const listing={...data,...address,phone:login.phone,session,plan:'platinum',term:'yearly',startFree:true,publishContact:true,price:1};
+ const draft=await call('suggest-copy',{...listing,kind:'profile'});
+ assert(draft.json.ai);assert.deepEqual(draft.json.events,['Wedding']);
+ assert.deepEqual(JSON.parse(opts.input),{city:'Delhi',category:'Event catering',occasion:''});
+ opts.writer.title='999% free';assert.equal((await call('suggest-copy',{...listing,kind:'profile'})).json.ai,false);
+ for(const patch of [{publishContact:false},{phone:'9000000002'},{instagram:'https://instagram.com/test'},{about:'Call me about catering in Delhi 9999999999'},{packages:[...data.packages,...data.packages]}]){
+   f.set('data',JSON.stringify({...listing,...patch}));assert.equal((await call('apply',f)).status,400);
+ }
+ f.set('data',JSON.stringify(listing));
+ const {id}=(await call('apply',f)).json;assert(id);
+ const row=tables.smv_vendors[0];
+ assert.equal(row.review,'pending');assert.equal(row.plan,'free');assert.equal(row.launch_plan.price,9999);assert(row.phone_verified_at);
+ assert.equal((await call('profile',{id})).json.items.length,0);
+ assert.equal((await call('desk',{session})).json.card.ready,false);
+ assert.equal((await call('utr',{session,reference:'SAMPLE123'})).status,400);
+ const req={id,revision:0,checked:true,confirmAddress:true,plan:'platinum',price:9999,term:'yearly'};
+ assert.equal((await call('launch',req)).status,400);
+ for(const patch of [{revision:2},{price:0},{checked:false},{confirmAddress:false},{term:'monthly'}])
+   assert.equal((await call('launch',{...req,...patch},true)).status,400);
+ assert.equal((await call('launch',req,true)).status,200);
+ assert.equal((await call('launch',req,true)).status,400);
+ assert(row.verification_address.verified_at);assert.equal(row.payment,'free');
+ assert.equal(row.next_plan.price,9999);
+ const publicCard=(await call('profile',{id})).json.items[0];
+ assert.equal(publicCard.phone,'');assert.equal(publicCard.sponsored,false);assert(!publicCard.verification_address);
+ assert.equal((await call('desk',{session})).json.card.ready,true);
+ assert.equal((await call('utr',{session,reference:'000000000'})).status,400);
+ assert.equal((await call('utr',{session,reference:'SAMPLE123'})).status,200);
+ assert.equal(row.next_plan.reported,'SAMPLE123');assert.equal(row.plan,'free');
+ assert.equal((await call('decide',{...req,revision:row.revision,decision:'activate',received:false},true)).status,400);
+ const next=(await call('login-send',login)).json;
+ const back=await call('login-check',{...login,challenge:next.challenge,code:opts.code});
+ assert.equal((await call('desk',back.json)).json.card.id,id);
+ assert.equal((await call('desk',{session})).status,400);
+ assert.equal(tables.smv_vendor_accounts.length,1);
+ tables.smv_vendors.push({id:crypto.randomUUID(),phone:'9000000003',account_id:'legacy'});
+ const legacy={phone:'9000000003',agreed:true};
+ const challenge2=(await call('login-send',legacy)).json.challenge;
+ assert.equal((await call('login-check',{...legacy,challenge:challenge2,code:opts.code})).status,400);
+ assert.equal(tables.smv_vendor_accounts.length,1);
+ assert.equal((await call('login-check',{...legacy,challenge:challenge2,code:opts.code})).status,400);
+ console.log('PASS OTP-only accounts, caps, private drafts, correct consent and totals, atomic Free approval, gated contact and payment');
+}
