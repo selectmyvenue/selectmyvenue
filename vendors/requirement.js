@@ -1,5 +1,5 @@
 import {cities,events} from './catalog.js?v=20270101-fit';
-import {api,modal,eventFields,ticket,receipt,consent,trap,phone,services,options} from './ui.js?v=20270101-fit';
+import {api,modal,eventFields,ticket,receipt,consent,trap,phone,services,options} from './ui.js?v=20270102-quick';
 
 export function askForVendor(filters={},choices=[]){
  const d=modal('<small>CUSTOMER REQUEST</small><h2>Find a vendor</h2><p>Choose who may receive your request. Leave the sharing box unticked for help from SMV only.</p>'+
@@ -14,6 +14,11 @@ export function askForVendor(filters={},choices=[]){
  f.elements.budget.oninput=()=>f.elements.guests.required=!!f.elements.budget.value&&/catering/i.test(f.elements.category.value);
  f.elements.category.onchange=()=>f.elements.budget.oninput();
  for(const k of ['city','category','event'])f.elements[k].value=filters[k]||'';
+ if(filters.description&&filters.description.length>=3&&!/[\d+][\d\s().-]{8,}\d|@|https?:/i.test(filters.description)){
+   f.elements.brief.value=filters.description.slice(0,600);
+ }else if(filters.category){
+   f.elements.brief.value='Please share availability and pricing for '+filters.category.toLowerCase()+'.';
+ }
  if(choices.length){
    const group=document.createElement('optgroup');group.label='From your selected group';
    group.innerHTML=options(choices);f.elements.category.options[0].after(group);
@@ -21,7 +26,7 @@ export function askForVendor(filters={},choices=[]){
  for(const k of ['guests','budget'])if(+filters[k]>0)f.elements[k].value=filters[k];
  f.elements.budget.oninput();
  f.onsubmit=async ev=>{
-   ev.preventDefault();
+   ev.preventDefault();if(f.querySelector('button').disabled)return;
    f.querySelector('button').disabled=true;
    try{
      const key=ticket(),x=await api('request',{...Object.fromEntries(new FormData(f)),kind:'match',consent:true,share:f.elements.share.checked,ticket:key});

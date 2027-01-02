@@ -69,7 +69,10 @@ async function apply(form){
   check(!b.website&&b.consent===true&&phone(b.phone)&&clean(b.owner,70).length>=2);
   check(/^[a-f0-9]{64}$/.test(b.access),'Invalid application key.');
   const owner=await portal.account(b.session);
-  const plan=planFor(b.plan);
+  const requested=planFor(b.plan);
+  const staged=b.startFree===true;
+  check(!staged||(requested?.monthly>0&&!b.instagram&&!b.video&&b.publishContact===true),'Confirm the upgrade and keep social links off the Free listing.');
+  const plan=staged?planFor('free'):requested;
   check(plan&&['monthly','yearly'].includes(b.term)&&categories.includes(b.category)&&cities.includes(b.city));
   const business=clean(b.business,100),area=clean(b.area,90),about=clean(b.about,1800);
   check(business.length>=2&&area.length>=2&&about.length>=30,'Add your business, area and a short introduction.');
@@ -81,7 +84,8 @@ async function apply(form){
     check(['guest','event','day'].includes(p.unit),'Select a pricing unit.');return {name,price:p.price,info,unit:p.unit,...packageMinimum(p,info)}
   });
   const verification_address=portal.address(b);
-  const phoneProof=features.sms||features.whatsapp?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id,!features.sms)}:{};
+  check(!owner.login_mobile||owner.login_mobile===b.phone,'Use the number verified at sign-in.');
+  const phoneProof=owner.login_mobile?{phone_verified_at:new Date().toISOString()}:features.sms||features.whatsapp?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,owner.id,!features.sms)}:{};
   portal.publicCopy(plan.id,[business,area,about,...packages.flatMap(p=>[p.name,p.info])],verification_address.line);
   const price=plan[b.term],method=price?'callback':'free';
   const profile={area,about,packages,events:[...new Set(b.events)],instagram:price?url(clean(b.instagram,250),['instagram.com']):'',
@@ -101,6 +105,7 @@ async function apply(form){
   if(prior)return prior;
   const v={id,account_id:owner.id,...phoneProof,verification_address,business,category:b.category,city:b.city,owner_name:clean(b.owner,70),phone:b.phone,plan:plan.id,
     term:price?b.term:'monthly',price,method,profile,payment:price?'pending':'free',photo_paths:paths,access_hash};
+  if(staged)v.launch_plan={plan:requested.id,term:b.term,price:requested[b.term],consented_at:new Date().toISOString()};
   for(let i=0;i<photos.length;i+=5) {
     const batch=await Promise.allSettled(photos.slice(i,i+5).map(async(f,j)=>bucket.upload(paths[i+j],await f.arrayBuffer(),{contentType:'image/jpeg',upsert:false})));
     if(batch.some(r=>r.status==='rejected'||r.value.error)){
@@ -148,6 +153,7 @@ async function portfolioSubmit(req,form){
   const submission=crypto.randomUUID(),paths=photos.map((_,i)=>v.id+'/review/'+submission+'/'+i+'.jpg');
   const existing=v.photo_paths||[];
   check(paths.length||existing.length,'Choose at least one portfolio photo.');
+  check(!account.login_mobile||account.login_mobile===b.phone,'Contact SMV before changing a mobile sign-in number.');
   const changedProof=(features.sms||features.whatsapp)&&b.phone!==v.phone?{phone_verified_at:await messaging.mobileProof(b.session,b.phone,account.id,!features.sms)}:{};
   const draft={...changedProof,submission,business,owner_name:owner,phone:b.phone,category:b.category,city:b.city,
     profile:{area,about,events:[...new Set(b.events)],packages,instagram:v.price?url(clean(b.instagram,250),['instagram.com']):'',
@@ -206,8 +212,48 @@ async function interpret(query){
  }catch{return fallback}
 }
 
+// Never send the application, address, user-supplied text, lead or photo to the writer.
+// Only approved catalogue values cross the provider boundary, on a user click.
+async function writer(req,b){
+ const a=await portal.account(b.session);
+ await limit(req,'vendor-copy',8,a.id);
+ const {city,category}=b;
+ check(cities.includes(city)&&categories.includes(category)&&['profile','reply'].includes(b.kind),'Choose your service and city first.');
+ const profile=b.kind==='profile',occasion=events.includes(b.occasion)?b.occasion:'';
+ if(!profile){
+   const v=result(await vendors().select('review,payment,expires_at,city,category').eq('account_id',a.id).maybeSingle());
+   check(v&&live(v)&&v.city===city&&v.category===category,'Refresh your published profile first.');
+ }
+ const basic={ai:false};
+ if(!env('OPENAI_API_KEY'))return basic;
+ try{
+   const task=profile?'Write JSON keys about (2 sentences, 60 to 230 characters, first person plural about this service in this city, invite the reader to share the event date and requirements), title (short descriptive service package name), info (short conservative service description), events (1 to 3 sensible suggestions only from '+events.join(', ')+').':
+     'Write JSON key reply. In one or two short sentences thank the customer for their event service enquiry, then ask for one useful service-specific detail before finalising a quote. No placeholders, greetings by name, availability claims, prices, dates or commitments.';
+   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(6500),
+     headers:{Authorization:'Bearer '+env('OPENAI_API_KEY'),'Content-Type':'application/json'},
+     body:JSON.stringify({model:'gpt-4.1-mini',store:false,max_output_tokens:340,
+       instructions:task+' Use plain Indian English. No markdown, contacts, links, discounts, awards, numbers, guarantees, unverified products, extras, quality claims or invented facts.',
+       input:JSON.stringify({category,city,occasion}),text:{format:{type:'json_object'}}})});
+   if(!response.ok)return basic;
+   const x=JSON.parse((await response.json()).output.flatMap(i=>i.content||[]).find(a=>a.type==='output_text').text);
+   const safe=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.length<=max&&!/[\d₹@<>]|https?:|www\.|\.com\b|\b(best|guarantee\w*|award\w*|certified|trusted|verified|free)\b/i.test(s);
+   if(!profile&&safe(x.reply,15,380))return {ai:true,reply:x.reply.trim()};
+   if(profile&&safe(x.about,30,350)&&safe(x.title,2,65)&&safe(x.info,3,250)&&Array.isArray(x.events))
+     return {ai:true,about:x.about.trim(),title:x.title.trim(),info:x.info.trim(),events:events.filter(y=>x.events.includes(y)).slice(0,3)};
+ }catch{}
+ return basic;
+}
+
 async function serve(req,action,b){
- if(['signup','login','recover'].includes(action))return portal.login(req,action,b);
+ if(action==='suggest-copy')return writer(req,b);
+ if(action==='login-options'){
+   await limit(req,'login-options',120);
+   const cap=features.whatsapp&&result(await db.from('smv_vendor_message_limits').select('daily_cap,sent_day,used').eq('kind','otp').maybeSingle());
+   const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+   const exhausted=cap?.sent_day===today&&cap.used>=cap.daily_cap;
+   return {whatsapp:!!cap?.daily_cap,exhausted};
+ }
+ if(['signup','login','recover','login-send','login-check'].includes(action))return portal.login(req,action,b);
  if(['desk','logout','send-code','check-code','checkout','business-address','subscribe','block','prices','profile-details','lead','utr','notification-prefs','portfolio-withdraw','cancel-plan-request'].includes(action))return portal.owner(req,action,b);
  if(['track','withdraw'].includes(action))return portal.track(req,action,b);
  if(['list','profile','spotlight','suggest'].includes(action)){
@@ -298,7 +344,7 @@ async function serve(req,action,b){
  const actor=await admin(req);
  if(action==='upiSettings')return portal.adminSettings(actor,b);
  if(action==='queue'){
-   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,cleared_by,reported_ref,checkout_id,portfolio_state,address_submitted:verification_address->>submitted_at,address_checked:verification_address->>verified_at').order('created_at',{ascending:false}).limit(1000));
+   const rows=result(await vendors().select('id,business,phone,category,city,plan,term,created_at,review,payment,price,method,expires_at,next_plan,launch_plan,cleared_by,reported_ref,checkout_id,portfolio_state,address_submitted:verification_address->>submitted_at,address_checked:verification_address->>verified_at').order('created_at',{ascending:false}).limit(1000));
    const queue=result(await db.from('smv_vendor_requests').select('*,smv_vendor_inbox(vendor_id,stage)').order('created_at',{ascending:false}).limit(1000));
    const requests=queue.map(({tracking_hash,smv_vendor_inbox:assigned,...r})=>{
      const active=assigned.filter(x=>!['declined','lost'].includes(x.stage));
@@ -313,6 +359,32 @@ async function serve(req,action,b){
    return {ok:true};
  }
  const v=await find(b.id);
+ if(action==='launch'){
+   const a=v.verification_address,l=v.launch_plan;
+   check(v.review==='pending'&&v.account_id&&v.revision===b.revision&&a&&b.checked===true&&b.confirmAddress===true&&
+     !v.next_plan&&!v.cleared_by&&!v.checkout_id&&!v.confirmed_ref&&!v.reported_ref&&
+     (v.price===0?v.plan==='free'&&v.payment==='free':v.payment==='pending'&&!l),'Reopen this application and verify address, business and portfolio.');
+   check((l?.plan||v.plan)===b.plan&&(l?.term||v.term)===b.term&&(l?.price??v.price)===b.price&&
+     ['monthly','yearly'].includes(b.term)&&planFor(b.plan)?.[b.term]===b.price,'Plan changed. Reopen before approval.');
+   const now=new Date().toISOString();
+   const patch={verification_address:a.verified_at?a:{...a,verified_at:now,verified_by:actor},revision:v.revision+1};
+   if(v.price>0)patch.cleared_by=actor;
+   else{
+     check(v.photo_paths.length<=planFor('free').photos&&v.profile.packages.length<=1&&!v.profile.instagram&&!v.profile.video);
+     portal.publicCopy('free',[v.business,v.profile.area,v.profile.about,...v.profile.packages.flatMap(p=>[p.name,p.info])],a.line);
+     Object.assign(patch,{review:'approved',reviewed_at:now,reviewed_by:actor,activated_at:now});
+     if(l){
+       check(l.consented_at&&l.price>0);
+       patch.next_plan={plan:l.plan,price:l.price,term:l.term,submitted:now,consented_at:l.consented_at};
+       patch.launch_plan=null;
+     }
+   }
+   check(result(await vendors().update(patch).eq('id',v.id).eq('revision',v.revision).eq('review','pending').select('id').maybeSingle()),
+     'This application has changed. Reopen the latest version.');
+   return {ok:true,published:v.price===0};
+ }
+ if(v.launch_plan&&(action==='admin-plan'||(action==='decide'&&b.decision!=='decline')))
+   throw new InputError('Use the Free first review to keep the requested plan.');
  if(action==='verify-address'){
    check(b.checked===true&&b.revision===v.revision&&v.review!=='declined','Verify the address and reopen the application if it changed.');
    const next=portal.address(b,actor),old=v.verification_address;
@@ -330,11 +402,14 @@ async function serve(req,action,b){
  if(action==='portfolio-decision')return portfolioDecision(v,actor,b);
  if(action==='review'){
    const photos=await signed(v.photo_paths);
+   const peers=result(await vendors().select('id,phone,business,city').eq('category',v.category).limit(1000));
+   const normal=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+   const duplicate=peers.some(row=>row.id!==v.id&&(row.phone===v.phone||(row.city===v.city&&normal(row.business)===normal(v.business))));
    const receipts=result(await db.from('smv_vendor_payments').select('reference,price,method,confirmed_at').eq('vendor_id',v.id).order('confirmed_at',{ascending:false}));
    const {access_hash,photo_paths,checkout_url,...card}=v;
    const draft=v.portfolio_draft;
    delete card.portfolio_draft;
-   return {card,photos,receipts:await payments.history(v.id,receipts),features:await displayFeatures(),choices:v.checkout_id?[]:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
+   return {card,duplicate,photos,receipts:await payments.history(v.id,receipts),features:await displayFeatures(),choices:v.checkout_id||v.launch_plan?[]:choicesFor(v),portfolio:draft?{...draft,photos:await signed(draft.photo_paths)}:null};
  }
  if(action==='decide'){
    check(b.revision===v.revision,'This record has changed. Reopen the application.');

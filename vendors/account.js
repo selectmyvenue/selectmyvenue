@@ -1,7 +1,8 @@
+import {mobileSignIn,setupReplies,replyBox} from './quick.js?v=20270102-quick';
 import {verifyContact} from './verification.js?v=20261231-notify';
 import {contactNotice,addressFields} from './business.js?v=20261229-verify-2';
 import {planFor,plans,money,cities,events,groups,minimumGuests,packageEstimate} from './catalog.js?v=20270101-fit';
-import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20270101-fit';
+import {app,$,args,esc as e,api,call,profileURL,request} from './ui.js?v=20270102-quick';
 const key='smvVendor',session=()=>sessionStorage.getItem(key);
 const rpc=(action,b={})=>api(action,{...b,session:session()});
 const selected=planFor(args.get('plan')),term=args.get('term')==='yearly'?'yearly':'monthly';
@@ -12,7 +13,7 @@ const actionLink=(url,label)=>'<a class="btn" href="'+e(url)+'">'+e(label)+' →
 const plansLink='<a href="/vendor-plans.html">Compare all plans →</a>';
 const fields=f=>Object.fromEntries(new FormData(f));
 let current,tab='',timer,stageFilter='',lastLoad=0,watching=false;
-function auth(mode='login',message=''){
+function auth(mode='login',message='',passwordFirst=false){
  clearInterval(timer);
  const join=mode==='signup',recover=mode==='recover';
  app.innerHTML='<div class="row over">'+plansLink+call+'</div><section class="auth"><div class="vendor-hero"><small>SELECT MY VENUE &nbsp; / &nbsp; VENDORS</small><h1>Your work.<br><em>Your enquiries.</em></h1><p>SMV introduces event vendor discovery after website venue enquiries. Manage your dates, enquiries and prices together. Customers choose whether to request a quote and book directly with you, with zero booking commission.</p></div>'+
@@ -25,7 +26,11 @@ function auth(mode='login',message=''){
  (join?'<label class="agree"><input type="checkbox" name="agreed" required><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a>. One business per account.</span></label>':'')+
  '<span role="alert">'+e(message)+'</span><button>'+(join?'Create vendor login':recover?'Reset password':'Sign in')+' →</button></form>'+
  '<div class="row"><button class="link" id="switch">'+(join||recover?'Already registered? Sign in':'New vendor? Create account')+'</button>'+(!join&&!recover?'<button id="forgot" class="link">Forgot password?</button>':'')+'</div></div></section>';
- $('switch').onclick=()=>auth(join||recover?'login':'signup');
+ if(!recover)mobileSignIn($('credentials'),join,async token=>{
+   sessionStorage.setItem(key,token);
+   await load(true);
+ },passwordFirst);
+ $('switch').onclick=()=>auth(join||recover?'login':'signup','',join||recover);
  if($('forgot'))$('forgot').onclick=()=>auth('recover');
  $('credentials').onsubmit=async ev=>{
    ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),b=fields(f);
@@ -77,7 +82,7 @@ function paymentNotice(v){
 function subscription(v){
  let html='<section class="box stack subscription"><div class="current-plan"><div><small>'+(v.active?'YOUR PLAN':v.review==='pending'?'REQUESTED PLAN':'LISTING PLAN')+'</small><h2>'+fmtPlan(v)+'</h2><p>'+e(planFor(v.plan).benefits.join(' · '))+'</p></div><span class="current-plan-badge">'+e(status(v))+'</span></div>'+
  (v.expires_at?'<b>Term ends '+date(v.expires_at)+'</b>':'')+
- (v.review==='pending'&&!v.ready?'<div class="notice">Your application is with SMV. We check your business, contact details and portfolio before publication.'+(v.price?' Wait for approval here before making any payment.':' No payment is required.')+'</div>':'')+
+ (v.review==='pending'&&v.launchPlan?'<div class="quick-box"><b>Business review → Free listing → '+e(fmtPlan(v.launchPlan))+'</b><p>SMV checks your business once. After approval you can receive quote requests on Free while you pay for your upgrade. Return here for payment. Your phone stays hidden until payment is verified.</p></div>':v.review==='pending'&&!v.ready?'<div class="notice">Your application is with SMV. We check your business, contact details and portfolio before publication.'+(v.price?' Wait for approval here before making any payment.':' No payment is required.')+'</div>':'')+
  (v.review==='paused'||v.review==='declined'?'<p>Contact SMV to review the next steps.</p>':'');
  const p=v.purchase;
  if(v.portfolio_state==='pending'&&!v.active)html+='<div class="notice stack"><p>Portfolio review is pending. Renew your plan for approval or withdraw the request.</p><button data-withdraw-portfolio class="alt">Withdraw review</button></div>';
@@ -100,7 +105,7 @@ function subscription(v){
    else{
      if(upi?.upi&&upi.payee){
        const pay='upi://pay?'+new URLSearchParams({pa:upi.upi,pn:upi.payee,am:p.price+'.00',cu:'INR',tn:'SMV '+p.plan+' '+p.term,tr:'SMV'+crypto.randomUUID().replaceAll('-','')}).toString().replaceAll('+','%20');
-       html+='<div><b>1. Pay once in your UPI app</b><p>Check the name and amount before paying. Stop if either differs.</p></div>'+
+       html+='<div><b>1. Pay once in your UPI app</b><p>Open your UPI app on this phone or copy the UPI ID. Check the name and amount before paying. Stop if either differs.</p></div>'+
          '<div class="payee-row"><div><strong>'+e(upi.payee)+' · '+money(p.price)+'</strong><br><span id="payeeId">'+e(upi.upi)+'</span></div><button type="button" class="alt" id="copyUpi">Copy UPI ID</button></div>'+
          actionLink(pay,'Pay '+money(p.price)+' by UPI')+
          '<div><b>2. Return here with the UTR</b><p>Open the successful payment receipt in your UPI app. Copy its UTR or bank reference below. If debited, do not pay again.</p></div>';
@@ -237,6 +242,7 @@ function lead(x,v){
  return '<article class="box stack lead"><div class="row"><small>'+date(x.created_at)+' · '+(r.kind==='quote'?'Profile request':'Matched enquiry')+'</small><span class="stage '+(x.stage==='new'?'new':'')+'">'+e(x.stage)+'</span></div><div><h3>'+e(r.name)+'</h3><p>'+e(summary)+'</p><p>'+e(r.brief)+'</p></div>'+
  '<div class="actions"><a class="mobile-link" href="tel:+91'+e(r.phone)+'">+91 '+e(r.phone)+'</a>'+(v.paid?'<a class="btn alt" rel="noopener noreferrer" target="_blank" href="https://wa.me/91'+e(r.phone)+'">WhatsApp</a>':'')+'</div>'+
  (open(x)?'<div class="tally"><b>Suggested next step</b><p>'+e(tip)+' '+(fits.length?'Check '+e(fits[0].name)+' from '+money(price(fits[0]))+' for this request.':'')+'</p></div>':'')+
+ (open(x)?replyBox(r,fits[0]):'')+
  (x.follow_up&&open(x)?'<strong>Follow up '+date(x.follow_up)+(due(x)?' · Due':'')+'</strong>':'')+
  (x.quote_amount?'<p>Last quote · '+money(x.quote_amount)+' through '+date(x.valid_to)+'<br>'+e(x.offer)+'</p>':'')+
  '<details><summary>Update enquiry'+(v.pro?' or send quote':'')+'</summary><form class="stack" data-form="lead"><input type="hidden" name="id" value="'+x.request_id+'"><label>Stage<select name="stage">'+stages.map(s=>'<option '+(s===x.stage?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
@@ -263,7 +269,7 @@ function addressPanel(v){
 }
 function draw(){
  const v=current.card;
- const nav='<div class="row over"><span>Signed in as <b>'+e(current.handle)+'</b></span><div class="actions"><button class="link" id="refresh">Refresh</button><button class="alt" id="exit">Sign out</button></div></div>';
+ const nav='<div class="row over"><span>Signed in as <b>'+e(v?.mobileLogin?'•••• '+v.phone.slice(-4):current.handle)+'</b></span><div class="actions"><button class="link" id="refresh">Refresh</button><button class="alt" id="exit">Sign out</button></div></div>';
  if(!v)app.innerHTML=nav+'<div class="vendor-hero"><small>YOUR VENDOR ACCOUNT</small><h1>Introduce <em>your business.</em></h1><p>On Free, your phone and WhatsApp are hidden. Paid plans add direct contact from ₹299/month.</p><p>Choose a plan, add your prices and portfolio, then send your business to SMV for review. Approved listings can be discovered by customers exploring vendors after a venue enquiry.</p><div class="actions">'+actionLink('/vendor-plans.html','Choose a plan')+'</div></div>';
  else{
    const tabs=v.active?{'Inbox':inbox,'Calendar':dates,'Profile':profile,...v.pro?{'Insights':insights}:{},'Notifications':notifications,'Plan & payment':subscription}:{'Plan & payment':subscription,'Notifications':notifications};
@@ -287,9 +293,31 @@ function draw(){
        '<aside class="alert-prompt"><div><strong>Work with other venues or vendors?</strong><p>Share a registration link in English or Hindi. No account details are included.</p></div>'+
        '<a class="btn alt" href="/join/#invite" target="_blank" rel="noopener noreferrer">Invite a business →</a></aside>');
    }
+   if(tab==='Plan & payment'&&v.purchase&&!v.purchase.reported&&v.ready){
+     const promo=app.querySelector('.vendor-demand-benefit');
+     if(promo)promo.hidden=true;
+     const payment=app.querySelector('.uppay');
+     if(payment)payment.parentElement.prepend(payment);
+   }
+   setupReplies(app,v,rpc);
    bindPortfolio(v);
+   const mobileField=$('portfolio-form')?.elements.phone;
+   if(mobileField&&v.mobileLogin){mobileField.readOnly=true;mobileField.parentElement.append('Verified sign-in number. Contact SMV for changes.')}
    verifyContact($('verify-email'),'email',v.notification_preferences?.email,rpc,()=>load());
    verifyContact($('verify-mobile'),v.features?.sms?'mobile':'whatsapp',v.phone,rpc,()=>load());
+   const utr=app.querySelector('[data-form="utr"] input[name="reference"]');
+   if(utr){
+     utr.inputMode='text';utr.autocomplete='off';utr.placeholder='Paste the UTR from your receipt';
+     utr.addEventListener('paste',ev=>{
+       const raw=ev.clipboardData?.getData('text')||'';
+       if(!raw)return;
+       ev.preventDefault();
+       const ref=raw.trim().replace(/^(?:UTR(?: number| no\.?)?|UPI (?:ref(?:erence)?(?: no\.?)?|transaction (?:id|number))|RRN)\s*[:#-]?\s*/i,'').trim();
+       if(/^[a-z0-9_-]{6,64}$/i.test(ref)){utr.value=ref;utr.setCustomValidity('')}
+       else{utr.value='';utr.setCustomValidity('Copy only the bank reference, without any receipt details.');utr.reportValidity()}
+     });
+     utr.oninput=()=>utr.setCustomValidity('');
+   }
    if($('copyUpi'))$('copyUpi').onclick=async ev=>{
      const btn=ev.currentTarget,upi=$('payeeId');
      try{await navigator.clipboard.writeText(upi.textContent);btn.textContent='Copied ✓'}
@@ -360,13 +388,13 @@ async function load(first=false,quiet=false){
  try{
    const x=await rpc('desk');
    if(requestId!==lastLoad||token!==session())return;
-   if(first&&!x.card&&selected)return location.replace(start);
-   if(first&&selected&&x.card)tab='Plan & payment';
-   if(!current?.card?.active&&x.card?.active&&!first)tab='Inbox';
+   if(first&&!x.card&&(selected||x.loginMobile))return location.replace(start);
+   if(first&&x.card&&(selected||x.card.purchase?.consented_at&&!x.card.purchase.reported))tab='Plan & payment';
+   if(!current?.card?.active&&x.card?.active&&!first)tab=x.card.purchase?'Plan & payment':'Inbox';
    if(quiet&&watching&&current?.card?.id===x.card?.id&&x.leads?.some(r=>r.stage==='new'&&!current.leads.some(prior=>prior.request_id===r.request_id))){
      try{const n=new Notification('Select My Venue',{body:'A new enquiry is in your vendor inbox.',tag:'smv-vendor'});n.onclick=()=>window.focus()}catch{}
    }
-   if(quiet&&(app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar','Notifications','Business address'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
+   if(quiet&&(app.querySelector('.reply-box textarea:not([hidden])')||app.querySelector('details[open]')||app.querySelector('form:focus-within')||['Profile','Calendar','Notifications','Business address'].includes(tab))&&x.card?.active===current.card?.active&&x.card?.plan===current.card?.plan&&x.leads?.length>=current.leads?.length){
      if($('hint')&&JSON.stringify(x)!==JSON.stringify(current))$('hint').textContent='Updates available. Refresh after saving your changes.';
      return;
    }

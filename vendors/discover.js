@@ -1,6 +1,6 @@
-import {askForVendor} from './requirement.js?v=20270101-fit';
+import {askForVendor} from './requirement.js?v=20270102-quick';
 import {cities,events,matchLocal,groups,money,minimumGuests,packageEstimate} from './catalog.js?v=20270101-fit';
-import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=20270101-fit';
+import {app,$,args,esc,api,services,options,card,call} from './ui.js?v=20270102-quick';
 const labels=['Photography','Decoration','Makeup & wear','Catering & cakes','Music & DJs','Event planners'];
 app.innerHTML='<div class="row over"><a href="/">Home &nbsp; / &nbsp; <b>Event vendors</b></a><a class="btn alt" data-owner href="/vendor-plans.html">List your business free →</a></div>'+
  '<section class="vendor-hero"><small>✦ &nbsp; AI DISCOVERY &nbsp; / &nbsp; DELHI NCR</small><h1>Find <em>event vendors</em> in Delhi NCR.</h1>'+
@@ -17,7 +17,7 @@ let rate=0,guests=/^(?:[1-9][0-9]{0,4}|100000)$/.test(args.get('guests'))?Number
 for(const key of ['category','event','city','budget'])if(args.get(key))fields[key].value=args.get(key);
 fields.guests.value=guests||'';
 if(!fields.category.value&&/^[0-5]$/.test(args.get('group')))selectGroup(Number(args.get('group')));
-$('need').onclick=$('post').onclick=()=>askForVendor({...filters(),guests},group);
+$('need').onclick=$('post').onclick=()=>askForVendor({...filters(),guests,description:search.value.trim()},group);
 if(location.hash==='#request')$('post').click();
 function filters(){return Object.fromEntries(new FormData($('filters')))}
 function render(){
@@ -104,6 +104,12 @@ $('ask').onsubmit=async e=>{
    keyword=items.find(v=>query.toLowerCase().includes(v.name.toLowerCase())).name.toLowerCase();
  }
  $('message').textContent=keyword?'Searching by name or keyword':(x.ai?'AI matched':'Matched')+' · '+[fields.category.value,fields.city.value,fields.event.value,guests?guests+' guests':'',x.plateRate?money(x.plateRate)+' per guest'+(!guests?' (add a guest count for the total)':''):'',fields.budget.value?'Budget '+money(fields.budget.value):''].filter(Boolean).join(' · ')+'. Adjust any filter above.';
+ if(x.category&&x.city){
+   const link=document.createElement('button');
+   link.type='button';link.className='link';link.textContent='Use this search for my enquiry →';
+   link.onclick=()=>$('post').click();
+   $('message').append(document.createElement('br'),link);
+ }
  render();
  $('filters').scrollIntoView({block:'center',behavior:'smooth'});
 };

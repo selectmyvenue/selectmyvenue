@@ -2,7 +2,11 @@ do $$
 declare
  v uuid:=gen_random_uuid(); ref uuid:=gen_random_uuid(); t uuid; r integer; finish timestamptz;
 begin
- if has_table_privilege('anon','public.smv_vendor_gateway','select')
+ if has_table_privilege('anon','public.smv_vendor_login_codes','select')
+    or has_table_privilege('authenticated','public.smv_vendor_login_codes','insert')
+    or not has_table_privilege('service_role','public.smv_vendor_login_codes','delete')
+    or not (select relrowsecurity from pg_class where oid='public.smv_vendor_login_codes'::regclass)
+    or has_table_privilege('anon','public.smv_vendor_gateway','select')
     or has_table_privilege('authenticated','public.smv_vendor_challenges','select')
     or has_function_privilege('anon','public.smv_claim_vendor_alerts(uuid)','execute')
     or has_function_privilege('authenticated','public.smv_gateway_result(text,uuid,text,text,integer)','execute') then
